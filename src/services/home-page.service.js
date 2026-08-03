@@ -179,7 +179,15 @@ const resolveFeaturedCourses = async (config) => {
 const getPublicConfig = async () => {
   const row = await getConfigRow();
   const config = mergeConfig(row ? (row.published_config || row.config) : {});
-  return { config, featuredCoursesData: config.featuredCoursesEnabled ? await resolveFeaturedCourses(config) : [] };
+  let featuredCoursesData = [];
+  if (config.featuredCoursesEnabled) {
+    try {
+      featuredCoursesData = await resolveFeaturedCourses(config);
+    } catch (error) {
+      console.error('No se pudieron cargar cursos destacados:', error.message);
+    }
+  }
+  return { config, featuredCoursesData };
 };
 
 const getAdminConfig = async () => {

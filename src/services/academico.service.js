@@ -36,6 +36,14 @@ const withCourseDefaults = (curso) => ({
   pasos_planificados: Number(curso.pasos_planificados || 0),
 });
 
+const withTimeout = (promise, ms, fallback) => {
+  if (!ms) return promise;
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+};
+
 const prepareCoursePayload = (payload) => ({
   ...payload,
   es_gratis: payload.es_gratis === true,
@@ -110,8 +118,9 @@ const getCourseStructureStats = async (courseIds = []) => {
   return stats;
 };
 
-const applyComputedCourseStats = async (courses = []) => {
-  const stats = await getCourseStructureStats(courses.map((curso) => curso.id));
+const applyComputedCourseStats = async (courses = [], { timeoutMs = 0 } = {}) => {
+  const fallbackStats = new Map((courses || []).map((curso) => [Number(curso.id), emptyCourseStats()]));
+  const stats = await withTimeout(getCourseStructureStats(courses.map((curso) => curso.id)), timeoutMs, fallbackStats);
   return courses.map((curso) => {
     const item = stats.get(Number(curso.id)) || emptyCourseStats();
     return {
@@ -174,7 +183,8 @@ const listPublicCourses = async ({ categoria, search } = {}) => {
     .from('cursos')
     .select(PUBLIC_COURSE_FIELDS)
     .eq('estado', 'Publicado')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(50);
   if (categoria) query = query.eq('categoria', categoria);
   if (search) query = query.ilike('nombre', `%${search}%`);
   let { data, error } = await query;
@@ -183,7 +193,8 @@ const listPublicCourses = async ({ categoria, search } = {}) => {
       .from('cursos')
       .select(OPTIONAL_COURSE_COLUMNS.reduce((fields, column) => fields.replace(`,${column}`, ''), PUBLIC_COURSE_FIELDS))
       .eq('estado', 'Publicado')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
     if (categoria) fallbackQuery = fallbackQuery.eq('categoria', categoria);
     if (search) fallbackQuery = fallbackQuery.ilike('nombre', `%${search}%`);
     const fallback = await fallbackQuery;
@@ -191,7 +202,7 @@ const listPublicCourses = async ({ categoria, search } = {}) => {
     error = fallback.error;
   }
   throwSupabaseError(error);
-  return applyComputedCourseStats(data);
+  return applyComputedCourseStats(data, { timeoutMs: 2500 });
 };
 
 const listCursosByIds = async (ids) => {
