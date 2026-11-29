@@ -12,7 +12,7 @@ const buildCertificateCode = (usuarioId, cursoId) => (
 );
 
 const DEFAULT_CERTIFICATE_TEMPLATE = {
-  nombre: 'Diploma IA Learning Solutions',
+  nombre: 'Diploma Techcenter+',
   titulo: 'Diploma de finalizacion de curso',
   subtitulo: '{{curso}}',
   cuerpo: 'Certificado emitido para {{nombre}} el {{fecha}}.',
@@ -112,14 +112,21 @@ const getAssignedCoursesProgress = async (usuarioId) => {
   }));
 };
 
+const certificateSyncs = new Map();
 const syncCertificates = async (usuarioId, courses) => {
+  if (certificateSyncs.has(usuarioId)) return certificateSyncs.get(usuarioId);
+  const pending = syncCertificatesForUser(usuarioId, courses);
+  certificateSyncs.set(usuarioId, pending);
+  try { return await pending; } finally { certificateSyncs.delete(usuarioId); }
+};
+const syncCertificatesForUser = async (usuarioId, courses) => {
   const completed = courses.filter((course) => course.total_lecciones > 0 && course.avance === 100);
   for (const course of completed) {
     const codigo = buildCertificateCode(usuarioId, course.id);
     const existing = await supabase.from('certificados').select('id').eq('usuario_id', usuarioId).eq('curso_id', course.id).maybeSingle();
     if (existing.error && !isCertificateSchemaError(existing.error)) throwSupabaseError(existing.error);
     if (!existing.data) {
-      const { error } = await supabase.from('certificados').insert({ usuario_id: usuarioId, curso_id: course.id, codigo });
+      const { error } = await supabase.from('certificados').insert({ usuario_id: usuarioId, curso_id: course.id, codigo, emitido_at: new Date().toISOString() });
       if (error && isCertificateSchemaError(error)) {
         const fallback = await supabase.from('certificados').insert({ usuario_id: usuarioId, curso_id: course.id });
         if (fallback.error) throwSupabaseError(fallback.error);

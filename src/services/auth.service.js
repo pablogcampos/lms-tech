@@ -65,7 +65,7 @@ const resendError = (error, status = 500) => {
 const buildMagicEmailHtml = ({ name, link, username, temporaryPassword }) => `
   <div style="font-family:Arial,sans-serif;background:#06111f;padding:32px;color:#eaf6ff">
     <div style="max-width:560px;margin:auto;background:#0b1d33;border:1px solid #00c8ff55;border-radius:18px;padding:28px">
-      <p style="letter-spacing:2px;text-transform:uppercase;color:#00d9ff;font-size:12px;margin:0 0 12px">IA Learning Solutions</p>
+      <p style="letter-spacing:2px;text-transform:uppercase;color:#00d9ff;font-size:12px;margin:0 0 12px"><span style="text-transform:none">Techcenter+</span></p>
       <h1 style="font-size:26px;margin:0 0 12px;color:#fff">Tu acceso seguro esta listo</h1>
       <p style="font-size:16px;line-height:1.5;color:#bfd0e2">Hola ${name || 'talento'}, ya creamos tu acceso al LMS para continuar tu curso gratuito.</p>
       ${username && temporaryPassword ? `
@@ -87,7 +87,7 @@ const buildMagicEmailHtml = ({ name, link, username, temporaryPassword }) => `
 const sendMagicLinkWithResend = async ({ to, name, actionLink, username, temporaryPassword }) => {
   if (!process.env.RESEND_API_KEY) return false;
 
-  const from = process.env.RESEND_FROM_EMAIL || 'IA Learning Solutions <onboarding@resend.dev>';
+  const from = process.env.RESEND_FROM_EMAIL || 'Techcenter+ <onboarding@resend.dev>';
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -97,7 +97,7 @@ const sendMagicLinkWithResend = async ({ to, name, actionLink, username, tempora
     body: JSON.stringify({
       from,
       to: [to],
-      subject: 'Tu enlace de acceso a IA Learning Solutions',
+      subject: 'Tu enlace de acceso a Techcenter+',
       html: buildMagicEmailHtml({ name, link: actionLink, username, temporaryPassword }),
     }),
   });
@@ -110,7 +110,7 @@ const sendMagicLinkWithResend = async ({ to, name, actionLink, username, tempora
 const sendAdminRegistrationNotification = async ({ student, courseId, source }) => {
   if (!process.env.RESEND_API_KEY || !PUBLIC_REGISTRATION_ADMIN_EMAIL) return false;
 
-  const from = process.env.RESEND_FROM_EMAIL || 'IA Learning Solutions <onboarding@resend.dev>';
+  const from = process.env.RESEND_FROM_EMAIL || 'Techcenter+ <onboarding@resend.dev>';
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -121,11 +121,11 @@ const sendAdminRegistrationNotification = async ({ student, courseId, source }) 
       body: JSON.stringify({
         from,
         to: [PUBLIC_REGISTRATION_ADMIN_EMAIL],
-        subject: 'Nuevo estudiante registrado en IA Learning Solutions',
+        subject: 'Nuevo estudiante registrado en Techcenter+',
         html: `
           <div style="font-family:Arial,sans-serif;background:#06111f;padding:28px;color:#eaf6ff">
             <div style="max-width:620px;margin:auto;background:#0b1d33;border:1px solid #00c8ff55;border-radius:18px;padding:26px">
-              <p style="letter-spacing:2px;text-transform:uppercase;color:#00d9ff;font-size:12px;margin:0 0 12px">IA Learning Solutions LMS</p>
+              <p style="letter-spacing:2px;text-transform:uppercase;color:#00d9ff;font-size:12px;margin:0 0 12px"><span style="text-transform:none">Techcenter+</span> LMS</p>
               <h1 style="font-size:24px;margin:0 0 16px;color:#fff">Nuevo registro de estudiante</h1>
               <table style="width:100%;border-collapse:collapse;color:#dff7ff">
                 <tr><td style="padding:8px 0;color:#8fa4b8">Nombre</td><td style="padding:8px 0"><strong>${student.Nombres || ''}</strong></td></tr>

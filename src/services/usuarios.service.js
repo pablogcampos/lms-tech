@@ -24,7 +24,7 @@ const normalizeSupabaseError = (error) => {
 const sanitizeUsuario = (usuario) => {
   if (!usuario) return usuario;
 
-  const { password_hash, ...safeUsuario } = usuario;
+  const { password_hash, dni_access_version, ...safeUsuario } = usuario;
   return {
     ...safeUsuario,
     nombre: safeUsuario.Nombres,
@@ -114,6 +114,8 @@ const createUsuario = async (usuario) => {
 
 const updateUsuario = async (id, usuario) => {
   const payload = await prepareUsuarioPayload(usuario);
+  const current = await getUsuarioWithPasswordById(id);
+  if(['DNI','rol_id','Estado'].some(k=>payload[k]!==undefined&&String(payload[k])!==String(current[k]))){payload.dni_access_enabled=false;payload.dni_access_version=require('crypto').randomUUID();}
 
   const { data, error } = await supabase
     .from(TABLE)

@@ -1,3 +1,19 @@
 .env
 node_modules
 public
+data/local-preview-access.json
+data/learning-workspace.json
+data/learning-files/
+data/uploads/
+
+# Private migration snapshots and local databases
+migration-artifacts/
+data/local-db.json
+data/tutor-lite.json*
+
+# Local runtime files excluded from deployment archives
+data/
+design-sources/
+*.log
+.env.*
+!.env.example

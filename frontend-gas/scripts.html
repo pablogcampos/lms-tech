@@ -44,7 +44,7 @@ const AppState = {
 };
 
 const loginContent = Object.freeze({
-  title: 'IA Learning Solutions',
+  title: 'Techcenter+',
   subtitle: 'Conecta. Conoce. Convierte.',
   badgeOne: 'Acceso seguro',
   badgeTwo: 'Datos protegidos',
@@ -81,6 +81,8 @@ function showBrandAlert(options = {}) {
 
 const MENUS = {
   Administrador: [
+    ['admin-center', 'fa-sliders', 'Centro de administración'],
+    ['learning-management', 'fa-route', 'Gestión de aprendizaje'],
     ['dashboard', 'fa-chart-line', 'Dashboard'],
     ['usuarios', 'fa-users', 'Usuarios'],
     ['cursos', 'fa-sitemap', 'Administracion LMS'],
@@ -98,6 +100,8 @@ const MENUS = {
     ['retencion', 'fa-user-check', 'Retencion'],
   ],
   Instructor: [
+    ['admin-center', 'fa-sliders', 'Centro de formación'],
+    ['learning-management', 'fa-route', 'Gestión de aprendizaje'],
     ['dashboard', 'fa-chart-line', 'Dashboard'],
     ['cursos', 'fa-graduation-cap', 'Cursos'],
     ['modulos', 'fa-layer-group', 'Modulos'],
@@ -106,10 +110,14 @@ const MENUS = {
     ['avance', 'fa-bars-progress', 'Avance estudiantes'],
   ],
   Estudiante: [
-    ['dashboard', 'fa-chart-line', 'Inicio'],
+    ['dashboard', 'fa-house', 'Inicio'],
+    ['plan', 'fa-calendar', 'Mi plan'],
     ['student-courses', 'fa-graduation-cap', 'Mis cursos'],
     ['evaluaciones', 'fa-clipboard-check', 'Mis evaluaciones'],
+    ['student-coins', 'fa-coins', 'Mis monedas'],
+    ['student-progress', 'fa-chart-column', 'Mi progreso'],
     ['certificados', 'fa-award', 'Mis certificados'],
+    ['student-assistant', 'fa-wand-magic-sparkles', 'Asistente IA'],
   ],
 };
 
@@ -153,12 +161,20 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('publicRegisterForm').addEventListener('submit', handlePublicRegister);
   const publicMagicLinkButton = document.getElementById('publicMagicLinkButton');
   if (publicMagicLinkButton) publicMagicLinkButton.addEventListener('click', handlePublicMagicLink);
-  document.getElementById('publicCourseSearch').addEventListener('input', renderPublicCatalog);
+  document.getElementById('publicCourseSearch').addEventListener('input', (event) => {
+    document.getElementById('publicHeroSearch').value = event.target.value;
+    renderPublicCatalog();
+  });
   document.getElementById('publicHeroSearch').addEventListener('input', syncPublicHeroSearch);
   document.getElementById('publicCategoryFilter').addEventListener('change', renderPublicCatalog);
   document.getElementById('logoutButton').addEventListener('click', handleLogout);
   document.getElementById('toggleSidebar').addEventListener('click', () => {
-    document.getElementById('sidebar').classList.toggle('collapsed');
+    const sidebar = document.getElementById('sidebar');
+    if (window.matchMedia('(max-width: 900px)').matches) sidebar.classList.toggle('mobile-open');
+    else sidebar.classList.toggle('collapsed');
+  });
+  document.getElementById('sideNav').addEventListener('click', (event) => {
+    if (event.target.closest('button')) document.getElementById('sidebar').classList.remove('mobile-open');
   });
   document.getElementById('openUserModal').addEventListener('click', openCreateUserModal);
   document.getElementById('userForm').addEventListener('submit', handleSaveUser);
@@ -321,6 +337,7 @@ async function handleLogin(event) {
 }
 
 async function startSession(usuario) {
+  if(typeof applyLearningSettings==='function')applyLearningSettings();
   AppState.usuario = usuario;
   const displayName = usuario.Nombres || usuario.usuario;
   const displayRole = usuario.rol ? usuario.rol.nombre : 'Sin rol';
@@ -333,7 +350,7 @@ async function startSession(usuario) {
   configureRoleInterface();
   showApp();
   renderCurrentPlan();
-  showView('dashboard');
+  showView(canManageCourses() ? 'admin-center' : 'dashboard');
   await Promise.allSettled(isStudent() ? [loadDashboard(), loadCourses()] : [loadDashboard(), loadRoles(), loadUsers(), loadCourses()]);
   enforcePasswordChangeIfNeeded();
 }
@@ -456,14 +473,14 @@ async function loadPublicCatalog() {
 
 function getFallbackHomeConfig() {
   return {
-    heroTopLabel: 'IA LEARNING SOLUTIONS',
+    heroTopLabel: 'Techcenter+',
     heroTitle: 'Aprende con Rutas a medida',
     heroDescription: 'Cursos breves para equipos que quieren mejorar.',
     heroPrimaryButtonText: 'Explorar cursos',
     heroPrimaryButtonUrl: '#publicCourses',
     heroSecondaryButtonText: 'Ingresar al LMS',
     heroSecondaryButtonUrl: '#login',
-    heroAccentColor: '#00d8ff',
+    heroAccentColor: '#384ce3',
     showHero: true,
     showPrimaryButton: true,
     showSecondaryButton: true,
@@ -490,11 +507,12 @@ function renderPublicHomeConfig() {
   const heroCopy = getCompactPublicHeroCopy(config);
   const hero = document.getElementById('publicHero');
   hero.classList.toggle('d-none', config.showHero === false);
-  hero.style.setProperty('--public-accent', config.heroAccentColor || '#00d8ff');
+  hero.style.setProperty('--public-accent', config.heroAccentColor || '#384ce3');
   hero.style.backgroundImage = config.heroBackground
     ? `linear-gradient(135deg,rgba(8,30,65,.88),rgba(2,11,30,.92)), url("${String(config.heroBackground).replace(/["\\\n\r]/g, '')}")`
     : '';
   document.getElementById('publicHeroTopLabel').textContent = heroCopy.topLabel;
+  document.getElementById('publicHeroTopLabel').style.textTransform = heroCopy.topLabel === 'Techcenter+' ? 'none' : '';
   document.getElementById('publicHeroTitle').innerHTML = renderPublicHeroTitle(heroCopy.title);
   document.getElementById('publicHeroDescription').textContent = heroCopy.description;
   document.getElementById('publicHeroActions').innerHTML = [
@@ -520,7 +538,7 @@ function getCompactPublicHeroCopy(config) {
   const rawLabel = String(config.heroTopLabel || '').trim();
   const isLegacyHeroTitle = rawTitle.toLowerCase() === 'aprende con ia aplicada' || rawTitle.length > 54;
   return {
-    topLabel: rawLabel && rawLabel.length <= 42 ? rawLabel : 'IA LEARNING SOLUTIONS',
+    topLabel: rawLabel && rawLabel.length <= 42 ? rawLabel : 'Techcenter+',
     title: rawTitle && !isLegacyHeroTitle ? rawTitle : 'Aprende con Rutas a medida',
     description: rawDescription && rawDescription.length <= 78 ? rawDescription : 'Cursos breves para equipos que quieren mejorar.',
   };
@@ -633,19 +651,20 @@ function renderPublicCatalog() {
     const text = [course.nombre, course.descripcion_corta, course.descripcion_completa, course.categoria, course.campana_area].join(' ').toLowerCase();
     return (!onlyFree || course.es_gratis === true) && (!search || text.includes(search)) && (!category || course.categoria === category);
   });
+  document.getElementById('publicCourseCount').textContent = `${courses.length} ${courses.length === 1 ? 'curso disponible' : 'cursos disponibles'}${onlyFree ? ' · Acceso gratuito' : ''}`;
   grid.innerHTML = courses.length ? courses.map((course) => `
     <article class="public-course-card ${course.imagen_portada_url ? 'has-course-cover' : ''}" ${course.imagen_portada_url ? `style="--public-course-cover:url('${cssUrl(course.imagen_portada_url)}')"` : ''}>
       <div class="public-course-cover" role="img" aria-label="Portada de ${escapeHtml(course.nombre)}">
-        ${course.imagen_portada_url ? '' : '<div class="public-course-placeholder"><i class="fa-solid fa-graduation-cap"></i></div>'}
+        ${course.imagen_portada_url ? '' : `<div class="public-course-placeholder"><i class="fa-solid fa-graduation-cap"></i><strong>${escapeHtml(course.categoria || 'Learning workspace')}</strong><small>Techcenter+</small></div>`}
         <span>${course.es_gratis === true ? 'Curso gratis' : 'Curso disponible'}</span>
       </div>
       <div class="public-course-body">
         <span class="public-course-category">${escapeHtml(course.categoria || 'Curso corporativo')}</span>
         <h3>${escapeHtml(course.nombre)}</h3>
-        <p>${escapeHtml(course.descripcion_corta || course.descripcion_completa || 'Curso publicado en IA Learning Solutions.')}</p>
+        <p>${escapeHtml(course.descripcion_corta || course.descripcion_completa || 'Curso publicado en Techcenter+.')}</p>
         <div class="public-course-meta">
-          <span><i class="fa-regular fa-clock"></i>${course.duracion_estimada_min || 0} min</span>
-          <span><i class="fa-solid fa-layer-group"></i>${course.cantidad_modulos || 0} modulos</span>
+          <span><i class="fa-regular fa-clock"></i>${Number(course.duracion_estimada_min) > 0 ? `${Number(course.duracion_estimada_min)} min` : 'A tu ritmo'}</span>
+          <span><i class="fa-solid fa-layer-group"></i>${Number(course.cantidad_modulos) || 0} ${Number(course.cantidad_modulos) === 1 ? 'módulo' : 'módulos'}</span>
         </div>
         <button class="btn public-course-button ${course.es_gratis === true ? '' : 'public-course-button-secondary'}" type="button" onclick="${course.es_gratis === true ? `promptPublicLogin(${Number(course.id)})` : `promptPaidCourse(${Number(course.id)})`}">
           <i class="fa-solid ${course.es_gratis === true ? 'fa-gift' : 'fa-lock'} me-2"></i>${course.es_gratis === true ? 'Acceder gratis' : 'Iniciar sesion'}
@@ -893,7 +912,7 @@ function fillHomeConfigForm(config) {
   document.getElementById('homeHeroTopLabel').value = config.heroTopLabel || '';
   document.getElementById('homeHeroTitle').value = config.heroTitle || '';
   document.getElementById('homeHeroDescription').value = config.heroDescription || '';
-  document.getElementById('homeHeroAccentColor').value = config.heroAccentColor || '#00d8ff';
+  document.getElementById('homeHeroAccentColor').value = config.heroAccentColor || '#384ce3';
   document.getElementById('homeHeroImage').value = config.heroImage || '';
   document.getElementById('homeHeroBackground').value = config.heroBackground || '';
   document.getElementById('homePrimaryText').value = config.heroPrimaryButtonText || '';
@@ -908,7 +927,7 @@ function fillHomeConfigForm(config) {
   document.getElementById('homeSideCardDescription').value = config.sideCardDescription || '';
   document.getElementById('homeSideCardIcon').value = config.sideCardIcon || 'fa-brain';
   document.getElementById('homeSideCardImage').value = config.sideCardImage || '';
-  document.getElementById('homeSideCardBackground').value = config.sideCardBackground || '#071426';
+  document.getElementById('homeSideCardBackground').value = config.sideCardBackground || '#09234f';
   document.getElementById('homeFeaturedMode').value = config.featuredCoursesMode || 'manual';
   document.getElementById('homeFeaturedLimit').value = config.featuredCoursesLimit || 6;
   document.getElementById('homeFeaturedEnabled').checked = config.featuredCoursesEnabled !== false;
@@ -1090,6 +1109,16 @@ function renderMenu() {
 }
 
 function showView(viewName) {
+  if(viewName!=='student-course-player' && typeof HtmlViewer!=='undefined' && HtmlViewer.root?.classList.contains('html-immersive'))toggleHtmlImmersive(false);
+  document.body.classList.toggle('course-focus',isStudent() && viewName==='student-course-player' && Boolean(AppState.studentLessons?.length));
+  if(typeof setAdminInterface==='function')setAdminInterface();
+  if(viewName==='admin-center' && typeof showAdminCenter==='function'){showAdminCenter();return;}
+  if (!isStudent() && ['avance','calidad','retencion'].includes(viewName) && typeof showOperationalReport === 'function') { showOperationalReport(viewName); return; }
+  if (viewName === 'learning-management' && typeof showLearningManagement === 'function') { showLearningManagement(); return; }
+  document.getElementById('appShell').classList.toggle('tc-student', isStudent());
+  document.getElementById('appShell').classList.toggle('staff-live', !isStudent());
+  if (!isStudent() && typeof restoreStudentSidebar === 'function') restoreStudentSidebar();
+  if (isStudent() && typeof showStudentWorkspace === 'function' && showStudentWorkspace(viewName)) return;
   const studentBlockedViews = ['usuarios', 'cursos', 'modulos', 'lecciones', 'reportes', 'configuracion', 'administracion', 'home-config'];
   if (isStudent() && studentBlockedViews.includes(viewName)) viewName = 'student-courses';
   if (viewName === 'home-config' && !(AppState.usuario && AppState.usuario.rol && AppState.usuario.rol.nombre === 'Administrador')) viewName = 'dashboard';
@@ -1107,7 +1136,9 @@ function showView(viewName) {
   });
 
   document.getElementById('viewTitle').textContent = target.dataset.title || 'Dashboard';
+  if (!isStudent() && viewName === 'dashboard' && typeof renderStaffDashboard === 'function') renderStaffDashboard();
   if (viewName === 'plan') renderCurrentPlan();
+  if (viewName === 'configuracion' && typeof loadLearningSettings === 'function') loadLearningSettings();
   if (viewName === 'home-config') loadHomeAdminConfig();
   if (viewName === 'student-course-player') document.getElementById('sidebar').classList.add('collapsed');
   if (isStudent() && viewName === 'student-courses') loadStudentCourses();
@@ -1298,7 +1329,8 @@ async function openStudentCourse(id) {
     AppState.studentLessons = buildStudentJourney(AppState.cursoActual);
     const firstPending = AppState.studentLessons.findIndex((item) => !item.completada && !(item.progreso && item.progreso.completado));
     AppState.studentLessonIndex = firstPending >= 0 ? firstPending : Math.max(AppState.studentLessons.length - 1, 0);
-    AppState.studentOutlineOpen = true;
+    if(typeof restoreCoursePosition==='function')restoreCoursePosition();
+    AppState.studentOutlineOpen = !window.matchMedia('(max-width: 900px)').matches;
     renderStudentCoursePlayer();
     document.querySelectorAll('.modal-backdrop').forEach((element) => element.remove());
     document.body.classList.remove('modal-open');
@@ -1492,7 +1524,7 @@ async function openEvaluationModal(id = null, context = null) {
 
 async function loadEvaluationLocations() { const courseId = document.getElementById('evaluationCourse').value; const moduleSelect = document.getElementById('evaluationModule'); moduleSelect.innerHTML = '<option value="">Opcional</option>'; document.getElementById('evaluationLesson').innerHTML = '<option value="">Opcional</option>'; if (!courseId) return; const course = await CursosService.obtener(courseId); moduleSelect.innerHTML += (course.modulos || []).map((module) => `<option value="${module.id}">${escapeHtml(module.nombre)}</option>`).join(''); AppState.evaluationCourseStructure = course; }
 async function loadEvaluationLessons() { const moduleId = Number(document.getElementById('evaluationModule').value); const module = AppState.evaluationCourseStructure && AppState.evaluationCourseStructure.modulos.find((item) => item.id === moduleId); document.getElementById('evaluationLesson').innerHTML = '<option value="">Opcional</option>' + (module ? module.lecciones.map((lesson) => `<option value="${lesson.id}">${escapeHtml(lesson.titulo)}</option>`).join('') : ''); }
-function addEvaluationQuestion() { AppState.evaluationQuestions.push({ enunciado: '', tipo: 'OpcionUnica', puntaje: 1, opciones: [{ texto: '', es_correcta: true }, { texto: '', es_correcta: false }] }); renderEvaluationQuestions(); }
+function addEvaluationQuestion() { syncEvaluationQuestions(); AppState.evaluationQuestions.push({ enunciado: '', tipo: 'OpcionUnica', puntaje: 1, opciones: [{ texto: '', es_correcta: true }, { texto: '', es_correcta: false }] }); renderEvaluationQuestions(); }
 function renderEvaluationQuestions() { const container = document.getElementById('evaluationQuestionsBuilder'); container.innerHTML = AppState.evaluationQuestions.length ? AppState.evaluationQuestions.map((question, index) => `<article class="question-builder-card" data-question-index="${index}"><div class="question-builder-top"><span>${index + 1}</span><input class="form-control question-enunciado" value="${escapeHtml(question.enunciado || '')}" placeholder="Escribe el enunciado"><select class="form-select question-tipo" onchange="changeQuestionType(${index},this.value)">${['OpcionUnica','OpcionMultiple','VerdaderoFalso','TextoCorto','TextoLargo'].map((type) => `<option ${question.tipo === type ? 'selected' : ''}>${type}</option>`).join('')}</select><input class="form-control question-score" type="number" min="0" value="${question.puntaje || 1}" title="Puntaje"><button class="btn btn-outline-danger" type="button" onclick="removeEvaluationQuestion(${index})"><i class="fa-solid fa-trash"></i></button></div>${renderQuestionOptions(question, index)}<textarea class="form-control question-feedback mt-2" rows="2" placeholder="Explicacion o guia para el evaluador">${escapeHtml(question.explicacion || question.guia_instructor || '')}</textarea></article>`).join('') : '<div class="empty-state">Agrega al menos una pregunta.</div>'; }
 function renderQuestionOptions(question, index) { if (['TextoCorto','TextoLargo'].includes(question.tipo)) return '<div class="question-open-hint"><i class="fa-solid fa-user-check"></i>Esta pregunta requiere calificacion manual.</div>'; const options = question.tipo === 'VerdaderoFalso' ? (question.opciones && question.opciones.length ? question.opciones : [{ texto:'Verdadero',es_correcta:true },{ texto:'Falso',es_correcta:false }]) : question.opciones || []; return `<div class="question-options">${options.map((option, optionIndex) => `<label><input class="form-check-input question-correct" type="${question.tipo === 'OpcionMultiple' ? 'checkbox' : 'radio'}" name="correct-${index}" ${option.es_correcta ? 'checked' : ''}><input class="form-control question-option-text" value="${escapeHtml(option.texto || '')}" ${question.tipo === 'VerdaderoFalso' ? 'readonly' : ''}><button class="btn btn-sm btn-outline-danger" type="button" onclick="removeQuestionOption(${index},${optionIndex})" ${question.tipo === 'VerdaderoFalso' ? 'disabled' : ''}><i class="fa-solid fa-xmark"></i></button></label>`).join('')}</div>${question.tipo !== 'VerdaderoFalso' ? `<button class="btn btn-sm btn-outline-info mt-2" type="button" onclick="addQuestionOption(${index})">Agregar alternativa</button>` : ''}`; }
 function syncEvaluationQuestions() { document.querySelectorAll('.question-builder-card').forEach((card) => { const index = Number(card.dataset.questionIndex); const question = AppState.evaluationQuestions[index]; const currentOptions = question.opciones || []; question.enunciado = card.querySelector('.question-enunciado').value.trim(); question.tipo = card.querySelector('.question-tipo').value; question.puntaje = Number(card.querySelector('.question-score').value || 0); question.explicacion = card.querySelector('.question-feedback').value.trim(); const optionRows = card.querySelectorAll('.question-options label'); if (optionRows.length) question.opciones = Array.from(optionRows).map((row, optionIndex) => ({ id: currentOptions[optionIndex] ? currentOptions[optionIndex].id : null, texto: row.querySelector('.question-option-text').value.trim(), es_correcta: row.querySelector('.question-correct').checked })); }); }
@@ -1620,7 +1652,7 @@ async function gradeForumResponse(id, forumId, targetId) {
 }
 
 function openForumResponse(id) { loadForumWorkspace(id, 'forumWorkspace'); }
-async function submitForumResponse(event) { event.preventDefault(); }
+async function submitForumResponse(event) { event.preventDefault(); try { await EvaluacionesService.responderForo(Number(document.getElementById('forumResponseId').value), {texto:document.getElementById('forumResponseText').value.trim()});AppState.forumResponseModal.hide();await loadEvaluations();toastSuccess('Respuesta enviada'); }catch(error){Swal.fire('No se pudo enviar',error.message,'error');} }
 function showForumResults(id) { loadForumWorkspace(id, 'forumWorkspace'); }
 
 async function loadStudentCertificates() {
@@ -1641,7 +1673,7 @@ function openStudentCertificate(id) {
   const template = certificate.plantilla || {};
   const background = template.fondo_url || '/assets/certificates/ials-finalizacion-2026.png';
   document.getElementById('certificateViewBody').innerHTML = `
-    <div class="issued-certificate" style="--certificate-bg:url('${cssUrl(background)}'); --certificate-accent:${escapeHtml(template.color_principal || '#00d8ff')}">
+    <div class="issued-certificate" style="--certificate-bg:url('${cssUrl(background)}'); --certificate-accent:${escapeHtml(template.color_principal || '#384ce3')}">
       <div class="issued-certificate-course">${escapeHtml(template.curso_finalizado || template.subtitulo_render || certificate.curso.nombre)}</div>
       <div class="issued-certificate-participant">${escapeHtml(template.participante || 'Participante')}</div>
       <div class="issued-certificate-date">${escapeHtml(template.fecha_emision || formatDate(certificate.emitido_at))}</div>
@@ -1704,10 +1736,10 @@ function renderCertificateTemplates() {
   container.className = 'certificate-template-grid';
   container.innerHTML = templates.map((template) => `
     <article class="certificate-template-card">
-      <div class="certificate-template-preview" style="--certificate-accent:${escapeHtml(template.color_principal || '#00d8ff')}; ${template.fondo_url ? `background-image: linear-gradient(135deg, rgba(3,13,33,.84), rgba(3,13,33,.94)), url('${cssUrl(template.fondo_url)}');` : ''}">
+      <div class="certificate-template-preview" style="--certificate-accent:${escapeHtml(template.color_principal || '#384ce3')}; ${template.fondo_url ? `background-image: linear-gradient(135deg, rgba(3,13,33,.84), rgba(3,13,33,.94)), url('${cssUrl(template.fondo_url)}');` : ''}">
         <span>Certificado</span>
         <strong>${escapeHtml(template.titulo)}</strong>
-        <small>${escapeHtml(template.subtitulo || 'IA Learning Solutions')}</small>
+        <small>${escapeHtml(template.subtitulo || 'Techcenter+')}</small>
       </div>
       <div class="certificate-template-body">
         <div>
@@ -1736,14 +1768,14 @@ async function openCertificateTemplateModal(id = null) {
   const template = id ? AppState.certificateTemplates.find((item) => Number(item.id) === Number(id)) : null;
   document.getElementById('certificateTemplateModalTitle').textContent = template ? 'Editar plantilla' : 'Nueva plantilla';
   document.getElementById('certificateTemplateId').value = template ? template.id : '';
-  document.getElementById('certificateTemplateName').value = template ? template.nombre : 'Diploma IA Learning Solutions';
+  document.getElementById('certificateTemplateName').value = template ? template.nombre : 'Diploma Techcenter+';
   document.getElementById('certificateTemplateDescription').value = template ? template.descripcion || '' : 'Plantilla base para certificados de finalizacion. Solo cambia curso, participante y fecha.';
   document.getElementById('certificateTemplateTitle').value = template ? template.titulo : 'Diploma de finalizacion de curso';
   document.getElementById('certificateTemplateSubtitle').value = template ? template.subtitulo || '' : '{{curso}}';
   document.getElementById('certificateTemplateBody').value = template ? template.cuerpo || '' : 'Certificado emitido para {{nombre}} el {{fecha}}.';
   document.getElementById('certificateTemplateSigner').value = template ? template.firma_nombre || '' : 'Pablo Gutierrez Campos';
   document.getElementById('certificateTemplateSignerRole').value = template ? template.firma_cargo || '' : 'Director General';
-  document.getElementById('certificateTemplateColor').value = template ? template.color_principal || '#00d8ff' : '#00d8ff';
+  document.getElementById('certificateTemplateColor').value = template ? template.color_principal || '#384ce3' : '#384ce3';
   document.getElementById('certificateTemplateBackground').value = template ? template.fondo_url || '' : '/assets/certificates/ials-finalizacion-2026.png';
   document.getElementById('certificateTemplateBackgroundFile').value = '';
   document.getElementById('certificateTemplateActive').checked = template ? template.activo !== false : true;
@@ -1756,9 +1788,9 @@ function renderCertificateTemplatePreview() {
   const preview = document.getElementById('certificateTemplatePreview');
   if (!preview) return;
   const title = document.getElementById('certificateTemplateTitle').value.trim() || 'Certificado de finalizacion';
-  const subtitle = document.getElementById('certificateTemplateSubtitle').value.trim() || 'Otorgado por IA Learning Solutions';
+  const subtitle = document.getElementById('certificateTemplateSubtitle').value.trim() || 'Otorgado por Techcenter+';
   const body = document.getElementById('certificateTemplateBody').value.trim() || 'Se certifica que {{nombre}} completo satisfactoriamente el curso {{curso}}.';
-  const color = document.getElementById('certificateTemplateColor').value || '#00d8ff';
+  const color = document.getElementById('certificateTemplateColor').value || '#384ce3';
   const background = document.getElementById('certificateTemplateBackground').value.trim();
   preview.style.setProperty('--certificate-accent', color);
   preview.style.backgroundImage = background
@@ -1865,15 +1897,15 @@ function renderProgressChart(data) {
       datasets: [{
         label: 'Cursos',
         data: [data.cursosAsignados, data.cursosCompletados, data.cursosPendientes, data.certificadosObtenidos],
-        backgroundColor: ['#F4B400', '#f7d774', '#757575', '#ffffff'],
+        backgroundColor: [getComputedStyle(document.documentElement).getPropertyValue('--brand-primary').trim(), '#939bb4', getComputedStyle(document.documentElement).getPropertyValue('--brand-navy').trim(), '#d9dde8'],
         borderWidth: 0,
       }],
     },
     options: {
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { color: '#a7a7a7' }, grid: { color: '#252525' } },
-        y: { ticks: { color: '#a7a7a7' }, grid: { color: '#252525' } },
+        x: { ticks: { color: '#595959' }, grid: { display: false } },
+        y: { ticks: { color: '#595959' }, grid: { color: '#e5e5e5' } },
       },
     },
   });
@@ -1893,6 +1925,25 @@ function renderRoleOptions() {
   select.innerHTML = '<option value="">Seleccionar rol</option>' + AppState.roles.map((rol) => (
     `<option value="${rol.id}">${rol.nombre}</option>`
   )).join('');
+}
+
+
+async function manageDniAccess(userId) {
+ if(ApiService.getSessionUser()?.rol?.nombre!=='Administrador')return Swal.fire('Acceso restringido','Solo el administrador puede activar DNIs.','info');
+ if(!userId){
+  const result=await Swal.fire({title:'Agregar DNI',text:'Ingresa solo el DNI. Se creará su cuenta de estudiante y podrá acceder desde la portada.',input:'text',inputLabel:'DNI (8 dígitos)',inputPlaceholder:'8 dígitos',inputAttributes:{inputmode:'numeric',maxlength:'8',autocomplete:'off'},showCancelButton:true,confirmButtonText:'Activar acceso',cancelButtonText:'Cancelar',showLoaderOnConfirm:true,allowOutsideClick:()=>!Swal.isLoading(),preConfirm:async(value)=>{
+   const dni=value.trim();if(!/^[0-9]{8}$/.test(dni)){Swal.showValidationMessage('Ingresa 8 dígitos numéricos.');return false;}
+   try{return await ApiService.request('/api/usuarios/dni-access',{method:'POST',body:JSON.stringify({dni})});}catch(e){Swal.showValidationMessage(e.message);return false;}
+  }});
+  if(result.isConfirmed){await loadUsers();Swal.fire({icon:'success',title:'DNI activado',text:'Ya puede ingresar desde la portada con su DNI.',confirmButtonText:'Listo'});}return;
+ }
+ const user=AppState.usuarios.find(u=>u.id===userId);if(!user)return;
+ const result=await Swal.fire({title:'Acceso manual por DNI',html:'<p>'+escapeHtml(user.Nombres||user.usuario)+'</p><label for="manualDni">DNI (8 dígitos)</label><input id="manualDni" class="swal2-input" inputmode="numeric" maxlength="8" value="'+escapeHtml(user.DNI||'')+'"><label class="d-block mt-3"><input id="manualDniEnabled" type="checkbox" '+(user.dni_access_enabled?'checked':'')+'> Habilitar ingreso con este DNI</label><p class="small text-secondary mt-3">Permite entrar desde la portada sin contraseña. Solo para estudiantes activos. Al desactivarlo se cierran sus sesiones por DNI.</p>',showCancelButton:true,confirmButtonText:'Guardar acceso',cancelButtonText:'Cancelar',showLoaderOnConfirm:true,allowOutsideClick:()=>!Swal.isLoading(),preConfirm:async()=>{
+ const dni=document.getElementById('manualDni').value.trim(),enabled=document.getElementById('manualDniEnabled').checked;
+ if(enabled&&!/^[0-9]{8}$/.test(dni)){Swal.showValidationMessage('Ingresa 8 dígitos numéricos.');return false;}
+ try{return await ApiService.request('/api/usuarios/'+userId+'/dni-access',{method:'PUT',body:JSON.stringify({dni,enabled})});}catch(e){Swal.showValidationMessage(e.message);return false;}
+ }});
+ if(result.isConfirmed){await loadUsers();Swal.fire({icon:'success',title:'Acceso actualizado',timer:1800,showConfirmButton:false});}
 }
 
 async function loadUsers() {
@@ -1924,7 +1975,7 @@ function renderUsersTable() {
 
   tbody.innerHTML = users.map((user) => `
     <tr>
-      <td>${escapeHtml(user.DNI || '')}</td>
+      <td>${escapeHtml(user.DNI || '')}${user.dni_access_enabled ? '<br><span class="badge text-bg-success">Acceso DNI activo</span>' : ''}</td>
       <td>${escapeHtml(user.Nombres || '')}</td>
       <td>${escapeHtml(user.Correo || '')}</td>
       <td>${escapeHtml(user.Cargo || '')}</td>
@@ -1940,6 +1991,7 @@ function renderUsersTable() {
           </button>
           <div class="dropdown-menu dropdown-menu-end user-actions-menu">
             <button class="dropdown-item user-actions-item" type="button" onclick="openEditUserModal(${user.id})"><i class="fa-solid fa-pen"></i><span>Editar</span></button>
+            <button class="dropdown-item user-actions-item" type="button" onclick="manageDniAccess(${user.id})"><i class="fa-solid fa-id-card"></i><span>Acceso por DNI</span></button>
             <button class="dropdown-item user-actions-item" type="button" onclick="confirmResetUserPassword(${user.id})"><i class="fa-solid fa-key"></i><span>Resetear clave</span></button>
             <div class="dropdown-divider"></div>
             <button class="dropdown-item user-actions-item danger" type="button" onclick="confirmDeleteUser(${user.id})"><i class="fa-solid fa-trash"></i><span>Eliminar</span></button>
@@ -2318,7 +2370,7 @@ async function saveCourse(event) {
     const curso = id ? await CursosService.actualizar(id, payload) : await CursosService.crear(payload);
     AppState.courseModal.hide();
     await loadCourses();
-    if (AppState.cursoActual && Number(id) === AppState.cursoActual.id) await openCourseEditor(curso.id);
+    if (!id || (AppState.cursoActual && Number(id) === AppState.cursoActual.id)) { showView('cursos'); await openCourseEditor(curso.id); }
     toastSuccess('Curso guardado');
   } catch (error) { Swal.fire('No se pudo guardar', error.message, 'error'); }
   finally {
@@ -2352,6 +2404,7 @@ async function openCourseEditor(id) {
         <div class="col"><div class="d-flex gap-2 mb-2"><span class="badge ${courseStatusClass(AppState.cursoActual.estado)}">${escapeHtml(AppState.cursoActual.estado)}</span><span class="badge ${AppState.cursoActual.es_gratis === true ? 'text-bg-info' : 'badge-soft'}">${AppState.cursoActual.es_gratis === true ? 'Gratis' : 'No gratis'}</span></div><p>${escapeHtml(AppState.cursoActual.descripcion_completa || AppState.cursoActual.descripcion_corta || 'Sin descripcion')}</p><small class="text-secondary">Duracion estimada: ${formatDurationHours(totals.durationMinutes)} · Modulos creados: ${totals.modules} · Pasos creados: ${totals.steps}</small></div>
       </div>`;
     renderModulesEditor();
+    if(typeof renderAdminCourseTools==='function')renderAdminCourseTools();
   } catch (error) { Swal.fire('No se pudo cargar el curso', error.message, 'error'); }
 }
 
@@ -2450,6 +2503,7 @@ function openCreateLessonModal(moduloId) {
 function findLesson(id) { for (const modulo of AppState.cursoActual.modulos) { const leccion = modulo.lecciones.find((item) => item.id === id); if (leccion) return leccion; } return null; }
 function openEditLessonModal(id) {
   const leccion = findLesson(id); if (!leccion) return;
+  fillTutorEditor(leccion);
   document.getElementById('lessonModalTitle').textContent = 'Editar paso'; document.getElementById('lessonId').value = leccion.id; document.getElementById('lessonModuleId').value = leccion.modulo_id; document.getElementById('lessonTitle').value = leccion.titulo || ''; document.getElementById('lessonType').value = leccion.tipo_contenido; document.getElementById('lessonDescription').value = leccion.descripcion || ''; document.getElementById('lessonText').value = leccion.contenido_texto || ''; document.getElementById('lessonUrl').value = leccion.url_externa || ''; document.getElementById('lessonUrlType').value = leccion.tipo_url || 'otro'; document.getElementById('lessonNewTab').checked = leccion.abrir_nueva_pestana; document.getElementById('lessonEmbedded').checked = leccion.mostrar_embebido; document.getElementById('lessonHtml').value = leccion.contenido_html || ''; document.getElementById('lessonDuration').value = leccion.tiempo_estimado_min || 0; document.getElementById('lessonRequirement').value = leccion.requisito_avance || 'Libre'; document.getElementById('lessonStatus').value = leccion.estado; renderLessonTypeFields(); AppState.lessonModal.show();
 }
 
@@ -2473,6 +2527,7 @@ function getLessonPayload() {
     modulo_id: Number(document.getElementById('lessonModuleId').value),
     titulo: document.getElementById('lessonTitle').value.trim(),
     descripcion: document.getElementById('lessonDescription').value.trim(),
+    tutor_lite: tutorEditorPayload(),
     tipo_contenido: type,
     contenido_texto: type === 'Texto' || type === 'Evaluacion' ? document.getElementById('lessonText').value : '',
     contenido_html: type === 'HTML' ? document.getElementById('lessonHtml').value : '',
@@ -2581,6 +2636,7 @@ async function saveCourseAssignments() {
 }
 
 function renderLessonPreview(leccion) {
+  if (leccion.tipo_contenido === 'HTML' && isStudent() && !AppState.previewMode && typeof renderStudentHtml==='function') return renderStudentHtml(leccion);
   if (leccion.tipo_contenido === 'HTML') return `<div class="responsive-embed">${leccion.contenido_html || ''}</div>`;
   if (leccion.tipo_contenido === 'Texto' || leccion.tipo_contenido === 'Evaluacion') return `<p>${escapeHtml(leccion.contenido_texto || leccion.descripcion || '')}</p>`;
   if (leccion.tipo_contenido === 'Video') {
@@ -2589,8 +2645,52 @@ function renderLessonPreview(leccion) {
     if (leccion.url_externa) return `<div class="lesson-video-shell"><video class="lesson-video-player" src="${escapeHtml(leccion.url_externa)}" controls preload="metadata"></video></div>`;
   }
   if (leccion.tipo_contenido === 'URL' && leccion.url_externa) return `<div class="responsive-embed"><iframe src="${escapeHtml(leccion.url_externa)}" loading="lazy" allowfullscreen></iframe></div><a class="btn btn-outline-light btn-sm mt-3" href="${escapeHtml(leccion.url_externa)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-2"></i>Abrir recurso en otra pestana</a>`;
-  if (leccion.recursos && leccion.recursos.length) return leccion.recursos.map((recurso) => `<a class="btn btn-outline-light me-2" href="${escapeHtml(recurso.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-download me-2"></i>${escapeHtml(recurso.nombre_original)}</a>`).join('');
+  if (leccion.recursos && leccion.recursos.length) return leccion.recursos.map(renderFileResource).join('');
   return '<span class="text-secondary">Contenido pendiente.</span>';
+}
+
+function isPdfResource(resource) {
+  return String(resource?.tipo_archivo || '').split(';')[0].trim().toLowerCase() === 'application/pdf'
+    || /\.pdf(?:[?#]|$)/i.test(String(resource?.nombre_original || ''))
+    || /\.pdf(?:[?#]|$)/i.test(String(resource?.url || ''));
+}
+
+function resourcePreviewType(r) {
+ const mime=String(r.tipo_archivo||'').split(';')[0].trim().toLowerCase(),name=String(r.nombre_original||r.url||'').split(/[?#]/)[0].toLowerCase();
+ if(isPdfResource(r))return 'pdf';
+ if(mime.startsWith('image/')||/\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/.test(name))return 'image';
+ if(mime.startsWith('video/')||/\.(mp4|webm|mov|m4v|ogv)$/.test(name))return 'video';
+ if(mime.startsWith('audio/')||/\.(mp3|wav|ogg|m4a|aac|flac)$/.test(name))return 'audio';
+ if(/\.(pptx?|ppsx?|docx?|xlsx?)$/.test(name)||/^application\/(vnd\.ms-(powerpoint|excel)|msword|vnd\.openxmlformats-officedocument\.)/.test(mime))return 'office';
+ if(mime==='text/plain'||/\.txt$/.test(name))return 'text';
+ return 'download';
+}
+function officePreviewUrl(url) {
+ // Send only already-public course materials to the Office renderer, never private URLs.
+ if(url.protocol!=='https:'||!url.hostname.endsWith('.supabase.co')||!url.pathname.startsWith('/storage/v1/object/public/lms-recursos/')||url.username||url.password||url.search)return null;
+ const source=new URL(url.href);source.hash='';
+ return 'https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(source.href);
+}
+function renderFileResource(resource) {
+ let url;try{url=new URL(resource.url,window.location.origin);}catch{return '<p class="text-secondary">Recurso no disponible.</p>';}
+ if(!['https:','http:'].includes(url.protocol))return '<p class="text-secondary">Recurso no disponible.</p>';
+ const href=escapeHtml(url.href),name=escapeHtml(resource.nombre_original||'Material del curso'),type=resourcePreviewType(resource);
+ const link='<a class="btn btn-outline-light btn-sm" href="'+href+'" target="_blank" rel="noopener">Abrir original</a>';
+ const frame=(src,attributes='')=>'<iframe class="lesson-pdf-frame" src="'+escapeHtml(src)+'" title="Vista previa: '+name+'" '+attributes+'></iframe>';
+ let body='',help='';
+ if(type==='pdf'){if(!url.hash)url.hash='view=FitH';body=frame(url.href);}
+ if(type==='image')body='<div class="lesson-media-stage"><img src="'+href+'" alt="'+name+'"></div>';
+ if(type==='video')body='<div class="lesson-media-stage"><video src="'+href+'" controls playsinline preload="metadata" aria-label="'+name+'"></video></div>';
+ if(type==='audio')body='<div class="lesson-media-stage lesson-audio-stage"><audio src="'+href+'" controls preload="metadata" aria-label="'+name+'"></audio></div>';
+ if(type==='text')body=frame(url.href,'sandbox');
+ if(type==='office'){
+  const viewer=officePreviewUrl(url);
+  if(viewer){body=frame(viewer,'allowfullscreen referrerpolicy="no-referrer"');help='Vista previa de Microsoft Office. Si el servicio no muestra el archivo, abre el original o utiliza una versión PDF.';}
+  else help='La vista previa de Office requiere un archivo público subido a los recursos del curso. También puedes utilizar una versión PDF.';
+ }
+ if(!body)body='<div class="lesson-resource-fallback">Este archivo no tiene una vista previa disponible. Puedes abrir el original.</div>';
+ if(!help&&type!=='download')help='Si tu navegador no muestra el material, utiliza «Abrir original».';
+ return '<section class="lesson-pdf-preview lesson-resource-preview" data-resource-kind="'+type+'" aria-label="Vista previa del material"><div class="lesson-pdf-toolbar"><strong>'+name+'</strong>'+link+'</div>'+body+(help?'<p class="lesson-pdf-help">'+help+'</p>':'')+'</section>';
 }
 
 function isVideoResource(recurso) {
@@ -2700,10 +2800,13 @@ function renderStudentCoursePlayer() {
   if (leccion.es_actividad && leccion.tipo_actividad === 'Evaluacion') {
     setTimeout(() => loadIntegratedEvaluation(leccion.id), 0);
   }
+  if(typeof enhanceCourseFocus==='function')enhanceCourseFocus();
 }
 
 function toggleStudentOutline(open) {
   AppState.studentOutlineOpen = Boolean(open);
+  if(typeof rememberHtmlOutline==='function')rememberHtmlOutline(open);
+  if(isStudent()&&!AppState.previewMode&&typeof toggleFocusOutline==='function'){toggleFocusOutline(open);return;}
   renderStudentCoursePlayer();
 }
 

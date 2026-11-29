@@ -55,11 +55,11 @@
     <div class="col-md-4"><label class="form-label">Curso asociado</label><select id="certificateTemplateCourse" class="form-select"><option value="">General</option></select></div>
     <div class="col-12"><label class="form-label">Descripcion interna</label><input id="certificateTemplateDescription" class="form-control" placeholder="Uso de esta plantilla"></div>
     <div class="col-md-7"><label class="form-label">Titulo del certificado *</label><input id="certificateTemplateTitle" class="form-control" required placeholder="Certificado de finalizacion"></div>
-    <div class="col-md-5"><label class="form-label">Subtitulo</label><input id="certificateTemplateSubtitle" class="form-control" placeholder="Otorgado por IA Learning Solutions"></div>
+    <div class="col-md-5"><label class="form-label">Subtitulo</label><input id="certificateTemplateSubtitle" class="form-control" placeholder="Otorgado por Techcenter+"></div>
     <div class="col-12"><label class="form-label">Cuerpo del certificado</label><textarea id="certificateTemplateBody" class="form-control" rows="3" placeholder="Se certifica que {{nombre}} completo satisfactoriamente el curso {{curso}}."></textarea></div>
     <div class="col-md-6"><label class="form-label">Firma / responsable</label><input id="certificateTemplateSigner" class="form-control"></div>
     <div class="col-md-6"><label class="form-label">Cargo del responsable</label><input id="certificateTemplateSignerRole" class="form-control"></div>
-    <div class="col-md-4"><label class="form-label">Color principal</label><input id="certificateTemplateColor" class="form-control form-control-color" type="color" value="#00d8ff"></div>
+    <div class="col-md-4"><label class="form-label">Color principal</label><input id="certificateTemplateColor" class="form-control form-control-color" type="color" value="#384ce3"></div>
     <div class="col-md-8">
       <label class="form-label">Imagen de fondo</label>
       <input id="certificateTemplateBackground" type="hidden">
@@ -92,9 +92,9 @@
 </section>
 
 <section id="view-configuracion" class="view" data-title="Configuracion">
-  <div class="mb-4"><h1 class="h3 mb-1">Configuracion</h1><p class="text-secondary mb-0">Preferencias generales de IA Learning Solutions.</p></div>
+  <div class="mb-4"><h1 class="h3 mb-1">Configuracion</h1><p class="text-secondary mb-0">Preferencias generales de Techcenter+.</p></div>
   <div class="row g-4">
-    <div class="col-xl-7"><div class="data-panel"><h2 class="h5 mb-4">Identidad del LMS</h2><div class="vstack gap-3"><div><label class="form-label">Nombre de la plataforma</label><input class="form-control" value="IA Learning Solutions"></div><div><label class="form-label">Descripcion</label><input class="form-control" value="Aprendizaje corporativo impulsado por IA"></div><div><label class="form-label">Color principal</label><input class="form-control form-control-color" type="color" value="#00d8ff"></div><button class="btn btn-gold align-self-start" type="button" onclick="saveLocalSettings()">Guardar preferencias</button></div></div></div>
+    <div class="col-xl-7"><div class="data-panel"><h2 class="h5 mb-4">Identidad del LMS</h2><div class="vstack gap-3"><div><label class="form-label">Nombre de la plataforma</label><input class="form-control" value="Techcenter+"></div><div><label class="form-label">Descripcion</label><input class="form-control" value="Aprendizaje corporativo impulsado por IA"></div><div><label class="form-label">Color principal</label><input class="form-control form-control-color" type="color" value="#384ce3"></div><button class="btn btn-gold align-self-start" type="button" onclick="saveLocalSettings()">Guardar preferencias</button></div></div></div>
     <div class="col-xl-5"><div class="data-panel mb-4"><h2 class="h5">Estado del sistema</h2><div class="d-flex justify-content-between border-bottom border-secondary py-3"><span>Backend Railway</span><span class="text-success"><i class="fa-solid fa-circle me-2"></i>Conectado</span></div><div class="d-flex justify-content-between py-3"><span>Sesion</span><span class="text-success">Activa</span></div></div><div class="data-panel"><h2 class="h5">Seguridad</h2><p class="text-secondary">Las claves privadas se administran exclusivamente en Railway y Supabase.</p><button class="btn btn-outline-warning" type="button" onclick="showModuleNotice('Cambio de contrasena')">Cambiar mi contrasena</button></div></div>
   </div>
 </section>

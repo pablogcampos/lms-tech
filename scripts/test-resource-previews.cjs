@@ -1,0 +1,9 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const src=fs.readFileSync('frontend-gas/scripts.html','utf8'),code=src.slice(src.indexOf('function isPdfResource('),src.indexOf('function isVideoResource('));
+const c={URL,window:{location:{origin:'http://localhost:3001'}},escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')};vm.createContext(c);vm.runInContext(code,c);
+for(const [name,mime,type,tag]of [['a.pptx','','office','iframe'],['a.ppt','','office','iframe'],['a.docx','','office','iframe'],['a.xlsx','','office','iframe'],['a.png','','image','img'],['a.webp','','image','img'],['a.mp4','','video','video'],['a.mp3','','audio','audio'],['a.pdf','','pdf','iframe'],['a.txt','','text','iframe'],['unknown','application/vnd.openxmlformats-officedocument.presentationml.presentation','office','iframe']]){const r={url:'https://example.supabase.co/storage/v1/object/public/lms-recursos/'+name,nombre_original:name,tipo_archivo:mime};assert.equal(c.resourcePreviewType(r),type);assert(c.renderFileResource(r).includes('<'+tag));}
+assert(!c.renderFileResource({url:'javascript:alert(1)',nombre_original:'a.png'}).includes('<img'));
+assert(c.renderFileResource({url:'/a.zip',nombre_original:'a.zip'}).includes('no tiene una vista previa'));
+for(const url of ['http://localhost:3001/a.pptx','https://example.supabase.co/storage/v1/object/sign/private/a.pptx?token=secret','https://example.com/a.pptx'])assert.equal(c.officePreviewUrl(new URL(url)),null);
+const html=c.renderFileResource({url:'/a.png',nombre_original:'<script>.png'});assert(html.includes('&lt;script&gt;'));assert(!html.includes('<script>'));
+for(const m of src.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);console.log('PASS: Office, PDF, imágenes, video, audio, texto, fallback y exclusión de URLs privadas.');

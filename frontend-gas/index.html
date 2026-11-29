@@ -4,18 +4,23 @@
     <base target="_top">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>IA Learning Solutions LMS</title>
-    <link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1psVpvO0Rhq8JyKfxUDem6dxzm7Qeci1R&sz=w256">
-    <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1psVpvO0Rhq8JyKfxUDem6dxzm7Qeci1R&sz=w256">
+    <title>Techcenter+ LMS</title>
+    <link rel="icon" type="image/png" href="/assets/techcenter-logo.png">
+    <link rel="apple-touch-icon" href="/assets/techcenter-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <?!= include('styles'); ?>
+    <?!= include('design_baselayer'); ?>
+    <?!= include('design_study'); ?>
+    <?!= include('design_techcenter'); ?>
+    <?!= include('design_home_reference'); ?>
   </head>
   <body>
     <?!= include('components_public_catalog'); ?>
+    <?!= include('candidate_welcome'); ?>
     <?!= include('components_login'); ?>
 
     <main id="appShell" class="app-shell d-none">
@@ -31,7 +36,7 @@
           <?!= include('components_administracion'); ?>
           <?!= include('components_home_config'); ?>
         </div>
-        <footer class="app-footer"><img class="brand-logo footer-logo" src="https://drive.google.com/thumbnail?id=1psVpvO0Rhq8JyKfxUDem6dxzm7Qeci1R&sz=w1200" alt="IA Learning Solutions" onerror="this.style.display='none'"><span>IA Learning Solutions · Transformamos conocimiento en resultados.</span></footer>
+        <footer class="app-footer"><img class="brand-logo footer-logo" src="/assets/techcenter-logo.png" alt="Techcenter+" onerror="this.style.display='none'"><span>Techcenter+ · Transformamos conocimiento en resultados.</span></footer>
       </section>
     </main>
 
@@ -58,5 +63,14 @@
     <?!= include('services_certificados'); ?>
     <?!= include('services_home'); ?>
     <?!= include('scripts'); ?>
+    <?!= include('study_tools'); ?>
+    <?!= include('student_workspace'); ?>
+    <?!= include('learning_operations'); ?>
+    <?!= include('admin_center'); ?>
+    <?!= include('admin_authoring'); ?>
+    <?!= include('course_focus'); ?>
+    <?!= include('html_viewer'); ?>
+    <?!= include('tutor_lite'); ?>
+    <?!= include('lesson_studio'); ?>
   </body>
 </html>

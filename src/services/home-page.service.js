@@ -16,7 +16,7 @@ const DEFAULT_HOME_CONFIG = Object.freeze({
   heroSecondaryButtonUrl: '#login',
   heroImage: '',
   heroBackground: '',
-  heroAccentColor: '#00d8ff',
+  heroAccentColor: '#384ce3',
   showHero: true,
   showPrimaryButton: true,
   showSecondaryButton: true,
@@ -43,9 +43,9 @@ const DEFAULT_HOME_CONFIG = Object.freeze({
     'Experiencia del cliente',
   ],
   brandColors: {
-    primary: '#00d8ff',
+    primary: '#384ce3',
     secondary: '#1f6bff',
-    background: '#071426',
+    background: '#09234f',
   },
   homeSections: [
     { id: 'hero', type: 'hero', title: 'Portada principal', description: '', icon: 'fa-bullhorn', order: 1, visible: true, buttonText: '', buttonUrl: '', image: '' },

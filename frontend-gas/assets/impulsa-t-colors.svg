@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Normalize the two raster inks to the existing UI colors; preserve alpha. -->
+  <filter id="brand" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feComponentTransfer>
+      <feFuncB type="discrete" tableValues="0 1"/>
+    </feComponentTransfer>
+    <feColorMatrix type="matrix" values="0 0 0.1019607843 0 0.1568627451
+      0 0 0.1529411765 0 0.1803921569
+      0 0 0.7568627451 0 0.2431372549
+      0 0 0 1 0"/>
+  </filter>
+</svg>

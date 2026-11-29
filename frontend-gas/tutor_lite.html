@@ -1,0 +1,50 @@
+<style>
+/* Self-contained floating tutor; it never changes the lesson layout. */
+#tutorLite{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));z-index:1040;width:190px;height:48px;max-width:calc(100vw - 48px);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;background:#fff;color:#031e3c;box-shadow:0 6px 24px #031e3c26;font-family:inherit;transition:height .2s ease,width .2s ease}
+#tutorLite.is-open{width:380px;height:min(360px,calc(100dvh - 48px))}
+#tutorLite *{box-sizing:border-box}
+#tutorLite .tutor-toggle{display:flex;align-items:center;gap:10px;width:100%;height:48px;min-height:48px;flex:none;margin:0;padding:0 14px;background:#031e3c;color:#fff;border:0;text-align:left;cursor:pointer;font:inherit}
+#tutorLite .tutor-toggle strong{font-size:14px;font-weight:600}#tutorLite .tutor-toggle>i:first-child{color:#ff6b00;font-size:18px}#tutorLite .tutor-arrow{margin-left:auto;font-size:12px;transition:transform .2s}#tutorLite.is-open .tutor-arrow{transform:rotate(180deg)}
+#tutorLite .tutor-lite-panel{min-height:0;flex:1;display:flex;flex-direction:column;gap:6px;padding:10px;background:#fff;overflow:hidden}
+#tutorLite [hidden]{display:none!important}
+#tutorLite nav{display:flex;flex-wrap:wrap;gap:5px;flex:none;min-width:0}
+#tutorLite .tutor-choice{border:1px solid #dce5ef;background:#f7f9fb;color:#123757;border-radius:16px;padding:5px 9px;min-height:29px;max-width:100%;font-family:inherit;font-size:12px;line-height:1.25;cursor:pointer;white-space:normal}
+#tutorLite .tutor-choice[aria-pressed=true]{background:#fff0e5;border-color:#ff6b00}
+#tutorLite .tutor-lite-answer{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 0;font-size:13px;line-height:1.4}
+#tutorLite .tutor-message{position:relative;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px 27px;padding:7px 9px;background:#f0f3f6;border-radius:10px;width:fit-content;max-width:calc(100% - 38px)}
+#tutorLite .tutor-message:not(.tutor-user):before{content:'IA';position:absolute;left:-27px;top:3px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#031e3c;color:#ff8b38;font-size:9px;font-weight:700}
+#tutorLite .tutor-user{margin-left:auto;margin-right:0;background:#fff0e5}
+#tutorLite form{display:flex;align-items:center;gap:6px;flex:none;margin:0}
+#tutorLite textarea{resize:none;min-width:0;width:100%;height:38px;min-height:38px;flex:1;border:1px solid #cbd8e5;border-radius:9px;padding:9px;background:#fff;color:#031e3c;font-family:inherit;font-size:13px;line-height:18px}
+#tutorLite form button{width:38px;height:38px;flex:none;background:#ff6b00;color:#fff;border:0;border-radius:9px;cursor:pointer}
+#tutorLite button:disabled{opacity:.55;cursor:wait}#tutorLite :is(button,textarea):focus-visible{outline:2px solid #ff8b38;outline-offset:-2px}
+#tutorLite .tutor-quota,#tutorLiteSource{flex:none;font-size:10px;line-height:1.3;color:#52677d;margin:0;padding:0}#tutorLiteSource:empty{display:none}
+#tutorLite .tutor-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body:has(.html-immersive) #tutorLite{display:none}body:has(#tutorLite) .ai-assistant-launcher{display:none}
+@media(max-width:600px){#tutorLite{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}#tutorLite.is-open{height:min(360px,calc(100dvh - 24px))}#tutorLite textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#tutorLite,#tutorLite .tutor-arrow{transition:none}}
+</style>
+<script>
+let TutorLite={lesson:null,course:null,sequence:0};
+function mountTutorLite(){
+ document.getElementById('tutorLite')?.remove();TutorLite.sequence++;
+ const lesson=AppState.studentLessons[AppState.studentLessonIndex];if(!isStudent()||AppState.previewMode||!lesson||lesson.es_actividad)return;
+ TutorLite.lesson=lesson;TutorLite.course=AppState.cursoActual.id;
+ const host=document.getElementById('studentCoursePlayerBody'),root=host.querySelector('.student-course-player');root.classList.add('learning-studio');
+ host.insertAdjacentHTML('beforeend',`<aside id="tutorLite" class="tutor-lite"><button type="button" class="tutor-toggle" aria-expanded="false" aria-controls="tutorLitePanel" onclick="toggleTutorLite()"><i class="fa-solid fa-robot" aria-hidden="true"></i><span><strong>Tutor IA</strong></span><i class="fa-solid fa-chevron-up tutor-arrow" aria-hidden="true"></i></button><section id="tutorLitePanel" class="tutor-lite-panel" hidden aria-label="Tutor de la lección"><nav aria-label="Ayuda rápida">${[['easy','Explícame'],['example','Un ejemplo'],['faqs','Preguntas frecuentes'],['practice','Ponme a prueba']].map(([k,t])=>`<button type="button" class="tutor-choice" data-tutor-choice="${k}" onclick="tutorLiteOption('${k}')">${t}</button>`).join('')}</nav><div id="tutorLiteAnswer" class="tutor-lite-answer" role="log" aria-live="polite" aria-label="Conversación"><p class="tutor-message">¡Hola! Te ayudo con esta lección. Elige una opción o escribe tu duda.</p></div><small id="tutorLiteSource" role="status"></small><form id="tutorLiteForm" onsubmit="askTutorLite(event)"><label class="tutor-sr" for="tutorLiteQuestion">Tu duda sobre esta lección. No incluyas datos personales.</label><textarea id="tutorLiteQuestion" maxlength="500" rows="1" required placeholder="Escribe tu consulta..."></textarea><button type="submit" aria-label="Enviar consulta" title="Enviar consulta"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button></form><footer id="tutorLiteQuota" class="tutor-quota" role="status">Las respuestas guardadas no consumen IA.</footer></section></aside>`);
+ if(typeof enhanceLessonStudio==='function')enhanceLessonStudio(root,lesson);
+ setTutorOpen(false,false);
+ refreshTutorQuota();
+}
+function setTutorOpen(open,focus=true){const panel=document.getElementById('tutorLitePanel');if(!panel)return;panel.hidden=!open;const button=document.querySelector('#tutorLite>button');button.setAttribute('aria-expanded',String(open));document.getElementById('tutorLite').classList.toggle('is-open',open);if(focus)(open?document.getElementById('tutorLiteQuestion'):button).focus();}
+function toggleTutorLite(){setTutorOpen(document.getElementById('tutorLitePanel').hidden);}
+async function refreshTutorQuota(){const sequence=TutorLite.sequence;try{const {data}=await ApiService.request('/api/tutor-lite/'+TutorLite.course+'/'+TutorLite.lesson.id);if(sequence!==TutorLite.sequence)return;document.getElementById('tutorLiteQuota').textContent=data.enabled?'Tienes '+data.remaining+' consultas nuevas disponibles hoy. Las respuestas guardadas no consumen IA.':'Respuestas guardadas disponibles. La consulta a Gemini aún no está habilitada.';}catch{if(sequence===TutorLite.sequence)document.getElementById('tutorLiteQuota').textContent='No se pudo consultar tu cupo. Las respuestas guardadas siguen disponibles.';}}
+function appendTutorMessage(text,role='assistant'){const log=document.getElementById('tutorLiteAnswer');const entry=document.createElement('p');entry.className='tutor-message '+(role==='user'?'tutor-user':'');entry.textContent=text;log.appendChild(entry);log.scrollTop=log.scrollHeight;}
+function tutorLiteOption(option){document.querySelectorAll('[data-tutor-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tutorChoice===option)));const c=TutorLite.lesson.tutor_lite||{};document.getElementById('tutorLiteSource').textContent='';
+ if(option==='practice'){const faq=(c.faqs||[])[0];appendTutorMessage(faq?'Autoevaluación sin nota: '+faq.question+'\nPiensa tu respuesta y compárala usando «Preguntas frecuentes».':'Aún no hay preguntas guardadas para practicar. Consulta al formador.');return;}
+ appendTutorMessage(option==='ask'?'Primero buscaremos una respuesta guardada.':option==='faqs'?(c.faqs||[]).map(f=>f.question+'\n'+f.answer).join('\n\n')||'No hay preguntas frecuentes guardadas. Consulta al formador.':c[option]||'Este material aún no fue preparado. Consulta al formador.');if(option==='ask')document.getElementById('tutorLiteQuestion').focus();}
+async function askTutorLite(event){event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),sequence=TutorLite.sequence,input=document.getElementById('tutorLiteQuestion'),question=input.value.trim();if(button.disabled||!question)return;button.disabled=true;form.setAttribute('aria-busy','true');appendTutorMessage(question,'user');input.value='';try{const result=await ApiService.request('/api/tutor-lite/'+TutorLite.course+'/'+TutorLite.lesson.id,{method:'POST',body:JSON.stringify({question})});if(sequence!==TutorLite.sequence)return;appendTutorMessage(result.data.answer);document.getElementById('tutorLiteSource').textContent=({faq:'Respuesta guardada · sin IA',cache:'Respuesta en caché · sin IA',gemini:'Gemini · '+result.data.remaining+' consultas nuevas restantes',review:'Revisión del formador',unavailable:'IA no disponible'})[result.data.source]||'';}catch(e){if(sequence===TutorLite.sequence)appendTutorMessage(e.message);}finally{button.disabled=false;form.removeAttribute('aria-busy');if(sequence===TutorLite.sequence)refreshTutorQuota();}}
+function fillTutorEditor(lesson){const c=lesson.tutor_lite||{};for(const key of ['easy','example','context'])document.getElementById('tutorEdit'+key).value=c[key]||'';document.getElementById('tutorEditfaqs').value=(c.faqs||[]).map(f=>f.question+' | '+f.answer).join('\n');}
+function tutorEditorPayload(){return{easy:document.getElementById('tutorEditeasy').value.trim(),example:document.getElementById('tutorEditexample').value.trim(),context:document.getElementById('tutorEditcontext').value.trim(),faqs:document.getElementById('tutorEditfaqs').value.split('\n').filter(l=>l.trim()).map(l=>{const i=l.indexOf('|');return{question:i<0?l.trim():l.slice(0,i).trim(),answer:i<0?'':l.slice(i+1).trim()};})};}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const panel=document.getElementById('tutorLitePanel');if(panel&&!panel.hidden){setTutorOpen(false);}}});
+</script>

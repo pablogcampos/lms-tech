@@ -1,0 +1,56 @@
+<section id="studyTools" class="study-section" aria-labelledby="studyToolsTitle">
+  <div class="study-section-heading"><div><h2 id="studyToolsTitle">Aprende a tu manera</h2><p>Elige cómo quieres comprender, practicar o aplicar lo aprendido.</p><span class="study-demo-label study-context">Práctica de muestra · Atención al cliente</span></div></div>
+  <div class="study-grid">
+    <article class="study-feature"><h3>Fichas de estudio</h3><div class="study-preview"><i class="fa-regular fa-clone" aria-hidden="true"></i><strong>¿Qué es escuchar activamente?</strong><small>Piensa antes de descubrir la respuesta.</small></div><p>Repasa un concepto a la vez.</p><button class="btn" data-study-mode="cards">Repasar fichas →</button></article>
+    <article class="study-feature"><h3>Aprende con guía</h3><div class="study-preview"><i class="fa-solid fa-list-check" aria-hidden="true"></i><strong>Escucha. Confirma. Resuelve.</strong><small>Una secuencia que puedes aplicar.</small></div><p>Conecta las ideas con situaciones reales.</p><button class="btn" data-study-mode="guide">Explorar la guía →</button></article>
+    <article class="study-feature"><h3>Ponte a prueba</h3><div class="study-preview"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><strong>¿Qué harías tú?</strong><small>3 situaciones · Con explicación</small></div><p>Aprende también de tus respuestas.</p><button class="btn" data-study-mode="quiz">Practicar ahora →</button></article>
+    <article class="study-feature"><h3>Tu sesión de hoy</h3><div class="study-preview"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><strong>Un pequeño paso cada día</strong><small>Organiza una sesión de 10 minutos.</small></div><p>Convierte tu intención en un plan.</p><button class="btn" data-study-mode="plan">Preparar mi sesión →</button></article>
+  </div>
+</section>
+<div class="modal fade" id="studyModal" tabindex="-1" aria-labelledby="studyModalTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content"><div class="modal-header"><div><span class="study-demo-label">Práctica de muestra · No modifica notas ni certificados</span><h2 id="studyModalTitle" class="modal-title mt-2"></h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div><div class="modal-body" id="studyModalBody"></div><div class="modal-footer"><button class="btn btn-outline-light" data-bs-dismiss="modal">Volver a la plataforma</button></div></div></div></div>
+<script>
+(() => {
+  const section = document.getElementById('studyTools');
+  document.getElementById('publicHero').after(section);
+  const entry = document.createElement('div');
+  entry.className = 'study-workspace-entry';
+  entry.innerHTML = '<div><strong>Tu espacio de práctica</strong><p class="text-secondary mb-0">Fichas, situaciones y explicaciones. Practica sin afectar tus notas.</p></div><button class="btn btn-primary" data-study-mode="cards">Abrir fichas de muestra</button>';
+  document.getElementById('view-dashboard').prepend(entry);
+  const cards = [
+    ['¿Qué es la escucha activa?', 'Escuchar sin interrumpir, identificar la necesidad y confirmar con tus palabras que entendiste.'],
+    ['¿Cómo muestras empatía?', 'Reconoce la experiencia de la persona sin prometer lo que no puedes cumplir: «Entiendo que esta demora te afecte».'],
+    ['¿Cómo cierras una conversación?', 'Resume la solución, confirma el siguiente paso y pregunta si queda alguna duda.']
+  ];
+  const questions = [
+    {q:'Una persona dice: «Llevo días esperando una respuesta». ¿Cómo empiezas?',a:['Explicando que hay mucho trabajo.','Reconociendo la demora y preguntando qué ocurrió.','Prometiendo una solución inmediata.'],c:1,why:'Reconocer la experiencia y escuchar permite entender la necesidad antes de ofrecer una solución. Evita promesas que no puedes garantizar.'},
+    {q:'No estás seguro de haber entendido el problema. ¿Qué haces?',a:['Confirmas con tus palabras lo que entendiste.','Asumes que es el caso más habitual.','Cambias de tema para avanzar.'],c:0,why:'Parafrasear y confirmar reduce errores: «Entonces, el problema aparece al ingresar, ¿es correcto?». No sustituye escuchar por suposiciones.'},
+    {q:'La solución necesita seguimiento. ¿Cómo cierras?',a:['«Ya está, no te preocupes».','Terminas la conversación sin más.','Acuerdas el siguiente paso y un plazo realista.'],c:2,why:'Un cierre claro explica qué ocurrirá, quién lo hará y cuándo. Confirma que la persona entiende el siguiente paso.'}
+  ];
+  let card=0, flipped=false, question=0, score=0, answered=false;
+  const plan=[false,false,false];
+  const body=document.getElementById('studyModalBody');
+  function renderCards(){
+    body.innerHTML=`<p class="text-secondary">Ficha ${card+1} de ${cards.length} · Intenta recordar antes de girar.</p><button type="button" class="study-flash" data-study-action="flip" aria-label="${flipped?'Mostrar pregunta':'Mostrar respuesta'}">${cards[card][flipped?1:0]}</button><p class="text-center text-secondary mt-3" aria-live="polite">${flipped?'Respuesta · Pulsa para volver a la pregunta':'Pulsa la ficha para descubrir la respuesta'}</p><div class="d-flex justify-content-between gap-3"><button class="btn btn-outline-light" data-study-action="previous" ${card===0?'disabled':''}>Anterior</button><button class="btn btn-primary" data-study-action="next">${card===cards.length-1?'Volver al inicio':'Siguiente ficha'}</button></div>`;
+  }
+  function renderQuiz(){
+    if(question===questions.length){body.innerHTML=`<h3>¡Práctica completada!</h3><p>Respondiste correctamente ${score} de ${questions.length} situaciones.</p><div class="study-feedback">${score===3?'Buen trabajo. Lleva esta secuencia a tu próxima conversación: escucha, confirma y acuerda.':'Vuelve a las fichas y repasa las explicaciones. Equivocarse aquí es una oportunidad para aprender.'}</div><button class="btn btn-primary mt-4" data-study-mode="quiz">Volver a practicar</button>`;return;}
+    const q=questions[question];answered=false;
+    body.innerHTML=`<p class="text-secondary">Situación ${question+1} de ${questions.length}</p><h3 class="study-question">${q.q}</h3><div class="study-options">${q.a.map((a,i)=>`<button type="button" data-study-answer="${i}">${a}</button>`).join('')}</div><div id="studyFeedback" aria-live="polite"></div>`;
+  }
+  function renderPlan(){body.innerHTML='<p>Marca cada paso cuando lo completes. Este plan se mantiene durante esta visita; no se guarda en el expediente del curso.</p>'+['2 minutos: repasa las tres fichas.','5 minutos: responde las situaciones y lee las explicaciones.','3 minutos: piensa cómo aplicarás una idea en tu próxima conversación.'].map((text,i)=>`<label class="study-plan-item"><input type="checkbox" data-study-plan="${i}" ${plan[i]?'checked':''}><span>${text}</span></label>`).join('')+`<p class="mt-4" aria-live="polite">${plan.filter(Boolean).length} de 3 pasos completados.</p>`;}
+  function open(mode){
+    const title=document.getElementById('studyModalTitle');
+    if(mode==='cards'){title.textContent='Recuerda lo esencial';card=0;flipped=false;renderCards();}
+    if(mode==='quiz'){title.textContent='Aprende resolviendo';question=0;score=0;renderQuiz();}
+    if(mode==='plan'){title.textContent='Tu sesión de 10 minutos';renderPlan();}
+    if(mode==='guide'){title.textContent='Una conversación que ayuda';body.innerHTML='<p class="text-secondary">Objetivo: responder con claridad a una persona que necesita ayuda.</p><ol><li class="mb-3"><strong>Escucha sin anticiparte.</strong><p>Deja que explique su situación. Identifica el problema y cómo le afecta.</p></li><li class="mb-3"><strong>Confirma lo que entendiste.</strong><p>Resume la necesidad y pregunta si tu interpretación es correcta.</p></li><li><strong>Acuerda un siguiente paso.</strong><p>Explica qué puedes hacer y ofrece un plazo realista.</p></li></ol><div class="study-feedback"><strong>Para reflexionar</strong><p class="mb-0">¿Qué frase usarías para confirmar que entendiste sin sonar mecánico?</p></div><button class="btn btn-primary mt-4" data-study-mode="quiz">Aplicar en una situación</button>';}
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('studyModal')).show();
+  }
+  document.addEventListener('click',event=>{
+    const mode=event.target.closest('[data-study-mode]');if(mode){open(mode.dataset.studyMode);return;}
+    const action=event.target.closest('[data-study-action]');if(action){if(action.dataset.studyAction==='flip')flipped=!flipped;else{card=action.dataset.studyAction==='next'?(card+1)%cards.length:Math.max(0,card-1);flipped=false;}renderCards();body.querySelector('.study-flash').focus();return;}
+    const answer=event.target.closest('[data-study-answer]');if(answer&&!answered){answered=true;const correct=Number(answer.dataset.studyAnswer)===questions[question].c;if(correct)score++;body.querySelectorAll('[data-study-answer]').forEach(button=>{button.disabled=true;button.dataset.correct=String(Number(button.dataset.studyAnswer)===questions[question].c);});document.getElementById('studyFeedback').innerHTML=`<div class="study-feedback"><strong>${correct?'Correcto.':'Revisemos la respuesta.'}</strong><p>${questions[question].why}</p><button class="btn btn-primary" id="studyNextQuestion">${question===2?'Ver resultado':'Siguiente situación'}</button></div>`;document.getElementById('studyNextQuestion').onclick=()=>{question++;renderQuiz();};}
+  });
+  document.addEventListener('change',event=>{if(event.target.matches('[data-study-plan]')){plan[Number(event.target.dataset.studyPlan)]=event.target.checked;const i=event.target.dataset.studyPlan;renderPlan();body.querySelector(`[data-study-plan="${i}"]`).focus();}});
+})();
+</script>

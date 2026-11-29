@@ -2,7 +2,7 @@
   <div id="coursesListPanel">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div class="d-flex align-items-center gap-3">
-        <img class="brand-logo section-logo" src="https://drive.google.com/thumbnail?id=1psVpvO0Rhq8JyKfxUDem6dxzm7Qeci1R&sz=w1200" alt="IA Learning Solutions" onerror="this.style.display='none'">
+        <img class="brand-logo section-logo" src="/assets/techcenter-logo.png" alt="Techcenter+" onerror="this.style.display='none'">
         <div>
         <span class="eyebrow">ADMINISTRACION ACADEMICA</span>
         <h1 class="h3 mb-1">Gestion de Cursos</h1>
@@ -50,10 +50,10 @@
   <div class="modal fade" id="courseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable course-form-dialog"><div class="modal-content bg-dark text-light">
     <form id="courseForm"><div class="modal-header border-secondary"><h2 id="courseModalTitle" class="modal-title h5">Crear curso</h2><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body"><input id="courseId" type="hidden"><div class="row g-3">
-        <input id="courseCategory" type="hidden">
-        <input id="courseArea" type="hidden">
-        <input id="courseStatus" type="hidden" value="Borrador">
-        <input id="courseIsFree" type="checkbox" class="d-none">
+        <div class="col-md-6"><label class="form-label" for="courseCategory">Categoría</label><input id="courseCategory" class="form-control" maxlength="120" placeholder="Inducción, ventas, atención al cliente…"></div>
+        <div class="col-md-6"><label class="form-label" for="courseArea">Campaña / área</label><input id="courseArea" class="form-control" maxlength="160"></div>
+        <div class="col-md-6"><label class="form-label" for="courseStatus">Estado del curso</label><select id="courseStatus" class="form-select"><option>Borrador</option><option>Publicado</option><option>Inactivo</option></select></div>
+        <div class="col-md-6 d-flex align-items-end"><label class="form-check"><input id="courseIsFree" type="checkbox" class="form-check-input"> Curso gratuito</label></div>
         <div class="col-12"><label class="form-label">Titulo del curso *</label><input id="courseName" class="form-control" required></div>
         <div class="col-12"><label class="form-label">Descripcion corta</label><input id="courseShortDescription" class="form-control"></div>
         <div class="col-12"><label class="form-label">Descripcion completa</label><textarea id="courseFullDescription" class="form-control" rows="4"></textarea></div>
@@ -62,7 +62,7 @@
           <input id="courseImage" type="hidden">
           <input id="courseImageFile" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
           <div id="courseImagePreview" class="course-cover-upload-preview d-none"></div>
-          <small class="text-secondary">Sube JPG, PNG o WEBP. La imagen se almacenara en Supabase.</small>
+          <small class="text-secondary">Sube JPG, PNG o WEBP, hasta 8 MB. La portada se guardará en el almacenamiento configurado.</small>
         </div>
         <div class="col-md-5"><label class="form-label">Duracion estimada (horas)</label><input id="courseDurationHours" class="form-control" type="number" min="0" step="0.5" value="0"></div>
         <div class="col-md-6"><label class="form-label">Cantidad de modulos</label><input id="coursePlannedModules" class="form-control" type="number" min="0" value="0"></div>
@@ -87,7 +87,7 @@
       <div class="col-12"><label class="form-label">Descripcion</label><textarea id="lessonDescription" class="form-control" rows="2"></textarea></div>
       <div id="lessonTextFields" class="col-12 lesson-type-fields"><label class="form-label">Contenido de texto</label><textarea id="lessonText" class="form-control" rows="7"></textarea></div>
       <div id="lessonUrlFields" class="col-12 lesson-type-fields d-none"><div class="row g-3"><div class="col-lg-8"><label class="form-label">URL</label><input id="lessonUrl" class="form-control" type="url"></div><div class="col-lg-4"><label class="form-label">Tipo de URL</label><select id="lessonUrlType" class="form-select"><option>video</option><option>documento</option><option>pagina web</option><option>formulario</option><option>presentacion</option><option>otro</option></select></div><div class="col-12"><div class="form-check form-check-inline"><input id="lessonNewTab" class="form-check-input" type="checkbox" checked><label class="form-check-label">Abrir en nueva pestana</label></div><div class="form-check form-check-inline"><input id="lessonEmbedded" class="form-check-input" type="checkbox"><label class="form-check-label">Mostrar dentro del LMS</label></div></div></div></div>
-      <div id="lessonHtmlFields" class="col-12 lesson-type-fields d-none"><label class="form-label">HTML o iframe</label><textarea id="lessonHtml" class="form-control font-monospace" rows="8"></textarea><button id="previewEmbeddedHtml" class="btn btn-outline-light btn-sm mt-2" type="button">Previsualizar HTML</button><div id="embeddedHtmlPreview" class="embed-preview mt-3 d-none"></div></div>
+      <div class="col-12"><details><summary>Tutor IA Lite · opcional</summary><p class="small">Respuestas guardadas sin IA. Solo el resumen autorizado se enviará a Gemini.</p><label class="form-label" for="tutorEditeasy">Explicación sencilla</label><textarea id="tutorEditeasy" maxlength="3000" class="form-control mb-2" rows="3"></textarea><label class="form-label" for="tutorEditexample">Ejemplo</label><textarea id="tutorEditexample" maxlength="3000" class="form-control mb-2" rows="3"></textarea><label class="form-label" for="tutorEditcontext">Resumen de contexto autorizado</label><textarea id="tutorEditcontext" maxlength="3000" class="form-control mb-2" rows="3"></textarea><label class="form-label" for="tutorEditfaqs">Preguntas frecuentes (una por línea: pregunta | respuesta; máximo 20)</label><textarea id="tutorEditfaqs" class="form-control" rows="5" maxlength="36000"></textarea></details></div><div id="lessonHtmlFields" class="col-12 lesson-type-fields d-none"><label class="form-label">HTML o iframe</label><textarea id="lessonHtml" class="form-control font-monospace" rows="8"></textarea><button id="previewEmbeddedHtml" class="btn btn-outline-light btn-sm mt-2" type="button">Previsualizar HTML</button><div id="embeddedHtmlPreview" class="embed-preview mt-3 d-none"></div></div>
       <div id="lessonFileFields" class="col-12 lesson-type-fields d-none"><label id="lessonFileLabel" class="form-label">Archivo (maximo 50 MB)</label><input id="lessonFile" class="form-control" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.zip"><small id="lessonFileHelp" class="text-secondary">El paso se guarda primero y luego se carga el archivo.</small></div>
       <div class="col-md-4"><label class="form-label">Tiempo (min)</label><input id="lessonDuration" class="form-control" type="number" min="0" value="0"></div>
       <div class="col-md-4"><label class="form-label">Requisito</label><select id="lessonRequirement" class="form-select"><option>Libre</option><option>Secuencial</option><option>Obligatorio</option></select></div>

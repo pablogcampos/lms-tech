@@ -1,0 +1,28 @@
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tutor-lite-test-'));process.env.LOCAL_DATABASE_FILE=path.join(dir,'db.json');process.env.TUTOR_STORE_FILE=path.join(dir,'tutor.json');process.env.DATA_MODE='offline';process.env.GEMINI_API_KEY='test';process.env.GEMINI_MODEL='mock';
+const db=require('../src/config/local-database'),academico=require('../src/services/academico.service'),student=require('../src/services/estudiante.service'),service=require('../src/services/tutor-lite.service'),config=require('../src/services/tutor-config');
+(async()=>{
+ await db.from('usuarios').insert({id:2,usuario:'test',rol_id:3,Estado:'Activo'});
+ const course=await academico.createCurso({nombre:'Tutor test',estado:'Publicado'},1);
+ const module=await academico.createModulo({curso_id:course.id,nombre:'Modulo',estado:'Publicado'});
+ const tutor={easy:'Simple',example:'Ejemplo',context:'La escucha activa consiste en escuchar y confirmar la necesidad.',faqs:[{question:'¿Qué es la escucha activa?',answer:'Escuchar y confirmar.'}]};
+ const lesson=await academico.createLeccion({modulo_id:module.id,titulo:'Escucha',tipo_contenido:'Texto',estado:'Publicado',tutor_lite:tutor});
+ const locked=await academico.createLeccion({modulo_id:module.id,titulo:'Bloqueada',tipo_contenido:'Texto',estado:'Publicado',tutor_lite:tutor});
+ await student.setCourseStudents(course.id,[2],1);const user={id:2,rol:{nombre:'Estudiante'}};
+ assert.equal((await service.quota(user,course.id,lesson.id)).remaining,3);
+ let calls=0;global.fetch=async(url,options)=>{calls++;const payload=JSON.parse(options.body);assert(!options.body.includes('Simple'));assert(!options.body.includes('Ejemplo'));assert(payload.systemInstruction.parts[0].text.includes(tutor.context));return{ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({supported:true,answer:'Confirma lo que escuchaste.'})}]}}]})};};
+ await assert.rejects(()=>service.ask({id:999,rol:{nombre:'Estudiante'}},course.id,lesson.id,'consulta'),e=>e.statusCode===403||e.status===403);
+ await assert.rejects(()=>service.ask(user,course.id,locked.id,'consulta'));
+ assert.equal((await service.ask(user,course.id,lesson.id,'Explícame qué es la escucha activa')).source,'gemini');
+ assert.equal((await service.ask(user,course.id,lesson.id,'¿Qué es la escucha activa?')).source,'faq');
+ assert.equal((await service.ask(user,course.id,lesson.id,'Explica la escucha activa')).source,'faq');
+ await service.ask(user,course.id,lesson.id,'consulta dos');await service.ask(user,course.id,lesson.id,'consulta tres');assert.equal(calls,3);assert.equal((await service.quota(user,course.id,lesson.id)).remaining,0);
+ assert.equal((await service.ask(user,course.id,lesson.id,'consulta dos')).source,'cache');await assert.rejects(()=>service.ask(user,course.id,lesson.id,'consulta cuatro'));
+ await academico.updateLeccion(lesson.id,{tutor_lite:{...tutor,context:'Otro resumen'}});await assert.rejects(()=>service.ask(user,course.id,lesson.id,'consulta dos'));assert.equal(calls,3);
+ const current=await academico.getCursoEstructura(course.id,{publicado:true,usuarioId:2});assert.equal(current.modulos[0].lecciones.find(l=>l.id===locked.id).tutor_lite,null);
+ assert.throws(()=>config.validate({...tutor,faqs:[{question:'Incompleta',answer:''}]}));
+ const store=JSON.parse(fs.readFileSync(process.env.TUTOR_STORE_FILE,'utf8'));assert.equal(Object.values(store.usage)[0],3);
+ fs.writeFileSync(process.env.TUTOR_STORE_FILE+'.lock','');await assert.rejects(()=>service.ask(user,course.id,lesson.id,'concurrente'));fs.unlinkSync(process.env.TUTOR_STORE_FILE+'.lock');
+ await academico.updateLeccion(lesson.id,{tutor_lite:{...tutor,context:''}});assert.equal((await service.ask(user,course.id,lesson.id,'sin contexto')).source,'review');assert.equal(calls,3);
+ console.log('PASS Tutor: assignment/locks, FAQ without AI, context-only request, persisted daily cap, cache hits, revision invalidation, locked context redaction.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

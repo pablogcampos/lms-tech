@@ -21,40 +21,48 @@ const buildPlaceholderDashboard = (tipo) => ({
 
 router.use(requireAuth);
 
+async function realDashboard(tipo){
+ const report=await require('../services/learning-workspace.service').reports();
+ const students=report.students;
+ const sum=key=>students.reduce((n,s)=>n+Number(s[key]||0),0);
+ const grades=report.evaluations.filter(e=>Number.isFinite(Number(e.porcentaje)));
+ return {...buildPlaceholderDashboard(tipo),cursosAsignados:sum('cursos'),cursosCompletados:sum('completados'),cursosPendientes:sum('cursos')-sum('completados'),horasCapacitacion:sum('horas'),certificadosObtenidos:sum('certificados'),avanceGeneral:students.length?Math.round(sum('avance')/students.length):0,notaPromedio:grades.length?Math.round(grades.reduce((n,e)=>n+Number(e.porcentaje),0)/grades.length):0};
+}
+
 router.get('/general', asyncHandler(async (req, res) => {
   const isStudent = req.user.rol && req.user.rol.nombre === 'Estudiante';
   res.json({
     ok: true,
-    data: isStudent ? await estudianteService.getDashboard(req.user.id) : buildPlaceholderDashboard('general'),
+    data: isStudent ? await estudianteService.getDashboard(req.user.id) : await realDashboard('general'),
   });
 }));
 
-router.get('/capacitacion', authorizeRoles('Administrador', 'Analista', 'Instructor'), (req, res) => {
+router.get('/capacitacion', authorizeRoles('Administrador', 'Analista', 'Instructor'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: buildPlaceholderDashboard('capacitacion'),
+    data: await realDashboard('capacitacion'),
   });
-});
+}));
 
-router.get('/calidad', authorizeRoles('Administrador', 'Analista'), (req, res) => {
+router.get('/calidad', authorizeRoles('Administrador', 'Analista'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: buildPlaceholderDashboard('calidad'),
+    data: await realDashboard('calidad'),
   });
-});
+}));
 
-router.get('/desarrollo', authorizeRoles('Administrador', 'Analista'), (req, res) => {
+router.get('/desarrollo', authorizeRoles('Administrador', 'Analista'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: buildPlaceholderDashboard('desarrollo'),
+    data: await realDashboard('desarrollo'),
   });
-});
+}));
 
-router.get('/retencion', authorizeRoles('Administrador', 'Analista'), (req, res) => {
+router.get('/retencion', authorizeRoles('Administrador', 'Analista'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: buildPlaceholderDashboard('retencion'),
+    data: await realDashboard('retencion'),
   });
-});
+}));
 
 module.exports = router;

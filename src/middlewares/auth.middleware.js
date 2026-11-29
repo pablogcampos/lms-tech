@@ -13,8 +13,13 @@ const requireAuth = async (req, res, next) => {
 
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.localPreview && !require('../services/local-preview.service').allowed(req)) {
+      throw new AppError('La sesión de prueba solo está disponible localmente', 403);
+    }
     const usuario = await usuariosService.getUsuarioWithPasswordById(decoded.id);
+    if (usuario.Estado !== 'Activo') throw new AppError('La cuenta no está activa', 403);
 
+    if(decoded.dniAccess && (!usuario.dni_access_enabled || usuario.dni_access_version!==decoded.dniAccess || usuario.rol?.nombre!=='Estudiante'))throw new AppError('El acceso por DNI fue revocado. Contacta al administrador.',401);
     req.user = usuario;
     next();
   } catch (error) {

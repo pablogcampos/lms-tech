@@ -25,6 +25,7 @@ const isMissingOptionalCourseColumn = (error) => OPTIONAL_COURSE_COLUMNS.some((c
 
 const stripOptionalCourseColumns = (payload) => {
   const clean = { ...payload };
+  if(payload.tutor_lite!==undefined)clean.tutor_lite=require('./tutor-config').validate(payload.tutor_lite);
   OPTIONAL_COURSE_COLUMNS.forEach((column) => delete clean[column]);
   return clean;
 };
@@ -301,7 +302,7 @@ const getCursoEstructura = async (id, { publicado = false, usuarioId = null } = 
       ...modulo,
       lecciones: lecciones
         .filter((leccion) => leccion.modulo_id === modulo.id)
-        .map((leccion) => lockedLessonIds.has(leccion.id) ? ({ ...leccion, contenido_texto: null, contenido_html: null, url_externa: null, recursos: [], bloqueado: true, progreso: progresoMap.get(leccion.id) || null }) : ({ ...leccion, bloqueado: false, progreso: progresoMap.get(leccion.id) || null })),
+        .map((leccion) => lockedLessonIds.has(leccion.id) ? ({ ...leccion, tutor_lite: null, contenido_texto: null, contenido_html: null, url_externa: null, recursos: [], bloqueado: true, progreso: progresoMap.get(leccion.id) || null }) : ({ ...leccion, bloqueado: false, progreso: progresoMap.get(leccion.id) || null })),
     })),
   };
 };

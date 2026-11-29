@@ -1,0 +1,83 @@
+<style>
+.admin-center{--sw-ink:#102d50;--sw-muted:#607694;--sw-line:#dde5ee;--sw-orange:#ff7900;color:#102d50}.admin-center .admin-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0}.admin-action{border:1px solid #dfe7f1;background:white;color:#102d50;border-radius:18px!important;padding:24px;text-align:left;display:flex;flex-direction:column;gap:12px;min-height:180px;font-family:Arial,sans-serif!important;font-size:14px!important}.admin-action:hover{border-color:#ff7900;background:#fffaf6}.admin-action strong{font-size:20px;font-weight:700!important}.admin-action span{color:#607694;line-height:1.6}.admin-action i{font-size:24px;color:#ef6900}.admin-steps{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}.admin-steps span{background:#edf3f8;border-radius:20px;padding:9px 14px;color:#42617d;font-size:13px}.admin-course-tools{margin-top:24px}.admin-course-tools .sw-row{flex-wrap:wrap}.admin-center .sw-search{max-width:100%}
+body.tc-admin-mode #appShell .workspace{background:#f5f7fa;color:#102d50}body.tc-admin-mode #appShell .content-wrap{max-width:1560px;width:100%}body.tc-admin-mode #appShell .view h1,body.tc-admin-mode #appShell .view h2,body.tc-admin-mode #appShell .view h3{color:#102d50;font-family:Arial,sans-serif!important}body.tc-admin-mode #appShell .data-panel,body.tc-admin-mode #appShell .module-editor-card,body.tc-admin-mode #appShell .evaluation-admin-card{background:white;color:#102d50;border:1px solid #dfe7f1;border-radius:16px!important}body.tc-admin-mode #appShell .module-editor-header{background:#edf3f8;color:#102d50}body.tc-admin-mode #appShell .lesson-row{background:white;color:#102d50;border-color:#e1e8f0}body.tc-admin-mode #appShell .table{--bs-table-bg:white;--bs-table-color:#102d50;--bs-table-border-color:#e1e8f0;color:#102d50}body.tc-admin-mode #appShell .text-secondary,body.tc-admin-mode .modal .text-secondary{color:#607694!important}body.tc-admin-mode #appShell .btn-outline-light{color:#173d61;border-color:#bccddd}body.tc-admin-mode #appShell .empty-state{background:#fff;color:#607694;border:1px dashed #cad8e7}body.tc-admin-mode #appShell input,body.tc-admin-mode #appShell select,body.tc-admin-mode #appShell textarea{background:white;color:#102d50;border-color:#c8d5e3}
+body.tc-admin-mode .modal .modal-content{background:#fff!important;color:#102d50!important;border:1px solid #dce5ef;border-radius:18px!important}body.tc-admin-mode .modal h2,body.tc-admin-mode .modal h3,body.tc-admin-mode .modal h4,body.tc-admin-mode .modal label{color:#102d50}body.tc-admin-mode .modal input,body.tc-admin-mode .modal textarea,body.tc-admin-mode .modal select{background:#fff;color:#102d50;border-color:#bccddd}body.tc-admin-mode .modal .btn-outline-light{color:#173d61;border-color:#bccddd}body.tc-admin-mode .modal .btn-close-white{filter:none}body.tc-admin-mode .modal .question-builder-card,body.tc-admin-mode .modal .question-builder-top,body.tc-admin-mode .modal .question-option-row{background:#f5f8fb;color:#102d50}body.tc-admin-mode .modal :focus-visible{outline:2px solid #e86800!important;outline-offset:2px}body.tc-admin-mode .modal .modal-body{overflow-y:auto}body.tc-admin-mode #coursePreviewModal .modal-content{background:#031e3c!important;color:white!important}
+@media(max-width:1100px){.admin-center .admin-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.admin-center .admin-actions{grid-template-columns:1fr}.admin-action{min-height:130px;padding:20px}}
+/* Same surface hierarchy and palette as the student workspace. */
+body.tc-admin-mode #appShell,body.tc-admin-mode .modal{
+ --admin-navy:#081e35;--admin-ink:#102d50;--admin-muted:#607694;
+ --admin-canvas:#f5f7fa;--admin-surface:#ffffff;--admin-line:#e0e7f0;
+ --admin-accent:#ff7900;--admin-accent-hover:#e86b00;
+}
+body.tc-admin-mode #appShell{background:var(--admin-canvas);color:var(--admin-ink)}
+body.tc-admin-mode #appShell .sidebar{background:var(--admin-navy);border-color:#20384f}
+body.tc-admin-mode #appShell .sidebar-header{border-color:#ffffff18}
+body.tc-admin-mode #appShell .side-link{color:#d2deec;background:transparent;border-left-color:transparent}
+body.tc-admin-mode #appShell .side-link:hover{background:#163752;color:#fff}
+body.tc-admin-mode #appShell .side-link.active{background:var(--admin-accent);color:var(--admin-navy);border-left-color:var(--admin-accent)}
+body.tc-admin-mode #appShell .side-link.active i{color:var(--admin-navy)}
+body.tc-admin-mode #appShell .sidebar-learning-card{background:#143654;border-color:#28516d;color:#fff}
+body.tc-admin-mode #appShell .sidebar-learning-card small,body.tc-admin-mode #appShell .sidebar-ai-button{color:#c0d2e4}
+body.tc-admin-mode #appShell .topbar{background:var(--admin-surface);color:var(--admin-ink);border-color:var(--admin-line)}
+body.tc-admin-mode #appShell .main-navigation button{color:var(--admin-ink)}
+body.tc-admin-mode #appShell .main-navigation button:hover{background:#fff0e5;color:#9b4300}
+body.tc-admin-mode #appShell .global-search{background:#f2f5f9;border-color:var(--admin-line);color:var(--admin-muted)}
+body.tc-admin-mode #appShell .global-search input{background:transparent;border:0;color:var(--admin-ink)}
+body.tc-admin-mode #appShell .topbar-icon-button,body.tc-admin-mode #appShell .profile-chip{background:var(--admin-surface);color:var(--admin-ink);border-color:var(--admin-line)}
+body.tc-admin-mode #appShell .profile-avatar{background:#fff0e5;color:#b84b00}
+body.tc-admin-mode #appShell .profile-copy small{color:var(--admin-muted)}
+body.tc-admin-mode #appShell .topbar-dropdown,body.tc-admin-mode #appShell .dropdown-menu{background:var(--admin-surface);border-color:var(--admin-line);color:var(--admin-ink)}
+body.tc-admin-mode #appShell .dropdown-heading,body.tc-admin-mode #appShell .topbar-dropdown-item{color:var(--admin-ink);border-color:var(--admin-line)}
+body.tc-admin-mode #appShell .dropdown-heading small,body.tc-admin-mode #appShell .topbar-dropdown-item small{color:var(--admin-muted)}
+body.tc-admin-mode #appShell .topbar-dropdown-item:hover{background:#edf3f8}
+body.tc-admin-mode #appShell :is(.evaluation-metrics>div,.report-card,.forum-workspace,.forum-comment,.home-config-panel,.home-section-editor,.certificate-template-card){background:var(--admin-surface);color:var(--admin-ink);border-color:var(--admin-line)}
+body.tc-admin-mode #appShell :is(.evaluation-tabs,.evaluation-filters,.forum-workspace-header,.question-builder-header){background:#edf3f8;color:var(--admin-ink);border-color:var(--admin-line)}
+body.tc-admin-mode #appShell .evaluation-tabs button{color:#42617d;background:transparent}
+body.tc-admin-mode #appShell .evaluation-tabs button.active{background:var(--admin-surface);color:#a64500;border-color:var(--admin-accent)}
+body.tc-admin-mode #appShell .table th{background:#edf3f8;color:#42617d}
+body.tc-admin-mode #appShell .table tbody tr:hover td{background:#f5f8fc}
+body.tc-admin-mode #appShell :is(.eyebrow,.metric-label,.course-category){color:#9b4300}
+body.tc-admin-mode #appShell .sw-panel.sw-dark,body.tc-admin-mode #appShell .sw-dark h2{background:var(--admin-navy);color:#fff}
+body.tc-admin-mode #appShell :is(.btn-gold,.btn-primary,.sw-btn:not(.secondary)),body.tc-admin-mode .modal :is(.btn-gold,.btn-primary){background:var(--admin-accent)!important;color:var(--admin-navy)!important;border-color:var(--admin-accent)!important}
+body.tc-admin-mode #appShell :is(.btn-gold,.btn-primary,.sw-btn:not(.secondary)):hover,body.tc-admin-mode .modal :is(.btn-gold,.btn-primary):hover{background:var(--admin-accent-hover)!important;color:var(--admin-navy)!important}
+body.tc-admin-mode #appShell :is(.btn-outline-warning,.btn-outline-info,.sw-btn.secondary),body.tc-admin-mode .modal :is(.btn-outline-warning,.btn-outline-info){background:#fff;color:#a64500;border-color:#e6b38b}
+body.tc-admin-mode #appShell :is(.btn-outline-warning,.btn-outline-info,.sw-btn.secondary):hover,body.tc-admin-mode .modal :is(.btn-outline-warning,.btn-outline-info):hover{background:#fff0e5;color:#853800}
+body.tc-admin-mode #appShell :is(input,textarea)::placeholder,body.tc-admin-mode .modal :is(input,textarea)::placeholder{color:#6b7e94;opacity:1}
+body.tc-admin-mode #appShell .form-check-input:checked,body.tc-admin-mode .modal .form-check-input:checked{background-color:#ad4b00;border-color:#ad4b00}
+body.tc-admin-mode #appShell :focus-visible,body.tc-admin-mode .modal :focus-visible{outline:3px solid #1c6bb0!important;outline-offset:3px}
+body.tc-admin-mode #appShell .app-footer{background:var(--admin-canvas);color:var(--admin-muted);border-color:var(--admin-line)}
+body.tc-admin-mode .modal :is(.modal-header,.modal-footer){background:#f5f7fa;border-color:var(--admin-line)!important}
+body.tc-admin-mode .modal :is(.question-option-row,.evaluation-options-grid,.question-builder-header){background:#f5f8fb;color:var(--admin-ink);border-color:var(--admin-line)}
+body.tc-admin-mode #appShell .badge-soft{background:#edf3f8;color:#42617d;border-color:#d8e3ee}
+</style>
+<script>
+function setAdminInterface(){document.body.classList.toggle('tc-admin-mode',canManageCourses());}
+function adminCourses(){showView('cursos');closeCourseEditor();}
+function adminCreateCourse(){adminCourses();openCreateCourseModal();}
+async function adminEvaluations(create=false,courseId=null){
+ if(!canManageCourses())return;
+ await loadCourses();AppState.evaluationTab='evaluations';showView('evaluaciones');setEvaluationTab('evaluations');
+ if(create){await openEvaluationModal();if(courseId){document.getElementById('evaluationCourse').value=String(courseId);await loadEvaluationLocations();document.getElementById('evaluationLocation').value='FinCurso';}}
+}
+async function adminEditEvaluation(id){showView('evaluaciones');await openEvaluationModal(id);}
+function adminAction(icon,title,description,action){return `<button class="admin-action" type="button" onclick="${action}"><i class="fa-solid fa-${icon}" aria-hidden="true"></i><strong>${title}</strong><span>${description}</span></button>`;}
+async function showAdminCenter(){
+ if(!canManageCourses())return showView('dashboard');
+ setAdminInterface();document.getElementById('appShell').classList.remove('tc-student');
+ let page=document.getElementById('view-admin-center');if(!page){page=document.createElement('section');page.id='view-admin-center';page.className='view sw-page admin-center';document.querySelector('.content-wrap').appendChild(page);}
+ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));page.classList.add('active');document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view==='admin-center'));document.getElementById('viewTitle').textContent='Centro de administración';
+ page.innerHTML=swHeading('ADMINISTRACIÓN ACADÉMICA','Construye y gestiona tu formación','Crea cursos, incorpora contenidos, evalúa y acompaña a tus estudiantes.')+`<div class="admin-steps"><span>1. Crear curso</span><span>2. Agregar módulos y contenidos</span><span>3. Configurar evaluaciones</span><span>4. Publicar y asignar</span></div><div class="admin-actions">${adminAction('plus','Crear curso','Título, descripción, campaña, portada y configuración.','adminCreateCourse()')}${adminAction('layer-group','Cursos y contenidos','Organiza módulos, texto, HTML, enlaces, videos y archivos.','adminCourses()')}${adminAction('clipboard-check','Evaluaciones','Cuestionarios, intentos, puntajes, requisitos y revisión de respuestas.','adminEvaluations()')}${adminAction('comments','Foros evaluables','Plantea casos, recibe respuestas y califica participaciones.',"showView('evaluaciones');setEvaluationTab('forums')")}${adminAction('route','Rutas y entregables','Asigna trabajos, valida jornadas, registra monedas y atiende consultas.',"showView('learning-management')")}${AppState.usuario.rol.nombre==='Administrador'?adminAction('users','Usuarios y asignaciones','Crea estudiantes y formadores. Asigna cursos desde su editor.',"showView('usuarios')")+adminAction('award','Plantillas de certificados','Configura diplomas, imágenes de fondo e identidad institucional.',"showView('certificados')"):''}${adminAction('chart-column','Resultados y reportes','Consulta avances y exporta la información registrada.',"showModuleNotice('Reporte de estudiantes')")}</div><article class="sw-panel"><div class="sw-split"><div><h2>Continúa editando</h2><p>Tus cursos y su estado de publicación.</p></div>${swButton('Ver todos','adminCourses()',true)}</div><div id="adminRecentCourses" role="status">Cargando cursos…</div></article>`;
+ try{await loadCourses();const list=document.getElementById('adminRecentCourses');if(list)list.innerHTML=AppState.cursos.slice(0,8).map(c=>swRow(c.nombre,`${c.categoria||'Sin categoría'} · ${c.estado}`,'book',swButton('Editar contenido',`showView('cursos');openCourseEditor(${Number(c.id)})`,true))).join('')||`<p>No hay cursos creados. Comienza con tu primer curso.</p>${swButton('Crear mi primer curso','adminCreateCourse()')}`;}catch(e){const list=document.getElementById('adminRecentCourses');if(list)list.textContent=e.message;}
+}
+function renderAdminCourseTools(){
+ const course=AppState.cursoActual;if(!course||!canManageCourses())return;
+ let panel=document.getElementById('adminCourseTools');if(!panel){panel=document.createElement('div');panel.id='adminCourseTools';panel.className='admin-center admin-course-tools';document.getElementById('courseEditorPanel').appendChild(panel);}
+ const modules=course.modulos||[],lessons=modules.flatMap(m=>m.lecciones||[]),activities=course.actividades||[];
+ const finalActivities=activities.filter(a=>!a.modulo_id);
+ panel.innerHTML=swPanel('Evaluación final y actividades del curso','Las evaluaciones de cada módulo se agregan desde su propio bloque.',`<div class="d-flex gap-2 flex-wrap">${swButton('Crear evaluación final',`adminEvaluations(true,${Number(course.id)})`)}${swButton('Gestionar evaluaciones','adminEvaluations()',true)}</div>${finalActivities.map(a=>swRow(a.titulo,`${a.tipo_actividad} · ${a.estado}`,'clipboard-check',swButton('Gestionar','adminEvaluations()',true))).join('')}`)+swPanel('Antes de publicar','Revisa qué contenido estará disponible para los estudiantes.',`<div class="sw-grid sw-three">${swMetric(modules.length,'Módulos creados',`${modules.filter(m=>m.estado==='Publicado').length} publicados`,'layer-group')}${swMetric(lessons.length,'Contenidos',`${lessons.filter(l=>l.estado==='Publicado').length} publicados`,'file-lines','blue')}${swMetric(activities.length,'Actividades','Evaluaciones y foros','clipboard-check','green')}</div>${swNote('Publicar el curso no publica automáticamente sus módulos, pasos o evaluaciones. Revisa sus estados y después asigna los estudiantes.')}`);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ const login=document.querySelector('#loginScreen form');if(login){const note=document.createElement('p');note.className='text-secondary small';note.textContent='Acceso con usuario y contraseña para administradores y formadores. El acceso con DNI de la portada corresponde al estudiante.';login.prepend(note);}
+ document.querySelectorAll('#courseForm .btn-close,#moduleForm .btn-close,#lessonForm .btn-close').forEach(b=>b.type='button');
+});
+</script>

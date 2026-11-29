@@ -1,0 +1,173 @@
+<style>
+/* Only student HTML lessons. The resource document keeps its own styles and scrolling. */
+#view-student-course-player #studentCoursePlayerBody .html-player{height:var(--html-viewport,100dvh);position:relative;min-height:0;display:flex;flex-direction:column}
+#view-student-course-player #studentCoursePlayerBody .html-player .focus-header{flex:none;padding:8px 16px;gap:12px;position:relative;grid-template-columns:auto minmax(160px,1fr) minmax(280px,480px)}
+#view-student-course-player #studentCoursePlayerBody .html-player .focus-header h2{font-size:16px;margin:0}
+.html-player .focus-header-progress{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:center}.html-player .focus-header-progress>small{grid-column:1;grid-row:1}.html-player .focus-header-progress>.focus-progress{grid-column:1;grid-row:2}.html-player #focusCoins{grid-column:2;grid-row:1;font-size:11px}.html-player #focusGoal{grid-column:2;grid-row:2}.html-player #focusRewardStatus{grid-column:1/-1;min-height:0}.html-player #focusRewardStatus:empty{display:none}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-layout{flex:1;min-height:0;overflow:hidden;align-items:stretch}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-sidebar{position:relative;top:0;max-height:100%;height:100%}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-content{display:flex;flex-direction:column;gap:8px;padding:10px 16px 0;min-height:0;overflow:auto}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-lesson-heading{margin:0;max-width:none;flex:none}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-lesson-heading h2{font-size:18px;margin:0;line-height:1.3}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-lesson-heading .focus-position,#view-student-course-player #studentCoursePlayerBody .html-player .student-lesson-heading>div>span{display:none}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-lesson-heading p{margin:4px 0 0;padding:6px 10px;font-size:13px}
+.html-viewer-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none}.html-viewer-tools button{border:1px solid #bbcddd;background:#fff;color:#102d50;border-radius:8px;padding:7px 12px;min-height:36px;font-size:12px;font-weight:600}.html-viewer-tools button:focus-visible{outline:3px solid #226bb2}.html-immersive-only{display:none}
+#view-student-course-player #studentCoursePlayerBody .html-player .lesson-content{flex:1;min-height:180px;width:100%;max-width:none;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:0;background:transparent;overflow:visible}
+.html-resource{width:100%;height:100%;min-height:180px;display:flex;align-items:center;justify-content:center}
+.html-document{display:block;width:100%;height:100%;border:0;background:white}
+.html-embed-original{width:min(100%,var(--html-fit-width,100%));flex:none}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-actions{position:static;flex:none;width:100%;max-width:none;margin:0;padding:7px 10px;gap:8px;border-radius:10px 10px 0 0}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-actions .btn{min-height:36px;padding:7px 12px;font-size:12px}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive{position:fixed;inset:0;z-index:2000;width:100%;height:var(--html-viewport,100dvh);background:#f5f7fa}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .focus-header,#view-student-course-player #studentCoursePlayerBody .html-immersive .student-player-sidebar,#view-student-course-player #studentCoursePlayerBody .html-immersive .student-lesson-heading,#view-student-course-player #studentCoursePlayerBody .html-immersive .focus-shade{display:none!important}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .student-player-layout{grid-template-columns:minmax(0,1fr)}
+.html-immersive .html-immersive-only{display:inline-block}
+#view-student-course-player #studentCoursePlayerBody .html-immersive:not(.html-show-controls) .student-player-actions{display:none}
+body:has(.html-immersive){overflow:hidden}body:has(.html-immersive) .ai-assistant-launcher,body:has(.html-immersive) .ai-assistant-panel{display:none}
+@media(max-width:900px){#view-student-course-player #studentCoursePlayerBody .html-player .focus-header{grid-template-columns:1fr auto}.html-player .focus-header-progress{grid-column:1/-1}#view-student-course-player #studentCoursePlayerBody .html-player .student-player-content{padding:8px 8px 0}#view-student-course-player #studentCoursePlayerBody .html-player .student-player-sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;max-height:100dvh}#view-student-course-player #studentCoursePlayerBody .html-player .focus-header h2{font-size:14px}.html-viewer-tools button{min-height:44px}#view-student-course-player #studentCoursePlayerBody .html-player .student-player-actions .btn{min-height:44px}}
+
+/* Local refinements: never target descendants inside the authored resource. */
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-layout.outline-open{grid-template-columns:250px minmax(0,1fr)}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-sidebar{padding:8px}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-outline-step{padding:9px 8px}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-lesson-heading h2,#view-student-course-player #studentCoursePlayerBody .html-player .html-no-description{display:none}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-content{padding:6px 8px 0;gap:5px}
+#view-student-course-player #studentCoursePlayerBody .html-player .student-player-actions{padding-bottom:max(6px,env(safe-area-inset-bottom));}
+#view-student-course-player #studentCoursePlayerBody .html-player .lesson-content,.html-player .html-resource{min-height:min(180px,30dvh)}
+.html-player #focusGoal .focus-progress span{background:#13856b}
+.html-help{cursor:pointer;border:1px solid #bbcddd;border-radius:8px;padding:8px 10px;background:#fff;color:#102d50;font-size:12px}
+body.course-focus:has(#view-student-course-player.active .html-player) .ai-assistant-launcher{display:none}
+.html-player .html-viewer-tools [hidden]{display:none!important}
+.html-player .student-outline-step{transition:background-color .15s ease}
+.html-player.html-immersive .html-viewer-tools{position:fixed;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;border-radius:10px;background:#ffffffed;padding:4px;box-shadow:0 2px 8px #031e3c20}
+.html-player.html-immersive .html-help{display:none}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-content{padding-top:calc(var(--html-tools-height,54px) + 8px)}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-layout.outline-open{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1250px){#view-student-course-player #studentCoursePlayerBody .html-player:not(.html-immersive) .focus-header{padding-right:275px;grid-template-columns:auto minmax(150px,1fr) minmax(300px,410px);gap:10px}.html-player:not(.html-immersive) .html-viewer-tools{position:absolute;top:12px;right:12px;z-index:40}.html-player .focus-button{padding:8px;min-height:36px}.html-player .focus-header-actions{gap:4px}}
+@media(max-width:900px){#view-student-course-player #studentCoursePlayerBody .html-player .student-player-layout.outline-open{grid-template-columns:minmax(0,1fr)}.html-player .html-viewer-tools{gap:4px}.html-player .html-viewer-tools button{padding:6px 8px;font-size:11px}.html-help{min-height:44px;display:flex;align-items:center}.html-player.html-immersive .html-viewer-tools{left:6px;justify-content:center}.html-player.html-immersive [data-html-status]:not(:empty){max-width:100%;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.html-player .student-outline-step{transition:none}}
+@media(min-width:1000px){body.course-focus:has(#aiAssistantToggle:checked) #view-student-course-player.active .html-player:not(.html-immersive){padding-right:440px}body.course-focus:has(#view-student-course-player.active .html-player) .ai-assistant-panel{right:10px;bottom:12px;width:420px;max-height:calc(100dvh - 24px)}}
+@media(max-width:999px){body.course-focus:has(#aiAssistantToggle:checked) #view-student-course-player.active .html-player:not(.html-immersive){padding-bottom:45dvh}body.course-focus:has(#view-student-course-player.active .html-player) .ai-assistant-panel{right:0;bottom:0;width:100%;height:45dvh;max-height:45dvh}}
+body.course-focus:has(#aiAssistantToggle:checked) #view-student-course-player.active .html-player:not(.html-immersive) .focus-header{padding:8px 12px;grid-template-columns:1fr auto}
+body.course-focus:has(#aiAssistantToggle:checked) .html-player:not(.html-immersive) .focus-header-progress{grid-column:1/-1}
+body.course-focus:has(#aiAssistantToggle:checked) .html-player:not(.html-immersive) .html-viewer-tools{position:static}
+@media(prefers-reduced-motion:no-preference){#view-student-course-player #studentCoursePlayerBody .html-player .outline-open .student-player-sidebar{animation:html-outline-enter .16s ease-out}@keyframes html-outline-enter{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+</style>
+<script>
+const HtmlViewer={observer:null,root:null,balances:new Map(),noticeTimer:null,saving:false};
+function htmlEmbedInfo(html){
+ const doc=new DOMParser().parseFromString(html||'','text/html'),frames=doc.querySelectorAll('iframe');
+ if(frames.length!==1||doc.querySelector('script')||doc.body.textContent.trim())return null;
+ const frame=frames[0],width=Number(frame.getAttribute('width')),height=Number(frame.getAttribute('height'));
+ return width>0&&height>0?{ratio:width/height}:null;
+}
+function renderStudentHtml(lesson){
+ const html=lesson.contenido_html||'',embed=htmlEmbedInfo(html);
+ // Keep authored embed markup intact. Standalone HTML executes in its own document.
+ if(embed)return `<div class="html-resource" data-html-ratio="${embed.ratio}"><div class="html-embed-original">${html}</div></div>`;
+ return `<div class="html-resource"><iframe class="html-document" title="${escapeHtml(lesson.titulo||'Material HTML')}" sandbox="allow-scripts allow-forms allow-popups allow-downloads allow-modals" allowfullscreen srcdoc="${escapeHtml(html)}"></iframe></div>`;
+}
+function enhanceHtmlViewer(lesson,container){
+ const resumeImmersive=HtmlViewer.root?.classList.contains("html-immersive"); HtmlViewer.observer?.disconnect();clearTimeout(HtmlViewer.idleTimer);clearTimeout(HtmlViewer.noticeTimer);HtmlViewer.root=null;
+
+ const root=container.querySelector('.student-course-player'),content=root.querySelector('.lesson-content,.student-integrated-evaluation,.integrated-forum');if(!content)return;
+ HtmlViewer.root=root;root.dataset.htmlLesson=String(!lesson.es_actividad&&lesson.tipo_contenido==='HTML');root.classList.toggle('html-player',root.dataset.htmlLesson==='true');root.classList.toggle('immersive-other',root.dataset.htmlLesson!=='true');
+ content.insertAdjacentHTML('beforebegin',`<div class="html-viewer-tools"><button type="button" data-html-expand onclick="toggleHtmlImmersive()" aria-pressed="false">Ampliar contenido</button><button class="html-immersive-only" type="button" data-html-fullscreen onclick="fullscreenHtml()">Pantalla completa</button><button class="html-immersive-only" type="button" data-html-controls onclick="toggleHtmlControls()" aria-pressed="false">Mostrar navegación</button><label class="html-help" for="aiAssistantToggle"><i class="fa-solid fa-headset" aria-hidden="true"></i> Ayuda IA</label><span data-html-status role="status"></span></div>`);
+ root.querySelector('[data-html-fullscreen]').hidden=!document.fullscreenEnabled;
+ const resource=root.querySelector('.html-resource'),ratio=Number(resource?.dataset.htmlRatio);
+ HtmlViewer.observer=new ResizeObserver(()=>{if(ratio){const width=Math.max(1,Math.floor(content.clientHeight*ratio))+'px';if(resource.style.getPropertyValue('--html-fit-width')!==width)resource.style.setProperty('--html-fit-width',width);}const height=Math.ceil(root.querySelector('.html-viewer-tools').getBoundingClientRect().height)+'px';if(root.style.getPropertyValue('--html-tools-height')!==height)root.style.setProperty('--html-tools-height',height);});HtmlViewer.observer.observe(content);HtmlViewer.observer.observe(root.querySelector('.html-viewer-tools'));
+ const subtitle=root.querySelector('.focus-header>div:nth-child(2)>small');if(subtitle)subtitle.textContent=(lesson.modulo_nombre?lesson.modulo_nombre+' · ':'')+lesson.titulo;
+ root.querySelector('.student-lesson-heading')?.classList.toggle('html-no-description',!lesson.descripcion);
+ const complete=root.querySelector('[onclick="completeStudentLesson()"]');if(complete&&!complete.disabled)complete.setAttribute('onclick','completeHtmlLesson()');
+ try{const saved=sessionStorage.getItem(htmlOutlineKey());if(saved!==null&&!window.matchMedia('(max-width:900px)').matches){AppState.studentOutlineOpen=saved==='true';const layout=root.querySelector('.student-player-layout');layout.classList.toggle('outline-open',AppState.studentOutlineOpen);layout.classList.toggle('outline-collapsed',!AppState.studentOutlineOpen);root.querySelector('[data-focus-toggle]').setAttribute('aria-expanded',String(AppState.studentOutlineOpen));}}catch{}
+ mountImmersiveChrome(root);
+ requestAnimationFrame(()=>{if(resumeImmersive)toggleHtmlImmersive(true);sizeHtmlViewport();});
+}
+function toggleHtmlImmersive(force){
+ const root=HtmlViewer.root;if(!root?.isConnected)return;
+ const active=typeof force==='boolean'?force:!root.classList.contains('html-immersive');
+ root.classList.toggle('html-player',active||root.dataset?.htmlLesson==='true');root.classList.toggle('html-immersive',active);root.classList.remove('html-show-controls');
+ const button=root.querySelector('[data-html-expand]');button.textContent=active?'Salir del modo inmersivo':'Ampliar contenido';button.setAttribute('aria-pressed',String(active));
+ const controls=root.querySelector('[data-html-controls]');controls.textContent='Mostrar navegación';controls.setAttribute('aria-pressed','false');
+ if(!active&&document.fullscreenElement===document.getElementById('studentCoursePlayerBody'))document.exitFullscreen().catch(()=>{});
+ root.classList.remove("immersive-index-open","immersive-idle");
+ clearTimeout(HtmlViewer.idleTimer);
+ (active?root.querySelector("[data-immersive-exit]"):button)?.focus();if(active)wakeImmersive();requestAnimationFrame(sizeHtmlViewport);
+}
+async function fullscreenHtml(){const root=HtmlViewer.root,host=document.getElementById('studentCoursePlayerBody');if(!root||!host?.requestFullscreen)return;try{if(document.fullscreenElement===host)await document.exitFullscreen();else await host.requestFullscreen();}catch{root.querySelector('[data-html-status]').textContent='Pantalla completa no disponible. Puedes seguir en modo ampliado.';}}
+function toggleHtmlControls(){const root=HtmlViewer.root;if(!root)return;const visible=root.classList.toggle('html-show-controls'),button=root.querySelector('[data-html-controls]');button.textContent=visible?'Ocultar navegación':'Mostrar navegación';button.setAttribute('aria-pressed',String(visible));}
+document.addEventListener('fullscreenchange',()=>{const button=HtmlViewer.root?.querySelector("[data-immersive-fullscreen]");if(button)button.textContent=document.fullscreenElement===document.getElementById('studentCoursePlayerBody')?"Reducir pantalla":"Pantalla completa";HtmlViewer.wasFullscreen=Boolean(document.fullscreenElement)&&document.fullscreenElement===document.getElementById('studentCoursePlayerBody');});
+document.addEventListener('keydown',event=>{
+ const root=HtmlViewer.root;if(!root?.classList.contains('html-immersive')||event.defaultPrevented)return;
+ if(event.target.closest('input,textarea,select,[contenteditable],.lesson-content,.student-integrated-evaluation'))return;
+ wakeImmersive();
+ if(event.key==='Escape'){event.preventDefault();if(root.classList.contains('immersive-index-open'))immersiveIndex(false);else toggleHtmlImmersive(false);}
+ if((event.key==='ArrowLeft'||event.key==='ArrowRight')&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.target.closest('[role=slider]')){event.preventDefault();immersiveNavigate(event.key==='ArrowLeft'?-1:1);}
+});
+
+
+function immersiveNavigate(offset){if(HtmlViewer.saving)return;const button=HtmlViewer.root?.querySelector('.student-player-actions [onclick="navigateStudentLesson('+offset+')"]');if(button&&!button.disabled)button.click();}
+function immersiveIndex(open){const root=HtmlViewer.root;if(!root)return;const active=typeof open==='boolean'?open:!root.classList.contains('immersive-index-open');root.classList.toggle('immersive-index-open',active);root.querySelector('[data-immersive-index]').setAttribute('aria-expanded',String(active));root.querySelector('.immersive-index').inert=!active;if(active)root.querySelector('.immersive-index button')?.focus();else root.querySelector('[data-immersive-index]')?.focus();wakeImmersive();}
+function wakeImmersive(){const root=HtmlViewer.root;if(!root?.classList.contains('html-immersive'))return;root.classList.remove('immersive-idle');clearTimeout(HtmlViewer.idleTimer);if(window.matchMedia('(hover:hover) and (pointer:fine)').matches)HtmlViewer.idleTimer=setTimeout(()=>{if(root.isConnected&&!root.classList.contains('immersive-index-open')&&!root.querySelector('.immersive-chrome:focus-within'))root.classList.add('immersive-idle');},3200);}
+function mountImmersiveChrome(root){
+ const lessons=AppState.studentLessons,index=AppState.studentLessonIndex,progress=root.querySelector('.focus-header .focus-progress')?.getAttribute('aria-valuenow')||0;
+ const previous=root.querySelector('.student-player-actions [onclick="navigateStudentLesson(-1)"]'),next=root.querySelector('.student-player-actions [onclick="navigateStudentLesson(1)"]');
+ root.insertAdjacentHTML('beforeend',`<header class="immersive-chrome immersive-top"><span>Techcenter+ <b>Learning</b></span><div><button data-immersive-fullscreen onclick="fullscreenHtml()" ${document.fullscreenEnabled?'':'hidden'}>Pantalla completa</button><button data-immersive-exit onclick="toggleHtmlImmersive(false)" aria-label="Salir del modo inmersivo">Salir ✕</button></div></header><nav class="immersive-chrome immersive-bottom" aria-label="Navegación del curso"><button onclick="immersiveNavigate(-1)" ${!previous||previous.disabled?'disabled':''} aria-label="Lección anterior">←</button><span class="immersive-position">Lección ${index+1} de ${lessons.length}</span><button onclick="immersiveNavigate(1)" ${!next||next.disabled?'disabled':''} aria-label="Lección siguiente">→</button><button data-immersive-index onclick="immersiveIndex()" aria-expanded="false" aria-controls="immersiveCourseIndex">☰ Índice</button><span class="immersive-progress"><progress max="100" value="${progress}" aria-label="Progreso del curso"></progress><small>${progress}%</small></span><button data-immersive-sound hidden onclick="immersiveSound()">Sonido</button><button class="immersive-toggle" onclick="HtmlViewer.root.classList.toggle('immersive-idle')" aria-label="Mostrar u ocultar controles">◉</button></nav><aside id="immersiveCourseIndex" class="immersive-index immersive-chrome" aria-label="Índice del curso" inert><header><strong>Contenido del curso</strong><button onclick="immersiveIndex(false)" aria-label="Cerrar índice">✕</button></header>${focusOutline()}</aside><button class="immersive-reveal" onclick="wakeImmersive()" aria-label="Mostrar controles">•••</button>`);
+ const completion=root.querySelector('.student-player-actions [onclick="completeHtmlLesson()"],.student-player-actions [onclick="completeStudentLesson()"]');if(completion){const control=document.createElement('button');control.dataset.immersiveComplete='';control.textContent=completion.textContent.trim();control.disabled=completion.disabled;control.addEventListener('click',()=>{if(!completion.disabled)completion.click();});root.querySelector('.immersive-bottom').append(control);}
+ const finish=root.querySelector('.student-player-actions [onclick="finishStudentCourseAndDownloadCertificate()"]');if(finish){const button=document.createElement('button');button.textContent=finish.textContent.trim();button.disabled=finish.disabled;button.addEventListener('click',()=>{if(!finish.disabled)finish.click();});root.querySelector('.immersive-bottom').append(button);}
+ if(!completion){const status=root.querySelector('.student-player-actions .preview-mode-label');if(status){const label=document.createElement('span');label.className='immersive-activity-status';label.textContent=status.textContent.trim();root.querySelector('.immersive-bottom').append(label);}}
+ root.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wakeImmersive();});root.addEventListener('focusin',wakeImmersive);root.addEventListener('focusout',()=>setTimeout(wakeImmersive,0));
+ // Embedded players own their audio and keyboard events. No access to iframe documents.
+ const media=root.querySelector('.lesson-content video,.lesson-content audio');if(media)root.querySelector('[data-immersive-sound]').hidden=false;
+}
+function immersiveSound(){const media=HtmlViewer.root?.querySelector('.lesson-content video,.lesson-content audio');if(media){media.muted=!media.muted;HtmlViewer.root.querySelector('[data-immersive-sound]').textContent=media.muted?'Activar sonido':'Silenciar';}}
+
+function htmlOutlineKey(){return 'tc-html-outline:'+AppState.usuario.id;}
+function rememberHtmlOutline(open){if(!HtmlViewer.root?.isConnected)return;try{sessionStorage.setItem(htmlOutlineKey(),String(Boolean(open)));}catch{}}
+function sizeHtmlViewport(){const root=HtmlViewer.root;if(!root?.isConnected||!document.getElementById('view-student-course-player')?.classList.contains('active'))return;const viewport=window.visualViewport?.height||window.innerHeight;const top=root.classList.contains('html-immersive')?0:Math.max(0,root.getBoundingClientRect().top);const value=Math.max(1,Math.floor(viewport-top))+'px';if(root.style.getPropertyValue('--html-viewport')!==value)root.style.setProperty('--html-viewport',value);}
+window.addEventListener('resize',sizeHtmlViewport,{passive:true});window.visualViewport?.addEventListener('resize',sizeHtmlViewport,{passive:true});
+async function completeHtmlLesson(){if(HtmlViewer.saving)return;const root=HtmlViewer.root;if(!root)return;HtmlViewer.saving=true;HtmlViewer.pendingReward=AppState.usuario.id+':'+AppState.cursoActual.id;const buttons=[...root.querySelectorAll('.student-player-actions button,.immersive-bottom button,.immersive-index button')].map(button=>({button,disabled:button.disabled,text:button.innerHTML}));buttons.forEach(({button})=>button.disabled=true);const current=root.querySelector('[onclick="completeHtmlLesson()"]');const floating=root.querySelector('[data-immersive-complete]');if(floating)floating.textContent='Guardando…';if(current){current.textContent='Guardando…';current.setAttribute('aria-busy','true');}try{await completeStudentLesson();}finally{HtmlViewer.saving=false;if(root.isConnected)HtmlViewer.pendingReward=null;buttons.forEach(({button,disabled,text})=>{if(button.isConnected){button.disabled=disabled;button.innerHTML=text;button.removeAttribute('aria-busy');}});}}
+function htmlCourseCoins(data,lessons){const keys=new Set(lessons.filter(l=>!l.es_actividad||l.tipo_actividad==='Evaluacion').map(l=>(l.es_actividad?'evaluation:':'lesson:')+l.id));return(data.rewards||[]).filter(r=>keys.has(r.key)).reduce((sum,r)=>sum+Number(r.amount||0),0);}
+function renderHtmlCoins(data){const root=HtmlViewer.root;if(!root?.isConnected)return false;const amount=htmlCourseCoins(data,AppState.studentLessons),balance=Number(data.balance)||0,target=Number(data.plan?.target)||0;const coins=root.querySelector('#focusCoins');coins.textContent=amount+' en este curso · Plan '+balance+(target?' / '+target:'');coins.title='Monedas registradas de lecciones y evaluaciones de este curso. Saldo y meta del plan completos, no una meta propia del curso.';const goal=root.querySelector('#focusGoal'),percent=target>0?Math.min(100,Math.max(0,Math.round(balance/target*100))):0;goal.innerHTML=target>0?'<div class="focus-progress" role="progressbar" aria-label="Recompensas del plan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><span style="width:'+percent+'%"></span></div>':'';const key=AppState.usuario.id+':'+AppState.cursoActual.id,previous=HtmlViewer.balances.get(key),notice=root.querySelector('#focusRewardStatus');clearTimeout(HtmlViewer.noticeTimer);notice.textContent=HtmlViewer.pendingReward===key&&previous!==undefined&&amount>previous?'+'+(amount-previous)+' monedas acreditadas':'';HtmlViewer.balances.set(key,amount);if(HtmlViewer.pendingReward===key)HtmlViewer.pendingReward=null;if(notice.textContent)HtmlViewer.noticeTimer=setTimeout(()=>{notice.textContent='';},4500);return true;}
+</script>
+<style>
+/* Override legacy fixed iframe heights only inside the HTML lesson viewer.
+   Keep authored wrappers/aspect ratios and the same browsing context intact. */
+#view-student-course-player #studentCoursePlayerBody .html-player .html-resource iframe{min-height:0!important;height:100%!important;max-height:none;border:0}
+#view-student-course-player #studentCoursePlayerBody .html-player .html-resource{min-height:0}
+</style><style>
+.immersive-chrome,.immersive-reveal{display:none}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive{background:#0D1726!important;overflow:hidden;padding:0!important;color:#edf3fa}
+#view-student-course-player #studentCoursePlayerBody .learning-studio.html-player.html-immersive .student-player-content{padding:calc(62px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;gap:0;overflow:hidden;background:#0D1726;margin:0;border:0;min-width:0}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .lesson-content{min-height:0!important;height:100%;background:transparent;overflow:hidden;flex:1;border:0;margin:0;padding:0}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .html-viewer-tools,#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-actions{display:none!important}
+.html-immersive .immersive-chrome{display:flex;position:absolute;z-index:5;border:1px solid #ffffff20;background:#152336e8;color:#edf3fa;border-radius:14px;backdrop-filter:blur(12px);box-shadow:0 6px 24px #0003;transition:opacity .18s}
+.html-immersive .immersive-top{top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:44px;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px}.immersive-top b{font-weight:400;color:#b6c5d6}.immersive-top>div{display:flex;gap:6px}
+.html-immersive .immersive-bottom{bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 10px;gap:10px;align-items:center;white-space:nowrap;font-size:13px}
+.immersive-chrome button,.immersive-reveal{min-width:38px;min-height:36px;padding:6px 10px;background:#ffffff0a;color:#edf3fa;border:1px solid #ffffff22;border-radius:9px;cursor:pointer;font:inherit}.immersive-chrome button:hover{background:#ffffff18}.immersive-chrome button:disabled{opacity:.35;cursor:default}.immersive-chrome [hidden]{display:none!important}.immersive-progress{display:flex;align-items:center;gap:8px}.immersive-progress progress{width:90px;height:5px;accent-color:#ff6b00}.immersive-position{color:#dce6f1}
+.html-immersive .immersive-index{display:none;top:62px;bottom:72px;right:12px;width:min(310px,calc(100% - 24px));overflow:auto;padding:14px;flex-direction:column}.html-immersive.immersive-index-open .immersive-index{display:flex}.immersive-index>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.immersive-index .focus-module{color:#edf3fa}.immersive-index .student-outline-step{color:#edf3fa;background:transparent}.immersive-index .student-outline-step small{color:#bccddd}.immersive-index .student-outline-step.active{background:#ffffff16}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive.immersive-index-open .student-player-content{padding-right:338px!important}
+.html-immersive.immersive-idle .immersive-top,.html-immersive.immersive-idle .immersive-bottom{opacity:0;pointer-events:none}.html-immersive.immersive-idle .immersive-chrome:focus-within{opacity:1;pointer-events:auto}.html-immersive .immersive-reveal{display:block;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));z-index:6;opacity:0;pointer-events:none;background:#152336}.html-immersive.immersive-idle .immersive-reveal{opacity:.8;pointer-events:auto}
+@media(max-width:650px){.immersive-progress{display:none}.html-immersive .immersive-bottom{gap:5px;padding:5px}.immersive-top>span{font-size:11px}.immersive-top button{font-size:11px}.immersive-chrome button{min-height:40px}.html-immersive .immersive-index{width:auto;left:12px;bottom:auto;max-height:40%;top:62px}#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive.immersive-index-open .student-player-content{padding-right:12px!important;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.html-immersive .immersive-chrome{transition:none}}
+</style>
+<style>body:has(.html-immersive) .tutor-lite{display:none!important}@media(max-width:650px){.html-immersive .immersive-bottom{flex-wrap:wrap;width:calc(100% - 24px);justify-content:center}#view-student-course-player #studentCoursePlayerBody .learning-studio.html-player.html-immersive .student-player-content{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}}</style>
+<style>
+/* All resource types share the immersive shell; their internal controls remain native. */
+#studentCoursePlayerBody:fullscreen{width:100%;height:100%;background:#0D1726;overflow:hidden}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-content{display:flex;flex-direction:column;padding:calc(62px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(82px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;gap:0;overflow:hidden;background:#0D1726;margin:0;border:0;min-width:0}
+#view-student-course-player #studentCoursePlayerBody .html-immersive.immersive-other .lesson-content{display:block;overflow:auto;background:#fff;color:#102d50;border-radius:12px;padding:16px;height:100%;min-width:0}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .student-integrated-evaluation,#view-student-course-player #studentCoursePlayerBody .html-immersive .integrated-forum{flex:1;min-height:0;overflow:auto;width:100%;max-width:none;margin:0;background:#fff;color:#102d50;border-radius:12px;padding:20px}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-pdf-preview:only-child{height:100%;display:flex;flex-direction:column;margin:0}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-pdf-preview:only-child .lesson-pdf-frame{flex:1;min-height:0;height:100%;width:100%}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-video-shell{height:100%;display:flex;flex-direction:column}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-video-player{flex:1;min-height:0;width:100%;height:100%;max-height:none;object-fit:contain}
+@media(max-width:650px){#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-content{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}}
+</style>
+
+<style>.immersive-activity-status{white-space:normal;max-width:220px;font-size:12px;color:#bccddd}</style>
+
+<style>
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview:only-child .lesson-media-stage{flex:1;min-height:0;height:100%;overflow:auto}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview :is(.lesson-pdf-toolbar,.lesson-pdf-help){flex:none}
+</style>

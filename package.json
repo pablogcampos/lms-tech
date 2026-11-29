@@ -4,9 +4,15 @@
   "description": "Backend del LMS corporativo de Automatizate Negocios",
   "main": "src/server.js",
   "scripts": {
+    "test:learning": "node scripts/test-learning-workspace.cjs && node scripts/test-local-learning-flow.cjs && node scripts/test-learning-http.cjs",
     "build": "node scripts/build-frontend.js",
     "start": "npm run build && node src/server.js",
-    "dev": "npm run build && node --watch src/server.js"
+    "dev": "npm run build && node --watch src/server.js",
+    "migration:prepare": "node scripts/supabase/prepare.cjs",
+    "migration:check": "node scripts/supabase/target.cjs check",
+    "migration:upload": "node scripts/supabase/target.cjs upload",
+    "migration:verify": "node scripts/supabase/target.cjs verify",
+    "test:migration": "node scripts/test-supabase-migration.cjs"
   },
   "keywords": [
     "lms",

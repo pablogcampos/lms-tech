@@ -22,6 +22,8 @@ const { notFoundHandler, errorHandler } = require('./middlewares/error.middlewar
 const app = express();
 const PORT = process.env.PORT || 8080;
 const publicDir = path.join(__dirname, '..', 'public');
+const dataMode = String(process.env.DATA_MODE || 'offline').trim().toLowerCase();
+const isOfflineMode = dataMode === 'offline';
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
@@ -30,7 +32,8 @@ app.use(express.json());
 app.get('/api', (req, res) => {
   res.json({
     ok: true,
-    message: 'LMS conectado a Supabase',
+    message: isOfflineMode ? 'LMS ejecutandose con base de datos local simulada' : 'LMS conectado a Supabase',
+    dataMode,
   });
 });
 
@@ -38,6 +41,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
     service: 'lms-an-api',
+    dataMode,
     timestamp: new Date().toISOString(),
   });
 });
@@ -62,6 +66,9 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/estudiante', estudianteRoutes);
 app.use('/api/certificados', certificadosRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/tutor-lite', require('./routes/tutor-lite.routes')); 
+app.use('/api/learning', require('./routes/learning-workspace.routes'));
+if (isOfflineMode) app.use('/uploads', express.static(path.join(path.dirname(require('./config/local-database').databasePath), 'uploads'), { dotfiles:'deny', fallthrough:false, setHeaders(res){ res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Security-Policy',"sandbox; default-src 'none'; style-src 'unsafe-inline'"); } }));
 
 app.use(express.static(publicDir));
 app.get('*', (req, res, next) => {
@@ -73,5 +80,5 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 app.listen(PORT, () => {
-  console.log(`Servidor LMS AN escuchando en el puerto ${PORT}`);
+  console.log(`Servidor LMS AN escuchando en el puerto ${PORT} (${dataMode})`);
 });

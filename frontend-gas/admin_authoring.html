@@ -1,0 +1,69 @@
+<style>
+.author-toolbar{background:#fff;border:1px solid #dfe7f1;border-radius:16px;padding:18px;margin:0 0 20px;color:#102d50;display:flex;flex-wrap:wrap;align-items:center;gap:12px}.author-toolbar input,.author-toolbar select{flex:1;min-width:180px}.author-toolbar small{flex-basis:100%;color:#607694}.author-question-actions{display:flex;gap:8px;padding:10px 0;flex-wrap:wrap}.author-question-actions button{font-family:Arial,sans-serif!important}.author-summary{color:#42617d;background:#edf3f8;padding:12px;border-radius:10px;margin-bottom:14px}.author-empty{padding:16px;color:#607694}
+/* Compact desktop editor; scoped so student and public screens keep their layout. */
+body.tc-admin-mode #appShell{font-family:Arial,sans-serif;font-size:14px}
+body.tc-admin-mode #appShell .sidebar{width:248px;flex:0 0 248px;overflow-y:auto}
+body.tc-admin-mode #appShell .sidebar-header{padding:22px 18px}
+body.tc-admin-mode #appShell .side-nav{padding:14px 0!important}
+body.tc-admin-mode #appShell .side-link{font-family:Arial,sans-serif;font-size:13px;line-height:1.35;padding:12px 15px;min-height:44px;margin:3px 12px;gap:12px;border-radius:10px}
+body.tc-admin-mode #appShell .side-link i{font-size:15px;width:18px;text-align:center}
+body.tc-admin-mode #appShell .sidebar .brand-logo-shell{max-width:182px;padding:9px 12px;height:auto}
+body.tc-admin-mode #appShell .sidebar .brand-logo{max-width:100%;height:32px;object-fit:contain}
+body.tc-admin-mode #appShell .brand-copy{margin-top:8px}
+body.tc-admin-mode #appShell .sidebar.collapsed{width:80px;flex-basis:80px}
+body.tc-admin-mode #appShell .sidebar.collapsed .brand-logo-shell{max-width:44px;padding:4px}
+body.tc-admin-mode #appShell .workspace{min-width:0;flex:1}
+body.tc-admin-mode #appShell .topbar{min-height:72px;padding:12px 26px;gap:16px}
+body.tc-admin-mode #appShell .main-navigation{gap:4px}
+body.tc-admin-mode #appShell .main-navigation button{font-family:Arial,sans-serif!important;font-size:13px;padding:9px 12px;white-space:nowrap}
+body.tc-admin-mode #appShell .topbar-icon-button{height:40px;width:40px;min-width:40px}
+body.tc-admin-mode #appShell .global-search{max-width:230px;padding:9px 14px}
+body.tc-admin-mode #appShell .global-search input{font-size:13px;width:100%;min-width:0}
+body.tc-admin-mode #appShell .profile-chip{font-size:13px;padding:5px 9px}
+body.tc-admin-mode #appShell .profile-avatar{width:34px;height:34px;font-size:14px}
+body.tc-admin-mode #appShell .content-wrap{padding:26px 30px;max-width:1600px}
+body.tc-admin-mode #courseEditorPanel>div:first-child{align-items:center!important;gap:16px!important;margin-bottom:22px!important}
+body.tc-admin-mode #editorCourseName{font-size:clamp(24px,2vw,32px);line-height:1.2;font-weight:700;max-width:850px;overflow-wrap:anywhere}
+body.tc-admin-mode #courseEditorPanel .btn,body.tc-admin-mode .author-toolbar .btn{font-family:Arial,sans-serif!important;font-size:13px;line-height:1.4;min-height:38px;padding:9px 14px;border-radius:9px!important;letter-spacing:0;text-transform:none}
+body.tc-admin-mode #backToCourses{width:40px;min-width:40px;height:40px;padding:8px!important}
+body.tc-admin-mode #courseInfoSummary{padding:20px 24px;border-radius:14px!important;margin-bottom:24px!important}
+body.tc-admin-mode #courseInfoSummary .row{--bs-gutter-y:12px;--bs-gutter-x:20px}
+body.tc-admin-mode #courseInfoSummary p{font-size:14px;line-height:1.65;max-width:1100px;margin-bottom:10px}
+body.tc-admin-mode #courseInfoSummary small{font-size:12px}
+body.tc-admin-mode #courseInfoSummary .course-cover{max-height:120px;width:100%;object-fit:cover;border-radius:10px}
+body.tc-admin-mode #courseEditorPanel h2.h4{font-size:22px;font-weight:700}
+body.tc-admin-mode #courseEditorPanel .badge{font-family:Arial,sans-serif;font-size:11px;padding:6px 9px;border-radius:6px}
+body.tc-admin-mode .author-toolbar{padding:14px 16px;gap:10px;margin-bottom:18px;border-radius:14px}
+body.tc-admin-mode .author-toolbar .form-control,body.tc-admin-mode .author-toolbar .form-select{font-family:Arial,sans-serif;font-size:13px;padding:10px 12px;min-height:40px;border-radius:8px;flex-basis:200px}
+body.tc-admin-mode .author-toolbar small{font-size:12px;line-height:1.4}
+body.tc-admin-mode #modulesEditor .module-editor-card{border-radius:14px!important;overflow:hidden}
+body.tc-admin-mode #modulesEditor .module-editor-header{padding:16px 20px;gap:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+body.tc-admin-mode #modulesEditor .module-editor-header>div:first-child{flex:1;min-width:220px}
+body.tc-admin-mode #modulesEditor .module-editor-header h3{font-size:18px;line-height:1.35;font-weight:700;margin-top:3px}
+body.tc-admin-mode #modulesEditor .module-editor-header small,body.tc-admin-mode #modulesEditor .module-editor-header .small{font-size:11px;line-height:1.5}
+body.tc-admin-mode #modulesEditor .module-editor-header .btn{font-size:12px;min-height:34px;padding:7px 10px}
+body.tc-admin-mode #modulesEditor .lesson-row{padding:12px 20px;gap:12px;min-height:65px;align-items:center}
+body.tc-admin-mode #modulesEditor .lesson-row .fw-semibold{font-family:Arial,sans-serif;font-size:14px;font-weight:600!important}
+body.tc-admin-mode #modulesEditor .lesson-row small{font-size:12px}
+body.tc-admin-mode #modulesEditor .lesson-row .btn{padding:6px 9px;min-height:32px;font-size:12px}
+body.tc-admin-mode #modulesEditor .lesson-order{width:30px;height:30px;min-width:30px;font-size:12px;background:#edf3f8;color:#42617d;border-radius:8px}
+body.tc-admin-mode #modulesEditor .lesson-row:hover{background:#f8fafc!important}
+body.tc-admin-mode .ai-assistant-launcher{padding:10px 14px;font-size:12px;bottom:18px;right:18px}
+body.tc-admin-mode .admin-course-tools .sw-panel{padding:22px;margin-bottom:18px}
+body.tc-admin-mode .admin-course-tools h2{font-size:22px}
+@media(max-width:1250px){body.tc-admin-mode #appShell .main-navigation{gap:0}body.tc-admin-mode #appShell .main-navigation button{padding:8px}body.tc-admin-mode #appShell .global-search{max-width:170px}body.tc-admin-mode #modulesEditor .module-editor-header>div:last-child{width:100%}}
+@media(max-width:1000px){body.tc-admin-mode #appShell .main-navigation{display:none}body.tc-admin-mode #appShell .content-wrap{padding:22px}body.tc-admin-mode #courseEditorPanel>div:first-child>div:last-child{width:100%}}
+@media(max-width:900px){body.tc-admin-mode #appShell .sidebar{width:248px}body.tc-admin-mode #appShell .sidebar.collapsed{width:248px;flex-basis:248px}body.tc-admin-mode #appShell .topbar{padding:12px 18px}}
+@media(max-width:600px){body.tc-admin-mode #appShell .content-wrap{padding:18px 14px}body.tc-admin-mode #appShell .global-search{display:none}body.tc-admin-mode #courseInfoSummary{padding:16px}body.tc-admin-mode #modulesEditor .lesson-row{flex-wrap:wrap;padding:12px}body.tc-admin-mode #modulesEditor .lesson-row>div:last-child{white-space:normal!important}body.tc-admin-mode .author-toolbar>input,body.tc-admin-mode .author-toolbar>select{flex-basis:100%}}
+</style>
+<script>
+function authorFilter(value){const term=value.trim().toLocaleLowerCase('es');let count=0;document.querySelectorAll('#modulesEditor .module-editor-card').forEach(card=>{const heading=card.querySelector('.module-editor-header')?.textContent.toLocaleLowerCase('es')||'';const rows=[...card.querySelectorAll('.lesson-row')];let shown=0;rows.forEach(row=>{const matches=!term||heading.includes(term)||row.textContent.toLocaleLowerCase('es').includes(term);row.hidden=!matches;if(matches)shown++;});const matches=!term||heading.includes(term)||shown>0;card.hidden=!matches;if(matches)count++;});document.getElementById('authorSearchStatus').textContent=term?`${count} módulos coinciden con tu búsqueda.`:'Selecciona un módulo y agrega el contenido que necesites.';}
+function authorAdd(type){const id=Number(document.getElementById('authorModule').value);if(!id){openCreateModuleModal();return;}if(type==='evaluation'){openModuleEvaluationModal(id);return;}if(type==='forum'){openModuleForumModal(id);return;}openCreateLessonModal(id);document.getElementById('lessonType').value=type;renderLessonTypeFields();}
+function renderAuthorToolbar(){const course=AppState.cursoActual;if(!course||!canManageCourses())return;let toolbar=document.getElementById('authorToolbar');if(!toolbar){toolbar=document.createElement('div');toolbar.id='authorToolbar';toolbar.className='author-toolbar';document.getElementById('modulesEditor').before(toolbar);}toolbar.innerHTML=`<input class="form-control" type="search" aria-label="Buscar contenido del curso" placeholder="Buscar módulo, paso o evaluación…" oninput="authorFilter(this.value)"><select class="form-select" id="authorModule" aria-label="Módulo donde agregar contenido">${(course.modulos||[]).map(m=>`<option value="${Number(m.id)}">${escapeHtml(m.nombre)}</option>`).join('')||'<option value="">Primero crea un módulo</option>'}</select><div class="dropdown"><button type="button" class="btn btn-gold dropdown-toggle" data-bs-toggle="dropdown">Agregar contenido</button><ul class="dropdown-menu">${[['Texto','Texto'],['HTML','HTML / contenido incrustado'],['URL','Enlace'],['Video','Video'],['Archivo','Documento / archivo'],['evaluation','Evaluación'],['forum','Foro evaluable']].map(([type,label])=>`<li><button type="button" class="dropdown-item" onclick="authorAdd('${type}')">${label}</button></li>`).join('')}</ul></div><button type="button" class="btn btn-outline-info" onclick="authorReview()">Revisar publicación</button><small id="authorSearchStatus">Selecciona un módulo y agrega el contenido que necesites.</small>`;}
+function authorReadiness(course){const issues=[];if(!(course.modulos||[]).length)issues.push('Crea al menos un módulo.');for(const m of course.modulos||[]){if(m.estado!=='Publicado')issues.push(`Módulo «${m.nombre}»: ${m.estado}.`);if(!(m.lecciones||[]).length&&!(course.actividades||[]).some(a=>Number(a.modulo_id)===Number(m.id)))issues.push(`Módulo «${m.nombre}»: sin contenido.`);for(const l of m.lecciones||[]){if(l.estado!=='Publicado')issues.push(`Paso «${l.titulo}»: ${l.estado}.`);const empty=l.tipo_contenido==='Texto'?!l.contenido_texto?.trim():l.tipo_contenido==='HTML'?!l.contenido_html?.trim():l.tipo_contenido==='URL'?!l.url_externa: ['Archivo','Video'].includes(l.tipo_contenido)?!(l.recursos||[]).length&&!l.url_externa:false;if(empty)issues.push(`Paso «${l.titulo}»: falta contenido o archivo.`);}}for(const a of course.actividades||[]){if(!['Publicado','Publicada'].includes(a.estado))issues.push(`Actividad «${a.titulo}»: ${a.estado}.`);if(a.tipo_actividad==='Evaluacion'&&!Number(a.cantidad_preguntas))issues.push(`Evaluación «${a.titulo}»: sin preguntas.`);}return issues;}
+async function authorReview(){try{const c=await CursosService.obtener(AppState.cursoActual.id),issues=authorReadiness(c);await showBrandAlert({title:issues.length?'Revisa estos pendientes':'Contenido listo para publicar',html:`<div style="text-align:left;color:#102d50"><p>${issues.length?'Los elementos en borrador no se mostrarán a tus estudiantes.':'Los módulos, contenidos y actividades están publicados y tienen contenido.'}</p>${issues.length?`<ul>${issues.map(i=>`<li>${escapeHtml(i)}</li>`).join('')}</ul>`:''}<p>Estado del curso: <strong>${escapeHtml(c.estado)}</strong>. Publica el curso desde su cabecera y luego asigna estudiantes.</p></div>`,confirmButtonText:'Volver al editor'});}catch(e){swNotice('No se pudo revisar',e.message);}}
+function authorQuestionTools(){const cards=[...document.querySelectorAll('#evaluationQuestionsBuilder .question-builder-card')];cards.forEach((card,index)=>{if(card.querySelector('.author-question-actions'))return;const actions=document.createElement('div');actions.className='author-question-actions';actions.innerHTML=`<button class="btn btn-outline-light btn-sm" type="button" onclick="authorMoveQuestion(${index},-1)" ${index===0?'disabled':''}>↑ Subir</button><button class="btn btn-outline-light btn-sm" type="button" onclick="authorMoveQuestion(${index},1)" ${index===cards.length-1?'disabled':''}>↓ Bajar</button><button class="btn btn-outline-info btn-sm" type="button" onclick="authorDuplicateQuestion(${index})">Duplicar pregunta</button>`;card.appendChild(actions);});const summary=document.getElementById('authorQuestionSummary');if(summary){const scores=cards.map(c=>Number(c.querySelector('.question-score').value)||0);summary.textContent=`${cards.length} preguntas · ${scores.reduce((a,b)=>a+b,0)} puntos · Los cambios se guardan al pulsar «Guardar evaluación».`;}}
+function authorMoveQuestion(index,delta){syncEvaluationQuestions();const next=index+delta;if(next<0||next>=AppState.evaluationQuestions.length)return;const q=AppState.evaluationQuestions.splice(index,1)[0];AppState.evaluationQuestions.splice(next,0,q);renderEvaluationQuestions();}
+function authorDuplicateQuestion(index){syncEvaluationQuestions();const source=AppState.evaluationQuestions[index];if(!source)return;const q=JSON.parse(JSON.stringify(source));delete q.id;delete q.evaluacion_id;q.opciones=(q.opciones||[]).map(({id,pregunta_id,...o})=>o);AppState.evaluationQuestions.splice(index+1,0,q);renderEvaluationQuestions();}
+document.addEventListener('DOMContentLoaded',()=>{const builder=document.getElementById('evaluationQuestionsBuilder');if(builder){const summary=document.createElement('div');summary.id='authorQuestionSummary';summary.className='author-summary';summary.setAttribute('aria-live','polite');builder.before(summary);new MutationObserver(authorQuestionTools).observe(builder,{childList:true});builder.addEventListener('input',authorQuestionTools);}const modules=document.getElementById('modulesEditor');new MutationObserver(renderAuthorToolbar).observe(modules,{childList:true});});
+</script>

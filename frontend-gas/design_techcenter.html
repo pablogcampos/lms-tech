@@ -1,0 +1,115 @@
+<style>
+/* Techcenter desktop specification applied to existing views; original logo retained. */
+:root {
+ --brand-navy:#031E3C; --brand-primary:#FF6B00; --brand-primary-readable:#B14A00;
+ --brand-primary-hover:#E65F00; --brand-primary-active:#CC5500; --brand-primary-soft:#FFF0E5;
+ --tech-canvas:#06172A; --tech-surface:#0B2B4E; --tech-raised:#12375D;
+ --tech-muted:#C7D7E8; --tech-border:rgba(255,255,255,.14);
+ --sans:'Poppins',sans-serif; --display:'Montserrat',sans-serif; --mono:var(--sans);
+ --ink:#031E3C; --quiet:#50637A; --steel:#D7E0EA; --rule:#D7E0EA; --mint:#F5F8FC;
+ --sky:#FFF0E5; --bs-body-font-family:var(--sans); --bs-body-color:#031E3C;
+}
+body { font-family:var(--sans); }
+h1,h2,h3,h4,h5,h6,.h3,.h4,.h5,.h6 { font-family:var(--display)!important; letter-spacing:-.025em; }
+.public-catalog-screen,.public-catalog-main,.workspace,.app-shell { background:var(--tech-canvas); color:#fff; }
+.public-catalog-header { background:var(--brand-navy); border-bottom:1px solid var(--tech-border); box-shadow:none!important; }
+/* A white safety area preserves the unmodified original dark wordmark. */
+.public-catalog-header .public-brand,.sidebar-header .brand-logo-shell { background:#fff; border-radius:8px; padding:8px 12px; }
+.public-nav a { color:var(--tech-muted); font-family:var(--display); }
+.public-nav a:hover { color:#fff; text-decoration:underline; text-underline-offset:6px; }
+.public-actions .btn-public-free { background:transparent!important; border-color:var(--tech-border)!important; color:#fff!important; }
+body .btn-gold,body .btn-primary,body .btn-public-login,body .public-course-button,
+body .student-course-primary,body .course-action,body .achievement-button,body .swal2-confirm {
+ background:var(--brand-primary)!important; color:var(--brand-navy)!important; border-color:var(--brand-primary)!important;
+}
+body button.btn:not(.side-link):not(.student-outline-step):not(.student-outline-toggle),body .btn { border-radius:8px!important; font-family:var(--sans); }
+.btn-gold:hover,.btn-primary:hover,.btn-public-login:hover,.public-course-button:hover { background:var(--brand-primary-hover)!important; color:var(--brand-navy)!important; }
+#publicHero { background:var(--brand-navy)!important; padding:64px 24px 48px!important; border-bottom:1px solid var(--tech-border); }
+#publicHero>.public-hero-copy { max-width:780px; }
+#publicHero h1 { font:700 40px/1.2 var(--display); color:#fff; }
+#publicHero h1 span { color:var(--brand-primary); }
+#publicHero p { color:var(--tech-muted); font-size:16px; }
+#publicHero .public-kicker { color:var(--tech-muted); font-size:12px; }
+#publicHero .hero-search-title { color:var(--tech-muted); font-size:14px; }
+#publicHero .public-hero-search { border-radius:8px; border:1px solid var(--steel); }
+#publicHero .public-hero-actions .btn-outline-light { background:var(--tech-raised)!important; color:#fff!important; border-color:var(--tech-border)!important; }
+#studyTools { margin-top:48px; margin-bottom:48px; }
+#studyTools h2 { color:#fff; font:700 28px/1.3 var(--display); }
+#studyTools .study-section-heading p,#studyTools .study-demo-label { color:var(--tech-muted); }
+#studyTools .study-context { border-color:var(--tech-border); }
+#studyTools .study-grid { gap:24px; }
+#studyTools .study-feature:nth-child(n) { background:var(--tech-surface); border:1px solid var(--tech-border); border-radius:16px; }
+#studyTools .study-feature h3 { color:#fff; font:600 19px/1.4 var(--display); }
+#studyTools .study-feature::before { color:var(--brand-primary); }
+#studyTools .study-feature>p { color:var(--tech-muted); }
+#studyTools .study-preview { border-radius:8px; color:var(--brand-navy); }
+#studyTools .study-preview i { color:var(--brand-navy); }
+#studyTools .study-feature .btn { color:#fff; background:var(--tech-raised); border:1px solid var(--tech-border); }
+#studyTools .study-feature .btn:hover { border-color:var(--brand-primary); }
+#publicCategories { border-top:1px solid var(--tech-border); padding-top:24px; }
+#publicCategories article { color:var(--tech-muted); border-color:var(--tech-border); background:transparent; }
+#publicCategories article i { color:var(--brand-primary); }
+#publicBenefits article { background:var(--tech-surface); border:1px solid var(--tech-border); border-radius:16px; color:#fff; }
+#publicBenefits article span { color:var(--tech-muted); }
+#publicBenefits i { color:var(--brand-primary); }
+#publicCourses { background:var(--mint); color:var(--brand-navy); }
+#publicCourses h2 { font:700 30px/1.2 var(--display); }
+.catalog-search,.form-control,.form-select { border-radius:8px; }
+#publicCoursesGrid .public-course-card { border-radius:16px!important; box-shadow:none!important; }
+#publicCoursesGrid .public-course-placeholder { background:var(--brand-navy); color:#fff; }
+#publicCoursesGrid .public-course-placeholder strong { color:#fff; font-family:var(--display); }
+#publicCoursesGrid .public-course-placeholder small { color:var(--tech-muted); }
+#publicCoursesGrid .public-course-body h3 { font-family:var(--display); font-size:20px; }
+.sidebar { background:var(--brand-navy); color:#fff; border-color:var(--tech-border); }
+.sidebar-header { border-color:var(--tech-border); }
+.sidebar .brand-copy small { color:var(--tech-muted)!important; }
+.sidebar .side-link { color:var(--tech-muted); font-family:var(--display); font-size:14px; }
+.sidebar .side-link:hover { background:var(--tech-surface); }
+.sidebar .side-link.active { color:#fff; background:var(--tech-raised); border-left:3px solid var(--brand-primary); }
+.sidebar .side-link.active i { color:var(--brand-primary); }
+.sidebar-learning-card { background:var(--tech-surface); color:#fff; border-color:var(--tech-border); border-radius:16px; }
+.sidebar-learning-card small { color:var(--tech-muted); }
+.sidebar-ai-button { background:var(--tech-raised); border-color:var(--tech-border); color:#fff; }
+.topbar { background:var(--brand-navy); color:#fff; border-bottom:1px solid var(--tech-border); box-shadow:none!important; }
+.main-navigation button { color:var(--tech-muted); font-family:var(--display)!important; }
+.main-navigation button.active { color:var(--brand-primary); }
+.profile-chip { color:var(--brand-navy); }
+.content-wrap { max-width:1320px; }
+.page-intro { color:#fff; }
+.page-intro h1,.view>h1,.view>.d-flex h1,.view>.section-heading h2 { color:#fff; }
+.page-intro .text-secondary,.view>.d-flex>.text-secondary,.view>.section-heading .eyebrow { color:var(--tech-muted)!important; }
+.learning-hero,.learning-hero.has-course-cover { background:var(--tech-surface)!important; border:1px solid var(--tech-border); border-radius:24px; }
+.learning-hero h1,.learning-hero.has-course-cover h1 { font:700 36px/1.3 var(--display); color:#fff; }
+.learning-hero p,.learning-hero.has-course-cover p,.learning-hero .hero-meta { color:var(--tech-muted); }
+.metric-card,.data-panel,.course-card,.profile-progress-card,.achievement-card,.visual-course-card,.learning-path-card,.student-catalog-card,.evaluation-card,.student-evaluation-card,.plan-card,.report-card { border-radius:16px!important; }
+.metric-value { font:700 36px/1.3 var(--display); }
+.section-heading h2,.profile-progress-header h2 { font-family:var(--display); }
+.study-workspace-entry { border-radius:16px; color:var(--brand-navy); }
+.student-player-sidebar { background:var(--tech-surface); border-color:var(--tech-border); }
+.student-player-sidebar-title { background:var(--brand-navy); color:#fff; }
+.student-outline-toggle,.student-outline-step { color:var(--tech-muted); border-color:var(--tech-border); }
+.student-outline-step.active { background:var(--tech-raised); color:#fff; border-left:3px solid var(--brand-primary); }
+.student-player-content,.student-lesson-heading h2 { color:var(--brand-navy); }
+.lesson-video-shell { background:var(--tech-canvas); }
+.table th { font-family:var(--sans); background:var(--mint); color:var(--brand-navy); }
+.table td { color:var(--brand-navy); }
+.modal-title,.swal2-title { font-family:var(--display); }
+.app-footer { background:var(--brand-navy); border-color:var(--tech-border); color:var(--tech-muted); }
+.app-footer .footer-logo { background:#fff; padding:8px; border-radius:8px; }
+.login-screen { background:var(--tech-canvas); }
+.login-panel { border-radius:24px; }
+.ai-assistant-launcher { background:var(--brand-primary); color:var(--brand-navy); }
+.ai-assistant-header { background:var(--brand-navy); color:#fff; }
+.ai-assistant-header small,.ai-assistant-header label { color:var(--tech-muted); }
+.ai-assistant-input button { background:var(--brand-primary); color:var(--brand-navy); }
+.ai-message-user { background:var(--brand-navy); color:#fff; }
+:focus-visible { outline:2px solid #FFB380!important; outline-offset:3px; }
+.form-control:focus-visible,.form-select:focus-visible,.catalog-search:focus-within,.public-hero-search:focus-within { outline:2px solid var(--brand-navy)!important; outline-offset:3px; }
+@media(min-width:1100px) { .sidebar:not(.collapsed) { width:280px; flex-basis:280px; } }
+@media(max-width:1100px) and (min-width:701px) { #studyTools .study-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { #publicHero h1 { font-size:32px; } #publicHero { padding:40px 20px!important; } }
+/* Original square PNG: crop transparent vertical margins in the display box only. */
+.brand-logo[src="/assets/techcenter-logo.png"] { object-fit:cover; object-position:center; aspect-ratio:4 / 1; }
+.public-catalog-header .public-brand img { height:auto; aspect-ratio:4 / 1; object-fit:cover; }
+.login-brand .brand-logo-login,.sidebar-header .brand-logo-shell .brand-logo,.footer-logo { height:auto; aspect-ratio:4 / 1; object-fit:cover; }
+</style>

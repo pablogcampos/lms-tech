@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF5AE"/><stop offset=".25" stop-color="#FFD04C"/><stop offset=".63" stop-color="#FF9A05"/><stop offset="1" stop-color="#EA6800"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FC8A08"/><stop offset="1" stop-color="#BD4900"/></linearGradient>
+<filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<ellipse cx="256" cy="451" rx="190" ry="32" fill="#693600" opacity=".18" filter="url(#shadow)"/>
+<g stroke="#E87B00" stroke-width="5">
+<path d="M68 338h170v50c0 44-170 44-170 0Z" fill="url(#rim)"/><ellipse cx="153" cy="338" rx="85" ry="31" fill="url(#gold)"/>
+<path d="M104 286h174v50c0 42-174 42-174 0Z" fill="url(#rim)"/><ellipse cx="191" cy="286" rx="87" ry="31" fill="url(#gold)"/>
+<path d="M65 390h174v34c0 44-174 44-174 0Z" fill="url(#rim)"/><ellipse cx="152" cy="390" rx="87" ry="31" fill="url(#gold)"/>
+<circle cx="337" cy="235" r="139" fill="url(#rim)"/><circle cx="325" cy="220" r="134" fill="url(#gold)" stroke="#FEE179" stroke-width="13"/><circle cx="325" cy="220" r="108" fill="none" stroke="#FDE883" stroke-width="5"/>
+<path d="m325 143 21 45 50 6-37 33 10 51-44-25-44 25 10-51-37-33 50-6Z" fill="#FFF2A4" stroke="#ED8C00" stroke-width="7"/>
+</g></svg>

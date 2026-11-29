@@ -1,0 +1,36 @@
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict'),{spawn}=require('child_process'),jwt=require('jsonwebtoken');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tc-dni-')),file=path.join(dir,'db.json');
+fs.writeFileSync(file,JSON.stringify({roles:[{id:1,nombre:'Administrador'},{id:3,nombre:'Estudiante'}],usuarios:[{id:1,usuario:'admin',Estado:'Activo',rol_id:1},{id:2,usuario:'student',Estado:'Activo',rol_id:3},{id:3,usuario:'other',Estado:'Activo',rol_id:3}]}));
+const secret='isolated-test-secret',port=3188,server=spawn(process.execPath,['src/server.js'],{env:{...process.env,DATA_MODE:'offline',PORT:String(port),JWT_SECRET:secret,LOCAL_DATABASE_FILE:file},stdio:'ignore'});
+const tokens={admin:jwt.sign({id:1},secret),student:jwt.sign({id:2},secret)};
+async function call(url,method='GET',body,token){const r=await fetch('http://localhost:'+port+url,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,body:await r.json()};}
+(async()=>{for(let i=0;i<80;i++){try{await call('/api/health');break;}catch{await new Promise(r=>setTimeout(r,100));}}
+ const configure=(id,body,token=tokens.admin)=>call('/api/usuarios/'+id+'/dni-access','PUT',body,token),login=dni=>call('/api/auth/dni','POST',{dni});
+ const add=(dni,token=tokens.admin)=>call('/api/usuarios/dni-access','POST',{dni},token);
+ assert.equal((await add('00112233',tokens.student)).status,403);
+ assert.equal((await add('00112233','')).status,401);
+ assert.equal((await add('123')).status,400);
+ const created=await add('00112233');assert.equal(created.status,200);assert.equal(created.body.data.DNI,'00112233');assert.equal(created.body.data.rol.nombre,'Estudiante');assert.equal(created.body.data.dni_access_enabled,true);
+ const repeated=await add('00112233');assert.equal(repeated.body.data.id,created.body.data.id);
+ const directLogin=await login('00112233');assert.equal(directLogin.status,200);assert.equal(directLogin.body.usuario.id,created.body.data.id);
+ await configure(created.body.data.id,{enabled:false});assert.equal((await login('00112233')).status,403);
+ const reactivated=await add('00112233');assert.equal(reactivated.body.data.id,created.body.data.id);assert.equal((await login('00112233')).status,200);
+ assert.equal((await configure(2,{dni:'01234567',enabled:true},tokens.student)).status,403);
+ assert.equal((await configure(2,{dni:'01234567',enabled:true},'')).status,401);
+ assert.equal((await configure(1,{dni:'01234567',enabled:true})).status,400);
+ assert.equal((await configure(2,{dni:'123',enabled:true})).status,400);
+ assert.equal((await login('01234567')).status,403);
+ assert.equal((await configure(2,{dni:'01234567',enabled:true})).status,200);
+ assert.equal((await configure(3,{dni:'01234567',enabled:true})).status,409);
+ const access=await login('01234567');assert.equal(access.status,200);assert.equal(access.body.usuario.id,2);assert(!('dni_access_version' in access.body.usuario));
+ assert.equal((await call('/api/auth/me','GET',null,access.body.token)).status,200);
+ assert.equal((await configure(2,{enabled:false})).status,200);
+ assert.equal((await call('/api/auth/me','GET',null,access.body.token)).status,401);
+ assert.equal((await login('01234567')).status,403);
+ await configure(2,{dni:'01234567',enabled:true});
+ assert.equal((await call('/api/auth/me','GET',null,access.body.token)).status,401);
+ await call('/api/usuarios/2','PUT',{DNI:'87654321'},tokens.admin);
+ assert.equal((await login('87654321')).status,403);
+ let last;for(let i=0;i<21;i++)last=await login('99999999');assert.equal(last.status,429);
+ console.log('PASS: permisos, formato, ceros iniciales, duplicados, login, revocación, cambio de DNI y límite de intentos.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.kill();server.once('exit',()=>fs.rmSync(dir,{recursive:true,force:true}));});

@@ -1,13 +1,8 @@
 <section id="publicCatalogScreen" class="public-catalog-screen">
   <header class="public-catalog-header">
     <a class="public-brand" href="#" onclick="event.preventDefault();">
-      <img class="brand-logo" src="https://drive.google.com/thumbnail?id=1psVpvO0Rhq8JyKfxUDem6dxzm7Qeci1R&sz=w1200" alt="IA Learning Solutions" onerror="this.style.display='none'">
-      <span>IA Learning Solutions</span>
+      <img class="brand-logo" src="/assets/techcenter-logo-dark.png" alt="Techcenter+" onerror="this.style.display='none'">
     </a>
-    <label class="public-search">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input id="publicCourseSearch" type="search" placeholder="Que quieres aprender?" aria-label="Buscar cursos">
-    </label>
     <nav id="publicNav" class="public-nav" aria-label="Catalogo">
       <a href="#publicCourses">Cursos</a>
       <a href="#publicBenefits">Empresas</a>
@@ -24,26 +19,36 @@
 
   <main class="public-catalog-main">
     <section id="publicHero" class="public-hero">
-      <div>
+      <div class="public-hero-copy">
         <span id="publicHeroTopLabel" class="public-kicker"></span>
         <h1 id="publicHeroTitle"></h1>
         <p id="publicHeroDescription"></p>
-        <div class="public-hero-search-wrap">
-          <strong>Busca tu siguiente habilidad</strong>
-          <label class="public-hero-search">
-            <input id="publicHeroSearch" type="search" aria-label="Buscar cursos desde portada">
-            <i class="fa-solid fa-magnifying-glass"></i>
-          </label>
-          <small>Catalogo IA Learning Solutions</small>
-        </div>
         <div id="publicHeroActions" class="public-hero-actions">
         </div>
+        <div class="public-hero-search-wrap">
+          <label class="hero-search-title" for="publicHeroSearch">¿Qué quieres aprender?</label>
+          <div class="public-hero-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="publicHeroSearch" type="search" aria-label="Buscar cursos desde portada">
+            <button class="hero-search-submit" type="button" aria-label="Buscar cursos" onclick="syncPublicHeroSearch(); document.getElementById('publicCourses').scrollIntoView({behavior:'smooth'});"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+          </div>
+          <small>Catalogo Techcenter+</small>
+        </div>
       </div>
-      <aside id="publicHeroCard" class="public-hero-card">
-        <div id="publicHeroCardIcon" class="ai-core public-ai-core"><i class="fa-solid fa-brain"></i></div>
-        <strong id="publicHeroCardTitle"></strong>
-        <span id="publicHeroCardDescription"></span>
-      </aside>
+      <div class="public-product-collage" aria-label="Vista previa de la plataforma">
+        <div class="learning-console-heading"><span>IA / LEARNING WORKSPACE</span><span>01 — 03</span></div>
+        <h2>Del conocimiento<br>a la práctica.</h2>
+        <p class="console-intro">Un espacio para aprender, aplicar y seguir creciendo.</p>
+        <div class="learning-console-row"><span>01</span><div><strong>Explora tu próximo curso</strong><small>Encuentra habilidades para tu día a día.</small></div><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+        <div class="learning-console-row"><span>02</span><div><strong>Aprende a tu ritmo</strong><small>Contenido organizado, paso a paso.</small></div><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="learning-console-row"><span>03</span><div><strong>Demuestra lo aprendido</strong><small>Evaluaciones y certificados en un solo lugar.</small></div><i class="fa-solid fa-check"></i></div>
+        <aside id="publicHeroCard" class="public-hero-card public-artifact">
+          <div id="publicHeroCardIcon" class="ai-core public-ai-core"><i class="fa-solid fa-brain"></i></div>
+          <span class="artifact-label">ASISTENTE IA</span>
+          <strong id="publicHeroCardTitle"></strong>
+          <span id="publicHeroCardDescription"></span>
+        </aside>
+      </div>
     </section>
 
     <section id="publicCategories" class="public-benefits" aria-label="Categorias"></section>
@@ -61,10 +66,17 @@
           <h2 id="publicCoursesTitle">Catalogo de cursos</h2>
           <p id="publicCoursesDescription" class="text-secondary mb-0"></p>
         </div>
+      </div>
+      <div class="catalog-toolbar">
+        <label class="catalog-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input id="publicCourseSearch" type="search" placeholder="Busca una habilidad o un curso" aria-label="Buscar cursos">
+        </label>
         <select id="publicCategoryFilter" class="form-select" aria-label="Filtrar por categoria">
           <option value="">Todas las categorias</option>
         </select>
       </div>
+      <p id="publicCourseCount" class="catalog-result-count" aria-live="polite"></p>
       <div id="publicCoursesGrid" class="public-courses-grid">
         <div class="public-loading"><span class="spinner-border spinner-border-sm me-2"></span>Cargando catalogo...</div>
       </div>

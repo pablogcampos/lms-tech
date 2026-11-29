@@ -1,0 +1,152 @@
+<style>#publicCatalogScreen>.public-catalog-header,#publicCatalogScreen>.public-catalog-main{display:none!important}
+.tc-welcome{--navy:#071d36;--orange:#d45b00;background:#f5f7f9;color:var(--navy);font-family:Arial,sans-serif;min-height:100vh}
+.tc-welcome *{box-sizing:border-box}.tc-welcome h1,.tc-welcome h2,.tc-welcome h3{font-family:Arial,sans-serif!important;letter-spacing:-.04em;color:inherit}
+.tc-top{background:var(--navy);color:#fff}.tc-header{max-width:1320px;margin:auto;height:76px;display:flex;align-items:center;justify-content:space-between}
+.tc-brand{display:flex;align-items:center;gap:20px;font-size:23px}.tc-brand img{width:205px;height:58px;object-fit:cover}.tc-brand span{border-left:1px solid #526477;padding-left:20px}
+.tc-help{display:flex;gap:10px;align-items:center;border:0;background:none;color:#fff;font:14px Arial;padding:12px;cursor:pointer}.tc-help img{width:18px;height:18px;filter:grayscale(1) brightness(0) invert(1)}
+.tc-main{max-width:1320px;margin:32px auto}
+.tc-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.75fr) minmax(0,1fr);gap:18px;padding:20px 26px 20px 48px;border:1px solid #dfe5ed;border-radius:24px;background:#fff;align-items:center;box-shadow:0 20px 45px #071d3606}
+.tc-copy{padding-right:24px}.tc-badge{display:inline-block;border:1px solid #ffd0a8;background:#fff2e3;color:#a94500;font-size:12px;font-weight:700;padding:8px 13px;border-radius:30px}
+.tc-badge:before{content:'●';color:#ff7900;margin-right:7px}.tc-copy h1{font-size:46px;line-height:1.04;font-weight:750;margin:22px 0}.tc-copy h1 span{display:block;color:var(--orange)}
+.tc-copy>p{color:#50647c;font-size:16px;line-height:1.6;margin:0}
+.tc-proof{display:flex;gap:24px;border-top:1px solid #e8edf3;margin-top:30px;padding-top:20px;font-size:12px;font-weight:600}.tc-proof span{display:flex;align-items:center;gap:8px}.tc-proof b{display:grid;place-items:center;background:#e4f5ee;color:#008967;border-radius:50%;width:24px;height:24px;flex-shrink:0}
+.tc-photo{height:396px;display:block;overflow:hidden;border-radius:16px}.tc-photo img{width:100%;height:100%;object-fit:cover;object-position:77% center}
+.tc-access{background:var(--navy);color:#fff;border-radius:20px;padding:30px 26px;min-height:354px;box-shadow:0 18px 24px #071d3629}
+.tc-form-heading{display:flex;align-items:center;gap:14px;margin-bottom:24px}.tc-form-icon{width:44px;height:44px;border:1px solid #4a6579;border-radius:12px;background:#16374c;display:grid;place-items:center;flex-shrink:0}
+.tc-access h2{font-size:25px;font-weight:700;margin:0 0 4px;line-height:1.1}.tc-form-heading p{color:#b6c5d3;font-size:12px;margin:0}.tc-access label{font-weight:600;display:block;font-size:14px;margin-bottom:8px}
+.tc-access input{width:100%;height:49px;border:1px solid #9bacbd;background:#fff;color:#071d36;padding:12px 15px;border-radius:9px;font:16px Arial}
+.tc-welcome .tc-submit{width:100%;border:0;border-radius:10px!important;background:#ff7900;color:#071d36;font:700 15px Arial;padding:17px 10px;margin-top:15px;cursor:pointer}
+.tc-welcome .tc-submit:disabled{background:#b9c2cc;color:#45566b;cursor:not-allowed;opacity:1}.tc-access[aria-busy=true] .tc-submit{background:#ffdbb9;cursor:wait}
+.tc-secure{font-size:12px;line-height:1.4;color:#bdcad8;text-align:center;margin:14px 0 0}.tc-feedback{font-size:12px;color:#ffcfaa;line-height:1.5;margin:14px 0 0}.tc-feedback:empty{display:none}
+.tc-pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:30px;background:var(--navy);color:#fff;border-radius:20px;padding:26px 30px;margin:22px 0}
+.tc-pay-title{display:flex;align-items:center;gap:18px}.tc-pay-icon{background:#203c53;border-radius:16px;width:64px;height:64px;display:grid;place-items:center;flex-shrink:0}.tc-pay-icon img{width:30px;height:30px}
+.tc-eyebrow{font-size:11px;font-weight:700;letter-spacing:.07em;color:#a94b00;display:block;margin-bottom:10px}.tc-pay .tc-eyebrow{color:#ffb375;margin-bottom:6px}
+.tc-pay h2{font-size:25px;margin:0 0 8px;font-weight:700}.tc-pay p{margin:0;color:#c3d0dd;font-size:13px;line-height:1.45}
+.tc-conditions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}.tc-conditions span{min-height:66px;display:flex;align-items:center;gap:10px;border:1px solid #34536b;border-radius:12px;padding:12px;font-size:12px;font-weight:600}.tc-conditions img{width:20px;height:20px;flex-shrink:0}
+.tc-lower{display:grid;grid-template-columns:1.4fr 1fr;gap:22px}.tc-panel{background:#fff;border:1px solid #dfe5ed;border-radius:19px;padding:28px}.tc-panel h2{font-size:23px;font-weight:700;margin:0 0 20px}
+.tc-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;grid-auto-rows:1fr}.tc-feature{background:#f7f9fb;border:1px solid #e9edf3;border-radius:14px;padding:20px 15px}.tc-feature h3{font-size:16px;letter-spacing:0;margin:18px 0 8px;font-weight:700}.tc-feature p{font-size:12px;color:#647890;line-height:1.55;margin:0}.tc-feature img{width:24px;height:24px}
+.tc-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:20px 0 0;padding:0;position:relative}.tc-timeline:before{content:'';position:absolute;left:12%;right:12%;height:2px;top:20px;background:#dce5ee}
+.tc-timeline li{position:relative;text-align:center;font-size:12px;font-weight:600}.tc-stage{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 12px;border:1px solid #d5e1ee;border-radius:50%;background:#edf2f8}.tc-stage img{width:20px;height:20px}.tc-timeline li:first-child .tc-stage{background:#e0f6ed;border-color:#99deca}.tc-timeline li:nth-child(2) .tc-stage{background:#fff1e5;border-color:#ffb780}.tc-timeline small{display:block;color:#7b8ba1;font-size:12px;margin-top:6px;font-weight:400}
+.tc-legal{font-size:11px;color:#74859c;line-height:1.5;margin:14px 4px 0}.tc-footer{border-top:1px solid #e1e7ef;background:#fff;color:#7b8ba1;font-size:12px;padding:18px max(24px,calc((100% - 1320px)/2));display:flex;justify-content:space-between;gap:12px}
+.tc-welcome :focus-visible{outline:3px solid #ff9d50;outline-offset:4px}.tc-access input[aria-invalid=true]{border-color:#ff947d}
+body:has(#publicCatalogScreen:not(.d-none)) .ai-assistant-launcher,body:has(#publicCatalogScreen:not(.d-none)) .ai-assistant-panel{display:none!important}
+@media(max-width:1380px){.tc-header{padding:0 24px}.tc-main{margin:32px 24px}.tc-copy h1{font-size:40px}.tc-hero{padding-left:30px}.tc-proof{gap:12px}}
+@media(max-width:1100px){.tc-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:28px}.tc-photo{display:none}.tc-copy{padding-right:12px}.tc-pay{grid-template-columns:1fr;gap:20px}.tc-lower{grid-template-columns:1fr}.tc-access h2{font-size:24px}}
+@media(max-width:700px){.tc-header{height:64px;padding:0 18px}.tc-brand{font-size:14px;gap:14px}.tc-brand img{width:150px;height:44px}.tc-brand span{padding-left:12px}.tc-help{font-size:0;padding:10px 0 10px 10px;min-height:44px}.tc-help img{width:16px;height:16px}
+.tc-main{margin:32px 14px}.tc-hero{display:flex;flex-direction:column;gap:20px;border-radius:18px;padding:26px 16px 18px;box-shadow:none}.tc-copy{padding:0 6px;width:100%}.tc-badge{font-size:11px;padding:8px 12px;white-space:normal}.tc-copy h1{font-size:36px;line-height:1.06;margin:20px 0 16px}.tc-copy>p{font-size:14px;line-height:1.65}.tc-proof{margin-top:16px;padding-top:14px;gap:16px;font-size:10px}.tc-proof b{width:20px;height:20px}
+.tc-access{width:100%;padding:22px 20px;min-height:314px;border-radius:19px}.tc-access h2{font-size:23px}.tc-form-heading{margin-bottom:18px}.tc-secure{font-size:11px}.tc-pay{margin:14px 0;padding:22px 20px;gap:20px;border-radius:18px}.tc-pay-title{gap:12px}.tc-pay-icon{width:46px;height:46px;border-radius:13px}.tc-pay-icon img{width:25px;height:25px}.tc-pay h2{font-size:22px;line-height:1.2}.tc-pay p{font-size:12px}.tc-conditions{grid-template-columns:1fr 1fr;gap:8px}.tc-conditions span{min-height:54px;font-size:11px;justify-content:center;padding:10px 8px}
+.tc-lower{gap:14px}.tc-panel{padding:22px 17px;border-radius:18px}.tc-panel h2{font-size:22px;margin-bottom:18px}.tc-features{grid-template-columns:1fr;gap:9px}.tc-feature{display:grid;grid-template-columns:30px 1fr;column-gap:12px;padding:14px 16px;align-items:center}.tc-feature img{grid-row:1/3}.tc-feature h3{margin:0 0 4px;font-size:16px}.tc-feature p{font-size:12px}.tc-timeline li{font-size:10px}.tc-timeline small{display:none}.tc-stage{margin-bottom:12px}.tc-legal{margin-top:14px;font-size:10px}.tc-footer{flex-direction:column;font-size:11px;padding:18px 14px;gap:10px}}
+@media(max-width:700px){.tc-welcome .tc-help{font-size:0!important}}
+@media(prefers-reduced-motion:reduce){.tc-welcome *{scroll-behavior:auto!important}}
+/* Integrated hero and restrained 3D artwork, scoped to the candidate landing. */
+.tc-main{max-width:1280px}
+.tc-hero{position:relative;isolation:isolate;overflow:hidden;grid-template-columns:minmax(0,1fr) 350px;min-height:440px;background:#071d36;border:0;padding:40px;gap:30px}
+.tc-photo{display:block;position:absolute;z-index:-1;inset:0 280px 0 25%;height:100%;border-radius:0;opacity:.72}
+.tc-photo img{object-position:80% center}.tc-photo:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#071d36,transparent 40%,transparent 75%,#071d36)}
+.tc-copy{max-width:500px;padding:0}.tc-copy h1{color:white;font-size:46px;line-height:1.08;max-width:470px;margin:24px 0 20px}.tc-copy h1 span{color:#ff9b45}.tc-copy>p{max-width:390px;color:#d0dce9;line-height:1.65;text-shadow:0 1px 5px #071d36}
+.tc-badge{background:#ffffff0d;color:#ffbd86;border-color:#ffffff30;font-size:11px}
+.tc-access{background:#fff;color:#071d36;min-height:0;padding:26px;box-shadow:0 14px 35px #0003;border:1px solid #e1e7ef}
+.tc-form-heading{gap:12px;margin-bottom:22px}.tc-access h2{font-size:24px}.tc-form-icon{background:#fff3e7;border-color:#ffe1c2}
+.tc-form-heading p,.tc-secure{color:#53677e}.tc-feedback{color:#9e4200}.tc-secure{font-size:11px}
+.tc-pay{grid-template-columns:170px minmax(0,1fr);gap:28px;align-items:center;background:#fff5ea;color:#071d36;border:1px solid #f4dfc9;padding:22px 36px;margin:24px 0 34px}
+.tc-pay-art img{display:block;width:170px;height:170px;object-fit:contain}.tc-pay h2{font-size:29px}.tc-pay p{color:#53677e;font-size:14px;max-width:880px}
+.tc-pay .tc-eyebrow{color:#a94900}.tc-conditions{gap:20px;margin-top:18px}.tc-conditions span{min-height:0;justify-content:flex-start;border:0;border-radius:0;padding:0;font-size:12px;line-height:1.4}
+.tc-lower{grid-template-columns:1fr;gap:32px}.tc-panel{padding:0;border:0;background:none;border-radius:0}.tc-panel h2{font-size:28px;margin-bottom:20px}.tc-eyebrow{margin-bottom:8px}
+.tc-features{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.tc-feature{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid #e0e6ee;padding:18px 22px 24px;border-radius:18px;box-shadow:0 5px 16px #071d3604;transition:transform .18s,border-color .18s}
+.tc-feature>img{align-self:center;width:138px;height:138px;object-fit:contain;margin-bottom:6px}.tc-feature h3{font-size:19px;margin:8px 0 10px}.tc-feature p{font-size:14px;line-height:1.5}
+.tc-feature-coins{background:#fffaf3;border-color:#efcfaa}.tc-route-note{color:#647890;font-size:13px;margin:-8px 0 18px}
+.tc-timeline{max-width:1000px;margin:0 auto 28px}.tc-timeline:before{top:50px;background:#d7e1ec}
+.tc-timeline li{font-size:16px}.tc-stage,.tc-timeline li:first-child .tc-stage,.tc-timeline li:nth-child(2) .tc-stage{background:#f5f7f9;border:0;width:100px;height:100px;margin-bottom:10px}
+.tc-stage img{width:100px;height:100px;object-fit:contain}.tc-timeline small{display:block;font-size:13px;line-height:1.4;margin:8px auto 0;max-width:170px}
+.tc-timeline li:nth-child(2){color:#a94900}.tc-timeline li:first-child{color:#087855}
+@media(hover:hover){.tc-feature:hover{transform:translateY(-3px);border-color:#efbb8b}}
+@media(max-width:1100px){.tc-hero{grid-template-columns:minmax(0,1fr) 320px;padding:28px;gap:24px}.tc-photo{inset:0 220px 0 15%}.tc-copy h1{font-size:38px}.tc-copy>p{max-width:310px}.tc-feature{padding:16px}.tc-feature>img{width:110px;height:110px}.tc-feature h3{font-size:17px}}
+@media(max-width:800px){.tc-features{grid-template-columns:repeat(2,minmax(0,1fr))}.tc-pay{padding:22px;grid-template-columns:130px minmax(0,1fr);gap:16px}.tc-pay-art img{width:130px;height:130px}.tc-conditions{grid-template-columns:1fr 1fr;gap:12px}.tc-pay h2{font-size:25px}}
+@media(max-width:700px){.tc-main{margin:18px 14px}.tc-hero{padding:24px 18px;gap:24px;min-height:0}.tc-photo{inset:0 0 auto 34%;height:245px;opacity:.25}.tc-copy h1{font-size:34px;max-width:330px;margin:18px 0 14px}.tc-copy>p{max-width:100%;font-size:14px}.tc-access{padding:22px 18px}.tc-access h2{font-size:23px}.tc-badge{font-size:10px;padding:8px 10px}
+.tc-pay{grid-template-columns:80px minmax(0,1fr);align-items:start;padding:20px 16px;margin:18px 0 28px;gap:12px}.tc-pay-art img{width:80px;height:80px}.tc-pay h2{font-size:22px;line-height:1.15}.tc-pay p{font-size:13px}.tc-conditions{grid-template-columns:1fr;gap:12px}.tc-conditions span{font-size:12px}
+.tc-panel h2{font-size:25px}.tc-feature{padding:12px 14px 18px}.tc-feature>img{width:102px;height:102px}.tc-feature h3{font-size:17px;margin-top:6px}.tc-feature p{font-size:12px;line-height:1.5}
+.tc-timeline li{font-size:11px}.tc-stage,.tc-timeline li:first-child .tc-stage,.tc-timeline li:nth-child(2) .tc-stage{width:68px;height:68px}.tc-stage img{width:68px;height:68px}.tc-timeline:before{top:34px}.tc-timeline small{font-size:10px;padding:0 3px}.tc-route-note{font-size:12px;line-height:1.5}.tc-lower{gap:28px}}
+@media(prefers-reduced-motion:reduce){.tc-feature{transition:none!important;transform:none!important}}
+.tc-copy .tc-badge{display:inline-flex;align-items:center;gap:8px;background:#ffbb56;color:#071d36;border:0;font-size:12px;font-weight:700}.tc-copy .tc-badge:before{display:none}.tc-copy .tc-badge img{filter:brightness(0);flex-shrink:0}
+.tc-copy h1 span{position:relative;width:fit-content;padding-bottom:12px;color:#ff9700}.tc-copy h1 span:after{content:'';position:absolute;bottom:0;left:17%;width:65%;height:5px;background:#ff9700;border-radius:50%;transform:rotate(-2deg)}
+.tc-pay h2 span{color:#d45b00}.tc-pay .tc-pay-subtitle{font-size:18px;font-weight:700;color:#071d36;margin:0 0 10px}
+@media(max-width:700px){.tc-copy .tc-badge{font-size:10px;padding:8px}.tc-pay h2 span{display:block}.tc-pay .tc-pay-subtitle{font-size:15px}}
+</style>
+<div class="tc-welcome"><div class="tc-top"><header class="tc-header"><div class="tc-brand"><img src="/assets/techcenter-logo-dark.png" alt="Techcenter+"><span>Learning</span></div><button class="tc-help" id="candidateHelp" type="button"><img src="/assets/learning/soporte.svg" alt="" width="24" height="24">Ayuda</button></header></div>
+<main class="tc-main"><section class="tc-hero" aria-labelledby="candidateTitle"><div class="tc-copy"><span class="tc-badge"><img src="/assets/learning/capacitacion.svg" alt="" width="22" height="22">BIENVENIDO A TECHCENTER+ LEARNING</span><h1 id="candidateTitle">Tu capacitación<span>comienza aquí.</span></h1><p>Empieza a aprender desde hoy, supera misiones, completa actividades y acumula monedas mientras avanzas en tu formación.</p></div>
+<picture class="tc-photo"><img src="/assets/learning/hero_escritorio_sin_texto.webp" alt="Estudiante preparándose con audífonos y laptop" fetchpriority="high"></picture>
+<form class="tc-access" id="candidateAccessForm"><div class="tc-form-heading"><span class="tc-form-icon"><img src="/assets/learning/dni.svg" alt="" width="24" height="24"></span><div><h2>Ingresa con tu DNI</h2><p>Identifícate para continuar.</p></div></div><label for="candidateDni">Número de DNI (8 dígitos)</label><input id="candidateDni" name="dni" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="off" required aria-describedby="candidateAccessStatus candidateSecure" placeholder="8 dígitos"><button type="submit" class="tc-submit" disabled>Comenzar mi preparación</button><p class="tc-secure" id="candidateSecure">Acceso exclusivo para postulantes aptos.<br>Ingreso habilitado por el administrador.</p><p class="text-center"><button type="button" class="btn btn-link" onclick="showLogin()">Ingresar con usuario y contraseña</button></p><p class="tc-feedback" id="candidateAccessStatus" role="status" aria-live="polite"></p></form></section>
+<section class="tc-pay"><div class="tc-pay-art"><img class="" src="/assets/learning/wallet-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"></div><div class="tc-pay-body"><span class="tc-eyebrow">TU SIGUIENTE ETAPA</span><h2>Capacitación <span>pagada por día</span></h2><p class="tc-pay-subtitle">al cumplir los requisitos.</p><p>Durante tu capacitación, cumple con tu asistencia, completa las actividades, entrega tus trabajos y alcanza las metas académicas de cada jornada.</p><div class="tc-conditions"><span><img src="/assets/learning/asistencia.svg" alt="" width="24" height="24">Asistencia</span><span><img src="/assets/learning/misiones.svg" alt="" width="24" height="24">Actividades y misiones</span><span><img src="/assets/learning/trabajos.svg" alt="" width="24" height="24">Trabajos y entregables</span><span><img src="/assets/learning/monedas.svg" alt="" width="24" height="24">Meta diaria de monedas</span></div></div></section>
+<div class="tc-lower"><section class="tc-panel"><span class="tc-eyebrow">APRENDE ANTES DE INGRESAR</span><h2>Así será tu preparación</h2><div class="tc-features"><article class="tc-feature"><img class="" src="/assets/learning/mission-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"><h3>Misiones</h3><p>Supera retos y pon en práctica lo aprendido</p></article><article class="tc-feature tc-feature-coins"><img class="" src="/assets/learning/coins-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"><h3>Monedas</h3><p>Completa actividades y acumula recompensas por tus logros</p></article><article class="tc-feature"><img class="" src="/assets/learning/badge-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"><h3>Insignias</h3><p>Reconoce tus avances y alcanza nuevos objetivos</p></article><article class="tc-feature"><img class="" src="/assets/learning/content-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"><h3>Contenido interactivo</h3><p>Aprende mediante videos, ejercicios y simulaciones</p></article></div></section><section class="tc-panel"><span class="tc-eyebrow">TU CAMINO</span><h2>Del proceso a tu capacitación</h2><p class="tc-route-note">Conoce el recorrido formativo. Tu avance se mostrará después de verificar tu identidad.</p><ol class="tc-timeline"><li><span class="tc-stage"><img class="" src="/assets/learning/stage-ready-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"></span>Apto<small>Selección completada</small></li><li><span class="tc-stage"><img class="" src="/assets/learning/stage-preparation-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"></span>Preparación<small>Aprende antes del inicio</small></li><li><span class="tc-stage"><img class="" src="/assets/learning/stage-training-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"></span>Capacitación<small>Desarrolla tus habilidades</small></li><li><span class="tc-stage"><img class="" src="/assets/learning/stage-accreditation-3d.webp" alt="" width="384" height="384" loading="lazy" decoding="async"></span>Acreditación<small>Demuestra lo aprendido</small></li></ol></section></div><p class="tc-legal">Las monedas registran el avance académico. El pago de las jornadas se rige por las condiciones de capacitación aplicables y las obligaciones legales correspondientes.</p></main>
+<footer class="tc-footer"><span>Techcenter+ Learning · Portada de acceso para postulantes aptos</span><button type="button" onclick="showLogin()" style="background:none;border:0;color:inherit;text-decoration:underline">Acceso de administradores y formadores</button><span>Validación con Talent-On no conectada.</span></footer></div>
+<script>
+(() => {
+  document.getElementById('publicCatalogScreen').prepend(document.querySelector('.tc-welcome'));
+  const form = document.getElementById('candidateAccessForm');
+  const status = document.getElementById('candidateAccessStatus');
+  const accessService = window.TalentOnAccessService = Object.freeze({
+    async requestIdentityVerification(dni) {
+      if (!/^[0-9]{8}$/.test(dni)) throw new Error('Ingresa un DNI válido de 8 dígitos.');
+      const result = await ApiService.request('/api/auth/dni', {
+        method: 'POST', body: JSON.stringify({ dni })
+      });
+      ApiService.setSession(result.token, result.usuario);
+      await startSession(result.usuario);
+    },
+    async verifyIdentity() {
+      throw new Error('La segunda verificación de identidad aún no está configurada.');
+    }
+  });
+  const input = form.elements.dni;
+  const button = form.querySelector('button[type="submit"]');
+  let submitting = false;
+  const valid = () => /^[0-9]{8}$/.test(input.value);
+  const update = () => { button.disabled = submitting || !valid(); };
+  input.addEventListener('input', () => {
+    const raw = input.value;
+    input.value = raw.replace(/[^0-9]/g, '').slice(0, 8);
+    const invalid = raw !== input.value;
+    input.setAttribute('aria-invalid', String(invalid));
+    status.textContent = invalid ? 'El DNI debe contener únicamente 8 dígitos numéricos.' : '';
+    update();
+  });
+  input.addEventListener('blur', () => {
+    if (input.value && !valid()) {
+      input.setAttribute('aria-invalid', 'true');
+      status.textContent = 'Completa los 8 dígitos de tu DNI.';
+    }
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+    if (!valid()) {
+      input.setAttribute('aria-invalid', 'true');
+      status.textContent = 'Ingresa un DNI válido de 8 dígitos.';
+      input.focus();
+      return;
+    }
+    submitting = true;
+    update();
+    input.readOnly = true;
+    form.setAttribute('aria-busy', 'true');
+    button.textContent = 'Verificando…';
+    status.textContent = 'Comprobando disponibilidad de verificación…';
+    try { await accessService.requestIdentityVerification(input.value); input.value = ''; }
+    catch (error) { status.textContent = error.message; }
+    finally {
+      submitting = false;
+      input.readOnly = false;
+      input.removeAttribute('aria-invalid');
+      form.setAttribute('aria-busy', 'false');
+      button.textContent = 'Comenzar mi preparación';
+      update();
+    }
+  });
+  update();
+  document.getElementById('candidateHelp').addEventListener('click', () => {
+    status.textContent = 'Para recibir ayuda, contacta al equipo de selección por el canal de tu invitación. El administrador debe habilitar tu DNI para ingresar.';
+    status.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+})();
+</script>

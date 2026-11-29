@@ -26,6 +26,17 @@ const ApiService = {
     localStorage.removeItem('an_academy_usuario');
   },
 
+  async fetchResponse(url, options = {}) {
+    try {
+      return await fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(30000) });
+    } catch (cause) {
+      if (cause.name === 'AbortError' && options.signal?.aborted) throw cause;
+      const error = new Error(cause.name === 'TimeoutError' ? 'El servidor tardó demasiado en responder. Intenta nuevamente.' : 'No se pudo conectar con el servidor. Comprueba que la plataforma esté encendida y vuelve a intentar.');
+      error.code = 'API_CONNECTION_FAILED';
+      throw error;
+    }
+  },
+
   async request(path, options = {}) {
     const headers = {
       'Content-Type': 'application/json',
@@ -37,7 +48,7 @@ const ApiService = {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await this.fetchResponse(`${API_URL}${path}`, {
       ...options,
       headers,
     });

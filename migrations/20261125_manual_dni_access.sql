@@ -1,0 +1,10 @@
+begin;
+alter table public.usuarios add column if not exists dni_access_enabled boolean not null default false;
+alter table public.usuarios add column if not exists dni_access_version text;
+alter table public.usuarios add column if not exists dni_access_updated_by bigint references public.usuarios(id) on delete set null;
+alter table public.usuarios add column if not exists dni_access_updated_at timestamptz;
+alter table public.usuarios drop constraint if exists usuarios_enabled_dni_valid;
+alter table public.usuarios add constraint usuarios_enabled_dni_valid check (not dni_access_enabled or ("DNI" is not null and "DNI" ~ '^[0-9]{8}$' and dni_access_version is not null));
+create unique index if not exists usuarios_enabled_dni_unique on public.usuarios("DNI") where dni_access_enabled;
+notify pgrst, 'reload schema';
+commit;

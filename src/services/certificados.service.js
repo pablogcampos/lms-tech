@@ -5,7 +5,7 @@ const AppError = require('../utils/AppError');
 
 const sanitizeText = (value) => sanitizeHtml(String(value || '').trim(), { allowedTags: [], allowedAttributes: {} });
 const DEFAULT_CERTIFICATE_TEMPLATE = {
-  nombre: 'Diploma IA Learning Solutions',
+  nombre: 'Diploma Techcenter+',
   descripcion: 'Plantilla base para certificados de finalizacion. Solo cambia curso, participante y fecha.',
   curso_id: null,
   titulo: 'Diploma de finalizacion de curso',
