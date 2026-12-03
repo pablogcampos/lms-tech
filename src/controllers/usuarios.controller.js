@@ -30,7 +30,7 @@ const crearUsuario = async (req, res) => {
 };
 
 const validarDuplicadosImportacion = async (req, res) => {
-  const duplicados = await usuariosService.findExistingUserDnis(req.body.dnis);
+  const duplicados = await usuariosService.findExistingUserDnis(req.body.dnis, req.body.rol);
   res.json({ ok: true, data: { duplicados } });
 };
 
