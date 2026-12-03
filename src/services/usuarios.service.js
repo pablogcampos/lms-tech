@@ -143,6 +143,7 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   }
 
   const dniAccessEnabled = rol === 'Estudiante';
+  const roleUsernameSuffix = { Estudiante: 'estudiante', Instructor: 'instructor', Administrador: 'administrador' }[rol];
   const timestamp = new Date().toISOString();
   const payloads = [];
   for (let offset = 0; offset < usuarios.length; offset += 8) {
@@ -151,9 +152,7 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
       DNI: usuario.DNI,
       Nombres: usuario.Nombres,
       [CAMPAIGN_COLUMN]: usuario.Campaña,
-      usuario: rol === 'Estudiante'
-        ? `dni_${usuario.DNI}`
-        : `dni_${usuario.DNI}_${rol === 'Instructor' ? 'instructor' : 'administrador'}`,
+      usuario: `dni_${usuario.DNI}_${roleUsernameSuffix}`,
       password: require('crypto').randomBytes(32).toString('hex'),
       Estado: 'Activo',
       rol_id: role.id,
