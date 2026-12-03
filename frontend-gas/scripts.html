@@ -2047,7 +2047,7 @@ function openUserImportModal() {
 }
 
 function normalizeImportHeader(value) {
-  return String(value || '').trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 function userImportCellValue(sheet, rowIndex, columnIndex, row) {
@@ -2068,7 +2068,7 @@ async function handleUserImportFileChange(event) {
     status.textContent = 'Selecciona la plantilla y el rol para validar los datos.';
     return;
   }
-  if (!/\\.(xlsx|xls)$/i.test(file.name)) {
+  if (!/\.(xlsx|xls)$/i.test(file.name)) {
     status.className = 'mb-3 alert alert-danger';
     status.textContent = 'El archivo debe ser una plantilla de Excel (.xlsx o .xls).';
     return;
@@ -2102,12 +2102,12 @@ async function handleUserImportFileChange(event) {
       if (!DNI && !Nombres && !Campaña) continue;
       const fila = rowIndex + 1;
       const rowErrors = [];
-      if (!/^\\d{8}$/.test(DNI)) rowErrors.push('DNI: 8 dígitos requeridos');
+      if (!/^\d{8}$/.test(DNI)) rowErrors.push('DNI: 8 dígitos requeridos');
       if (!Nombres) rowErrors.push('Falta nombre');
       else if (Nombres.length > 200) rowErrors.push('Nombre supera 200 caracteres');
       if (!Campaña) rowErrors.push('Falta campaña');
       else if (Campaña.length > 200) rowErrors.push('Campaña supera 200 caracteres');
-      if (/^\\d{8}$/.test(DNI)) {
+      if (/^\d{8}$/.test(DNI)) {
         if (seen.has(DNI)) rowErrors.push(`DNI duplicado; también aparece en fila ${seen.get(DNI)}`);
         else seen.set(DNI, fila);
       }
