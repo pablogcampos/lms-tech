@@ -243,7 +243,7 @@ async function showOperationalReport(view) {
     }
     panel.innerHTML = swHeading('SEGUIMIENTO', name, 'Información registrada en la plataforma.') + swPanel(name, view === 'retencion' ? 'El avance permite identificar cuentas sin actividad; no representa una predicción de deserción.' : 'Resultados disponibles', operationalTable(view === 'calidad' ? data.evaluations : data.students));
   } catch (error) {
-    panel.innerHTML = swHeading('SEGUIMIENTO', name, 'No se pudo cargar el reporte.') + swPanel('Error al cargar los datos', '<p>' + swSafe(error.message || 'Inténtalo de nuevo.') + '</p>' + '<button type="button" class="sw-btn" onclick="showOperationalReport(\'' + swSafe(view) + '\')">Reintentar</button>');
+    panel.innerHTML = '<div class="student-report-empty"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>No se pudo cargar el reporte</strong><p>' + swSafe(error.message || 'Inténtalo de nuevo.') + '</p><button type="button" class="sw-btn" onclick="showOperationalReport(\'' + swSafe(view) + '\')">Reintentar</button></div>';
   }
 }
 async function downloadLearningFile(id){try{const response=await fetch(API_URL+'/api/learning/files/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+ApiService.getToken()}});if(!response.ok)throw new Error('No se pudo descargar el archivo');const data=await response.blob();const item=(StudentWorkspace.live?.tasks||[]).map(t=>t.attachment).find(f=>f?.id===id)||(learningManagement.files||[]).find(f=>f.id===id);const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=item?.name||'entrega';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){swNotice('Archivo no disponible',e.message);}}
