@@ -9,6 +9,7 @@ const AppState = {
   userImportRows: [],
   userImportErrors: [],
   userImportCheckComplete: false,
+  userImportCheckRequestId: 0,
   cursos: [],
   cursoActual: null,
   courseModal: null,
@@ -2038,6 +2039,7 @@ function renderUsersTable() {
 
 
 function openUserImportModal() {
+  AppState.userImportCheckRequestId += 1;
   document.getElementById('userImportFile').value = '';
   document.getElementById('userImportRole').value = '';
   document.getElementById('userImportStatus').className = 'mb-3 text-secondary';
@@ -2095,6 +2097,7 @@ function updateUserImportButton() {
 }
 
 async function checkUserImportDuplicates() {
+  const requestId = ++AppState.userImportCheckRequestId;
   const role = document.getElementById('userImportRole').value;
   const status = document.getElementById('userImportStatus');
   const retryButton = document.getElementById('retryUserImportCheck');
@@ -2116,6 +2119,7 @@ async function checkUserImportDuplicates() {
   updateUserImportButton();
   try {
     const duplicates = new Set(await UsuariosService.validarDuplicados(role, [...new Set(AppState.userImportRows.map((row) => row.DNI))]));
+    if (requestId !== AppState.userImportCheckRequestId) return;
     AppState.userImportRows.forEach((row) => {
       if (duplicates.has(row.DNI)) row.errores.push('DNI ya registrado con este mismo rol');
     });
@@ -2124,15 +2128,17 @@ async function checkUserImportDuplicates() {
     renderUserImportPreview();
     updateUserImportStatus();
   } catch (error) {
+    if (requestId !== AppState.userImportCheckRequestId) return;
     status.className = 'mb-3 alert alert-warning';
     status.textContent = `No pude revisar los DNIs ya registrados. ${error.message || 'Inténtalo de nuevo.'}`;
     retryButton.classList.remove('d-none');
   } finally {
-    updateUserImportButton();
+    if (requestId === AppState.userImportCheckRequestId) updateUserImportButton();
   }
 }
 
 async function handleUserImportFileChange(event) {
+  AppState.userImportCheckRequestId += 1;
   const file = event.target.files && event.target.files[0];
   const status = document.getElementById('userImportStatus');
   AppState.userImportRows = [];
