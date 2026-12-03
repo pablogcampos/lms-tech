@@ -97,8 +97,38 @@ const getUsuarioWithPasswordById = async (id) => {
   return data;
 };
 
-const createUsuario = async (usuario) => {
-  const payload = await prepareUsuarioPayload(usuario);
+const createUsuario = async (usuario, actorId) => {
+  const dni = String(usuario.DNI || '').trim();
+  const { data: existing, error: existingError } = await supabase
+    .from(TABLE)
+    .select('id')
+    .eq('DNI', dni)
+    .limit(1);
+  const existingAppError = normalizeSupabaseError(existingError);
+  if (existingAppError) throw existingAppError;
+  if (existing.length) throw new AppError('Ya existe un usuario con ese DNI', 409);
+
+  const { data: role, error: roleError } = await supabase
+    .from('roles')
+    .select('id')
+    .eq('nombre', 'Estudiante')
+    .maybeSingle();
+  const roleAppError = normalizeSupabaseError(roleError);
+  if (roleAppError) throw roleAppError;
+  if (!role) throw new AppError('No se encontró el rol Estudiante', 500);
+
+  const payload = await prepareUsuarioPayload({
+    ...usuario,
+    usuario: `dni_${dni}`,
+    password: require('crypto').randomBytes(32).toString('hex'),
+    Estado: 'Activo',
+    rol_id: role.id,
+    tipo_plan: 'Gratuito',
+    dni_access_enabled: true,
+    dni_access_version: require('crypto').randomUUID(),
+    dni_access_updated_by: actorId,
+    dni_access_updated_at: new Date().toISOString(),
+  });
 
   const { data, error } = await supabase
     .from(TABLE)
