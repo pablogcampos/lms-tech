@@ -29,6 +29,11 @@ const crearUsuario = async (req, res) => {
   });
 };
 
+const validarDuplicadosImportacion = async (req, res) => {
+  const duplicados = await usuariosService.findExistingUserDnis(req.body.dnis);
+  res.json({ ok: true, data: { duplicados } });
+};
+
 const importarUsuarios = async (req, res) => {
   const usuarios = await usuariosService.createUsuariosFromTemplate(req.body, req.user.id);
   res.status(201).json({
@@ -82,6 +87,7 @@ module.exports = {
   obtenerUsuario,
   crearUsuario,
   importarUsuarios,
+  validarDuplicadosImportacion,
   actualizarUsuario,
   resetearPassword,
   eliminarUsuario,
