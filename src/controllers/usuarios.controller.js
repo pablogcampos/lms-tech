@@ -20,7 +20,7 @@ const obtenerUsuario = async (req, res) => {
 };
 
 const crearUsuario = async (req, res) => {
-  const usuario = await usuariosService.createUsuario(req.body);
+  const usuario = await usuariosService.createUsuario(req.body, req.user.id);
 
   res.status(201).json({
     ok: true,
