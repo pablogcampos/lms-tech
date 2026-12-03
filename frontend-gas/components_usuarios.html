@@ -14,6 +14,9 @@
           <i class="fa-solid fa-file-pdf me-1"></i>PDF
         </button>
         <button class="btn btn-outline-warning btn-sm" type="button" onclick="manageDniAccess()"><i class="fa-solid fa-id-card me-1"></i>Agregar DNI</button>
+        <button id="openUserImport" class="btn btn-outline-info btn-sm" type="button">
+          <i class="fa-solid fa-file-arrow-up me-1"></i>Subir plantilla
+        </button>
         <button id="openUserModal" class="btn btn-gold btn-sm" type="button">
           <i class="fa-solid fa-user-plus me-1"></i>Crear usuario
         </button>
@@ -90,6 +93,31 @@
             <button class="btn btn-gold" type="submit">Guardar</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal fade" id="userImportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content bg-dark text-light border-secondary">
+        <div class="modal-header border-secondary">
+          <div><h3 class="modal-title h5 mb-1">Cargar usuarios desde Excel</h3><p class="text-secondary small mb-0">Usa la plantilla con las columnas DNI, NOMBRE y CAMPAÑA.</p></div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3 mb-3">
+            <div class="col-md-7"><label for="userImportFile" class="form-label">Plantilla Excel (.xlsx)</label><input id="userImportFile" class="form-control" type="file" accept=".xlsx,.xls" required><small class="text-secondary">Se admite la primera hoja. Las celdas vacías al inicio de la fila y encabezados con espacios/acento se reconocen.</small></div>
+            <div class="col-md-5"><label for="userImportRole" class="form-label">Rol para todas las filas</label><select id="userImportRole" class="form-select" required><option value="">Selecciona un rol</option><option value="Estudiante">Estudiante</option><option value="Instructor">Formador</option><option value="Administrador">Administrador</option></select></div>
+          </div>
+          <div class="alert alert-info py-2 small">El rol elegido se aplica a todas las filas. Los estudiantes reciben acceso por DNI; para formadores y administradores, asigna su clave desde «Restablecer contraseña» después de la carga.</div>
+          <div id="userImportStatus" class="mb-3" role="status" aria-live="polite">Selecciona la plantilla y el rol para validar los datos.</div>
+          <div id="userImportPreviewWrap" class="table-responsive d-none" style="max-height:280px">
+            <table class="table table-sm align-middle"><thead><tr><th>Fila</th><th>DNI</th><th>Nombre</th><th>Campaña</th><th>Validación</th></tr></thead><tbody id="userImportPreview"></tbody></table>
+          </div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
+          <button id="submitUserImport" class="btn btn-gold" type="button" disabled><i class="fa-solid fa-user-plus me-2"></i>Crear usuarios</button>
+        </div>
       </div>
     </div>
   </div>

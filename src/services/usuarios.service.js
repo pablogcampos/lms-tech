@@ -97,6 +97,67 @@ const getUsuarioWithPasswordById = async (id) => {
   return data;
 };
 
+const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
+  const { data: role, error: roleError } = await supabase
+    .from('roles')
+    .select('id,nombre')
+    .eq('nombre', rol)
+    .maybeSingle();
+  const roleAppError = normalizeSupabaseError(roleError);
+  if (roleAppError) throw roleAppError;
+  if (!role) throw new AppError(`No se encontró el rol ${rol}`, 400);
+
+  const dnis = usuarios.map((usuario) => usuario.DNI);
+  const { data: existing, error: existingError } = await supabase
+    .from(TABLE)
+    .select('DNI')
+    .in('DNI', dnis);
+  const existingAppError = normalizeSupabaseError(existingError);
+  if (existingAppError) throw existingAppError;
+  if (existing.length) {
+    const existingDnis = new Set(existing.map((usuario) => String(usuario.DNI)));
+    const conflicts = usuarios
+      .filter((usuario) => existingDnis.has(usuario.DNI))
+      .map((usuario) => `DNI ${usuario.DNI} ya existe en la plataforma.`);
+    throw new AppError('No se importó ningún usuario porque hay DNIs existentes.', 409, conflicts);
+  }
+
+  const dniAccessEnabled = rol === 'Estudiante';
+  const timestamp = new Date().toISOString();
+  const payloads = [];
+  for (let offset = 0; offset < usuarios.length; offset += 8) {
+    const batch = usuarios.slice(offset, offset + 8);
+    payloads.push(...await Promise.all(batch.map((usuario) => prepareUsuarioPayload({
+      DNI: usuario.DNI,
+      Nombres: usuario.Nombres,
+      [CAMPAIGN_COLUMN]: usuario.Campaña,
+      usuario: `dni_${usuario.DNI}`,
+      password: require('crypto').randomBytes(32).toString('hex'),
+      Estado: 'Activo',
+      rol_id: role.id,
+      tipo_plan: 'Gratuito',
+      dni_access_enabled: dniAccessEnabled,
+      dni_access_version: require('crypto').randomUUID(),
+      dni_access_updated_by: actorId,
+      dni_access_updated_at: timestamp,
+    }))));
+  }
+
+  const { data, error } = await supabase
+    .from(TABLE)
+    .insert(payloads)
+    .select(USUARIO_SELECT);
+  if (error) {
+    if (error.code === '23505') {
+      throw new AppError('No se importó ningún usuario porque un DNI o nombre de usuario ya está registrado.', 409);
+    }
+    const appError = normalizeSupabaseError(error);
+    if (appError) throw appError;
+  }
+
+  return data.map(sanitizeUsuario);
+};
+
 const createUsuario = async (usuario, actorId) => {
   const dni = String(usuario.DNI || '').trim();
   const { data: existing, error: existingError } = await supabase
@@ -204,6 +265,7 @@ module.exports = {
   getUsuarioById,
   getUsuarioWithPasswordById,
   createUsuario,
+  createUsuariosFromTemplate,
   updateUsuario,
   resetPassword,
   deleteUsuario,

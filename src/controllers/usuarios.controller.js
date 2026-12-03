@@ -29,6 +29,15 @@ const crearUsuario = async (req, res) => {
   });
 };
 
+const importarUsuarios = async (req, res) => {
+  const usuarios = await usuariosService.createUsuariosFromTemplate(req.body, req.user.id);
+  res.status(201).json({
+    ok: true,
+    message: `Se crearon ${usuarios.length} usuarios correctamente`,
+    data: { creados: usuarios.length },
+  });
+};
+
 const actualizarUsuario = async (req, res) => {
   const usuario = await usuariosService.updateUsuario(req.params.id, req.body);
 
@@ -72,6 +81,7 @@ module.exports = {
   listarUsuarios,
   obtenerUsuario,
   crearUsuario,
+  importarUsuarios,
   actualizarUsuario,
   resetearPassword,
   eliminarUsuario,

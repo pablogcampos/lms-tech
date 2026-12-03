@@ -93,6 +93,48 @@ const validateCreateUsuario = (req, res, next) => {
   return next();
 };
 
+
+const validateImportUsuarios = (req, res, next) => {
+  const body = req.body || {};
+  const allowedRoles = ['Estudiante', 'Instructor', 'Administrador'];
+  const errors = [];
+  const rol = typeof body.rol === 'string' ? body.rol.trim() : '';
+
+  if (!allowedRoles.includes(rol)) errors.push('Selecciona Estudiante, Formador o Administrador.');
+  if (!Array.isArray(body.usuarios) || body.usuarios.length === 0) {
+    errors.push('La plantilla no contiene filas para importar.');
+  } else if (body.usuarios.length > 1000) {
+    errors.push('La plantilla no puede superar 1000 usuarios por carga.');
+  }
+
+  const seen = new Map();
+  const usuarios = (Array.isArray(body.usuarios) ? body.usuarios : []).map((row, index) => {
+    const fila = Number.isInteger(Number(row && row.fila)) && Number(row.fila) >= 2
+      ? Number(row.fila)
+      : index + 2;
+    const DNI = String(row && row.DNI != null ? row.DNI : '').trim();
+    const Nombres = String(row && row.Nombres != null ? row.Nombres : '').trim();
+    const Campaña = String(row && row.Campaña != null ? row.Campaña : '').trim();
+
+    if (!/^\d{8}$/.test(DNI)) errors.push(`Fila ${fila}: DNI debe tener exactamente 8 dígitos.`);
+    if (!Nombres) errors.push(`Fila ${fila}: falta el nombre.`);
+    else if (Nombres.length > 200) errors.push(`Fila ${fila}: el nombre supera 200 caracteres.`);
+    if (!Campaña) errors.push(`Fila ${fila}: falta la campaña.`);
+    else if (Campaña.length > 200) errors.push(`Fila ${fila}: la campaña supera 200 caracteres.`);
+    if (/^\d{8}$/.test(DNI)) {
+      const previousRow = seen.get(DNI);
+      if (previousRow) errors.push(`Fila ${fila}: DNI duplicado en la plantilla (también aparece en fila ${previousRow}).`);
+      else seen.set(DNI, fila);
+    }
+
+    return { DNI, Nombres, Campaña, fila };
+  });
+
+  if (errors.length) return next(new AppError('Corrige los datos señalados en la plantilla antes de importar.', 400, errors));
+  req.body = { rol, usuarios: usuarios.map(({ DNI, Nombres, Campaña }) => ({ DNI, Nombres, Campaña })) };
+  return next();
+};
+
 const validateUpdateUsuario = (req, res, next) => {
   const usuario = pickUsuarioFields(req.body);
   const errors = [];
@@ -136,5 +178,6 @@ const validateUpdateUsuario = (req, res, next) => {
 module.exports = {
   validateUsuarioId,
   validateCreateUsuario,
+  validateImportUsuarios,
   validateUpdateUsuario,
 };

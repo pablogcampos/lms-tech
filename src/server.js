@@ -27,7 +27,7 @@ const isOfflineMode = dataMode === 'offline';
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/api', (req, res) => {
   res.json({
