@@ -1,6 +1,52 @@
 <style>
 .staff-live #view-dashboard > :not(#staffDashboard){display:none!important}
 .learning-management{--sw-ink:#102d50;--sw-muted:#607694;--sw-line:#e0e7f0;--sw-orange:#ff7900;color:#102d50;background:#f5f7fa;padding:24px;border-radius:20px}.learning-management h1,.learning-management h2,.learning-management h3{color:#102d50!important}.learning-management label{display:block;margin:12px 0;color:#102d50}.learning-management input,.learning-management textarea,.learning-management select{display:block;width:100%;border:1px solid #c9d6e5;border-radius:8px;background:white;color:#102d50;padding:10px}.learning-management textarea{min-height:90px}.learning-management button{font-family:Arial,sans-serif!important}.learning-management .sw-panel{margin-bottom:20px}.learning-management .sw-row{flex-wrap:wrap}.learning-management .sw-row select{width:auto}.sw-tasks{margin-top:20px}.sw-history{max-height:280px;overflow:auto}.sw-history p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.student-report-page{display:flex;flex-direction:column;gap:18px}
+.student-report-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:8px 2px 0}
+.student-report-heading h1{margin:4px 0 8px;font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.15;font-weight:750;letter-spacing:-.035em}
+.student-report-heading p{margin:0;color:#607694;max-width:640px}
+.student-report-kicker{color:#d76a00;font-weight:800;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase}
+.student-report-actions{display:flex;gap:10px;flex-shrink:0}
+.student-report-actions .sw-btn{white-space:nowrap}
+.student-report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.student-report-kpi{background:#fff;border:1px solid #e0e7f0;border-radius:16px;padding:17px 18px;min-width:0;box-shadow:0 5px 18px rgba(16,45,80,.045)}
+.student-report-kpi-top{display:flex;justify-content:space-between;align-items:center;color:#607694;font-size:.82rem;font-weight:650;gap:8px}
+.student-report-kpi-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#fff2e6;color:#df7100}
+.student-report-kpi-value{display:block;margin-top:10px;color:#102d50;font-weight:780;font-size:1.65rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.student-report-kpi-note{display:block;margin-top:6px;color:#8292a8;font-size:.76rem}
+.student-report-filters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(180px,.65fr) minmax(170px,.55fr) auto;align-items:end;gap:12px;background:#fff;border:1px solid #e0e7f0;border-radius:16px;padding:15px}
+.student-report-field{margin:0!important;display:flex!important;flex-direction:column;gap:6px}
+.student-report-field span{font-size:.76rem;font-weight:700;color:#607694}
+.student-report-field input,.student-report-field select{width:100%;min-height:42px;border:1px solid #d8e1ec;border-radius:10px;padding:9px 12px;color:#102d50;background:#fff}
+.student-report-field input:focus,.student-report-field select:focus{outline:3px solid rgba(255,121,0,.16);border-color:#ff7900}
+.student-report-count{margin:0 4px 10px;color:#607694;font-size:.82rem;white-space:nowrap}
+.student-report-results{background:#fff;border:1px solid #e0e7f0;border-radius:16px;overflow:hidden}
+.student-report-results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #e8edf3}
+.student-report-results-head h2{font-size:1rem;margin:0;color:#102d50}
+.student-report-results-head p{font-size:.78rem;color:#8292a8;margin:4px 0 0}
+.student-report-table-wrap{width:100%;overflow-x:auto}
+.student-report-table{width:100%;min-width:930px;border-collapse:separate;border-spacing:0;table-layout:auto}
+.student-report-table th{position:sticky;top:0;background:#f7f9fc;color:#73849b;font-size:.7rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;text-align:left;white-space:nowrap;padding:13px 15px;border-bottom:1px solid #e0e7f0}
+.student-report-table td{padding:14px 15px;border-bottom:1px solid #edf1f5;color:#354e6d;font-size:.88rem;vertical-align:middle}
+.student-report-table tbody tr:last-child td{border-bottom:0}
+.student-report-table tbody tr:hover{background:#fbfcfe}
+.student-report-dni{font-variant-numeric:tabular-nums;font-weight:700;color:#284362;white-space:nowrap}
+.student-report-name{font-weight:700;color:#102d50;min-width:190px;max-width:270px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.student-report-campaign{color:#607694;white-space:nowrap}
+.student-report-number{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.student-report-progress{display:flex;align-items:center;gap:9px;min-width:145px}
+.student-report-progress-track{height:7px;flex:1;min-width:65px;background:#e8eef5;border-radius:99px;overflow:hidden}
+.student-report-progress-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff9b32,#ef7100)}
+.student-report-progress-value{font-variant-numeric:tabular-nums;font-weight:750;color:#284362;min-width:37px;text-align:right}
+.student-report-pill{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:4px 9px;border-radius:999px;background:#eef4fb;color:#365c82;font-size:.78rem;font-weight:750}
+.student-report-mobile-list{display:none}
+.student-report-empty{padding:36px 18px;text-align:center;color:#73849b}
+.student-report-empty i{font-size:1.5rem;color:#a9b7c8;margin-bottom:8px}
+.student-report-empty strong{display:block;color:#284362}
+.student-report-empty p{margin:4px 0 0;font-size:.85rem}
+@media(max-width:900px){.student-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.student-report-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.student-report-count{grid-column:1/-1;margin:0 2px}}
+@media(max-width:620px){.student-report-page{gap:13px}.student-report-heading{flex-direction:column;gap:14px}.student-report-actions{width:100%}.student-report-actions .sw-btn{flex:1;justify-content:center}.student-report-kpi{padding:14px}.student-report-kpi-value{font-size:1.4rem}.student-report-filters{grid-template-columns:1fr}.student-report-count{grid-column:auto}.student-report-results-head{padding:14px}.student-report-table-wrap{display:none}.student-report-mobile-list{display:grid;gap:10px;padding:12px}.student-report-card{border:1px solid #e5ebf2;border-radius:13px;padding:14px;background:#fff}.student-report-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.student-report-card-head strong{display:block;color:#102d50;font-size:.98rem}.student-report-card-sub{color:#70839b;font-size:.8rem;margin-top:3px}.student-report-card-campaign{font-size:.74rem;color:#607694;background:#f4f7fa;padding:5px 8px;border-radius:99px;white-space:nowrap}.student-report-card-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #edf1f5}.student-report-card-stat span{display:block;color:#8292a8;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em}.student-report-card-stat strong{display:block;margin-top:3px;color:#284362;font-size:.9rem}.student-report-card .student-report-progress{margin-top:12px}.student-report-empty{padding:30px 14px}}
 </style>
 <script>
 const learningApi=async(path,method='GET',body)=>{const result=await ApiService.request('/api/learning'+path,{method,...(body?{body:JSON.stringify(body)}:{})});return result.data;};
@@ -74,6 +120,131 @@ async function saveLocalSettings(){const fields=document.querySelectorAll('#view
 async function showModuleNotice(name){if(name==='Cambio de contrasena'){document.getElementById('passwordChangeForm').reset();AppState.passwordChangeModal.show();return;}try{const data=await learningApi('/reports');const key=name.includes('evaluaciones')?'evaluations':name.includes('certificados')?'certificates':'students';const rows=data[key];if(!rows.length)return swNotice(name,'Todavía no hay registros.');const keys=Object.keys(rows[0]);const r=await showBrandAlert({title:name,width:1000,html:`<div class="sw-page sw-table-wrap"><table><thead><tr>${keys.map(k=>`<th>${swSafe(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${keys.map(k=>`<td>${swSafe(row[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,confirmButtonText:'Descargar CSV',showCancelButton:true,cancelButtonText:'Cerrar'});if(r.isConfirmed){const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';const csv='\ufeff'+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(cell).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=key+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(e){swNotice('Reporte no disponible',e.message);}}
 async function renderStaffDashboard(){let panel=document.getElementById('staffDashboard');if(!panel){panel=document.createElement('div');panel.id='staffDashboard';panel.className='sw-page learning-management';document.getElementById('view-dashboard').appendChild(panel);}panel.textContent='Cargando indicadores…';try{const d=await learningApi('/reports');const assigned=d.students.reduce((n,s)=>n+s.cursos,0),completed=d.students.reduce((n,s)=>n+s.completados,0);panel.innerHTML=swHeading('GESTIÓN ACADÉMICA','Resumen de la plataforma','Indicadores calculados desde los registros locales.')+`<div class="sw-grid sw-four">${swMetric(d.students.length,'Estudiantes','Cuentas registradas','users')}${swMetric(d.courses.length,'Cursos','Contenido del LMS','book','blue')}${swMetric(completed+' / '+assigned,'Cursos completados','Asignaciones académicas','check','green')}${swMetric(d.certificates.length,'Certificados','Constancias emitidas','award','purple')}</div>`+swPanel('Seguimiento de estudiantes','Progreso real de los cursos asignados',operationalTable(d.students));}catch(e){panel.textContent=e.message;}}
 function operationalTable(rows){if(!rows.length)return '<p>No hay registros todavía.</p>';const keys=Object.keys(rows[0]);return `<div class="sw-table-wrap"><table><thead><tr>${keys.map(k=>`<th>${swSafe(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${keys.map(k=>`<td>${swSafe(row[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-async function showOperationalReport(view){if(isStudent())return;document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));let panel=document.getElementById('view-operational-report');if(!panel){panel=document.createElement('section');panel.id='view-operational-report';panel.className='view sw-page learning-management';document.querySelector('.content-wrap').appendChild(panel);}panel.classList.add('active');document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const name={avance:'Avance de estudiantes',calidad:'Resultados académicos',retencion:'Seguimiento de participación'}[view];document.getElementById('viewTitle').textContent=name;panel.textContent='Cargando…';try{const d=await learningApi('/reports');panel.innerHTML=swHeading('SEGUIMIENTO',name,'Información registrada en la plataforma.')+swPanel(name,view==='retencion'?'El avance permite identificar cuentas sin actividad; no representa una predicción de deserción.':'Resultados disponibles',operationalTable(view==='calidad'?d.evaluations:d.students));}catch(e){panel.textContent=e.message;}}
+
+let studentProgressReportRows = [];
+let studentProgressReportState = { search: '', campaign: '', status: '' };
+
+function studentReportStatusLabel(row) {
+  const progress = Number(row.avance) || 0;
+  return progress >= 100 ? 'Completado' : progress > 0 ? 'En curso' : 'Sin iniciar';
+}
+function studentReportPercent(value) {
+  return Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+}
+function studentReportRowsMarkup(rows) {
+  if (!rows.length) return '<div class="student-report-empty"><i class="fa-regular fa-folder-open"></i><strong>No hay estudiantes que coincidan</strong><p>Prueba con otro DNI, nombre o filtro.</p></div>';
+  return '<div class="student-report-table-wrap"><table class="student-report-table" aria-label="Avance de estudiantes"><thead><tr><th scope="col">DNI</th><th scope="col">Nombre</th><th scope="col">Campaña</th><th scope="col">Cursos</th><th scope="col">Completados</th><th scope="col">Avance</th><th scope="col">Horas</th><th scope="col">Certificados</th></tr></thead><tbody>' +
+    rows.map((row) => {
+      const percent = studentReportPercent(row.avance);
+      return '<tr><td class="student-report-dni">' + swSafe(row.dni || '—') + '</td><td class="student-report-name" title="' + swSafe(row.nombre || '') + '">' + swSafe(row.nombre || 'Sin nombre') + '</td><td class="student-report-campaign">' + swSafe(row.campana || 'Sin campaña') + '</td><td class="student-report-number">' + (Number(row.cursos) || 0) + '</td><td class="student-report-number">' + (Number(row.completados) || 0) + '</td><td><div class="student-report-progress" role="img" aria-label="Avance: ' + percent + '%"><span class="student-report-progress-track"><span class="student-report-progress-fill" style="display:block;width:' + percent + '%"></span></span><span class="student-report-progress-value">' + percent + '%</span></div></td><td class="student-report-number">' + (Number(row.horas) || 0) + '</td><td class="student-report-number"><span class="student-report-pill">' + (Number(row.certificados) || 0) + '</span></td></tr>';
+    }).join('') + '</tbody></table></div><div class="student-report-mobile-list">' + rows.map((row) => {
+      const percent = studentReportPercent(row.avance);
+      return '<article class="student-report-card"><div class="student-report-card-head"><div><strong>' + swSafe(row.nombre || 'Sin nombre') + '</strong><div class="student-report-card-sub">DNI ' + swSafe(row.dni || '—') + '</div></div><span class="student-report-card-campaign">' + swSafe(row.campana || 'Sin campaña') + '</span></div><div class="student-report-progress" role="img" aria-label="Avance: ' + percent + '%"><span class="student-report-progress-track"><span class="student-report-progress-fill" style="display:block;width:' + percent + '%"></span></span><span class="student-report-progress-value">' + percent + '%</span></div><div class="student-report-card-stats"><div class="student-report-card-stat"><span>Cursos</span><strong>' + (Number(row.cursos) || 0) + '</strong></div><div class="student-report-card-stat"><span>Completados</span><strong>' + (Number(row.completados) || 0) + '</strong></div><div class="student-report-card-stat"><span>Horas</span><strong>' + (Number(row.horas) || 0) + '</strong></div></div></article>';
+    }).join('') + '</div>';
+}
+function studentReportFilteredRows() {
+  const search = studentProgressReportState.search.trim().toLocaleLowerCase('es');
+  return studentProgressReportRows.filter((row) => {
+    const haystack = [row.dni, row.nombre, row.campana].join(' ').toLocaleLowerCase('es');
+    const percent = studentReportPercent(row.avance);
+    const statusMatches = !studentProgressReportState.status ||
+      (studentProgressReportState.status === 'pending' && percent === 0) ||
+      (studentProgressReportState.status === 'active' && percent > 0 && percent < 100) ||
+      (studentProgressReportState.status === 'complete' && percent === 100);
+    return (!search || haystack.includes(search)) &&
+      (!studentProgressReportState.campaign || row.campana === studentProgressReportState.campaign) &&
+      statusMatches;
+  }).sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+}
+function renderStudentReportResults() {
+  const results = document.getElementById('studentReportResults');
+  if (!results) return;
+  const rows = studentReportFilteredRows();
+  results.innerHTML = studentReportRowsMarkup(rows);
+  document.getElementById('studentReportCount').textContent = 'Mostrando ' + rows.length + ' de ' + studentProgressReportRows.length + ' estudiantes';
+}
+function exportStudentProgressCsv() {
+  const keys = ['DNI', 'Nombre', 'Campaña', 'Cursos asignados', 'Cursos completados', 'Avance (%)', 'Horas', 'Certificados'];
+  const data = studentReportFilteredRows().map((row) => [row.dni, row.nombre, row.campana, row.cursos, row.completados, studentReportPercent(row.avance), row.horas, row.certificados]);
+  const cell = (value) => '"' + String(value ?? '').replace(/^[=+@-]/, "'async function showOperationalReport(view){if(isStudent())return;document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));let panel=document.getElementById('view-operational-report');if(!panel){panel=document.createElement('section');panel.id='view-operational-report';panel.className='view sw-page learning-management';document.querySelector('.content-wrap').appendChild(panel);}panel.classList.add('active');document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const name={avance:'Avance de estudiantes',calidad:'Resultados académicos',retencion:'Seguimiento de participación'}[view];document.getElementById('viewTitle').textContent=name;panel.textContent='Cargando…';try{const d=await learningApi('/reports');panel.innerHTML=swHeading('SEGUIMIENTO',name,'Información registrada en la plataforma.')+swPanel(name,view==='retencion'?'El avance permite identificar cuentas sin actividad; no representa una predicción de deserción.':'Resultados disponibles',operationalTable(view==='calidad'?d.evaluations:d.students));}catch(e){panel.textContent=e.message;}}").replaceAll('"', '""') + '"';
+  const csv = '\ufeff' + [keys, ...data].map((line) => line.map(cell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'avance_estudiantes.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderStudentProgressReport(panel, rows) {
+  studentProgressReportRows = Array.isArray(rows) ? rows : [];
+  studentProgressReportState = { search: '', campaign: '', status: '' };
+  const campaigns = [...new Set(studentProgressReportRows.map((row) => row.campana).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'es'));
+  const avg = studentProgressReportRows.length ? Math.round(studentProgressReportRows.reduce((sum, row) => sum + studentReportPercent(row.avance), 0) / studentProgressReportRows.length) : 0;
+  const assigned = studentProgressReportRows.reduce((sum, row) => sum + (Number(row.cursos) || 0), 0);
+  const completed = studentProgressReportRows.reduce((sum, row) => sum + (Number(row.completados) || 0), 0);
+  const noCourses = studentProgressReportRows.filter((row) => !(Number(row.cursos) > 0)).length;
+  panel.innerHTML = '<div class="student-report-page"><header class="student-report-heading"><div><span class="student-report-kicker">SEGUIMIENTO ACADÉMICO</span><h1>Avance de estudiantes</h1><p>Consulta el progreso por DNI, campaña y cursos asignados. Exporta los resultados visibles con los filtros aplicados.</p></div><div class="student-report-actions"><button type="button" class="sw-btn secondary" onclick="showOperationalReport(\'avance\')"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Actualizar</button><button type="button" class="sw-btn" onclick="exportStudentProgressCsv()"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Exportar CSV</button></div></header>' +
+    '<section class="student-report-kpis" aria-label="Resumen de avance">' +
+    '<article class="student-report-kpi"><div class="student-report-kpi-top"><span>Estudiantes</span><span class="student-report-kpi-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span></div><strong class="student-report-kpi-value">' + studentProgressReportRows.length + '</strong><small class="student-report-kpi-note">Cuentas con rol de estudiante</small></article>' +
+    '<article class="student-report-kpi"><div class="student-report-kpi-top"><span>Avance promedio</span><span class="student-report-kpi-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span></div><strong class="student-report-kpi-value">' + avg + '%</strong><small class="student-report-kpi-note">Promedio del avance individual</small></article>' +
+    '<article class="student-report-kpi"><div class="student-report-kpi-top"><span>Cursos completados</span><span class="student-report-kpi-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span></div><strong class="student-report-kpi-value">' + completed + '</strong><small class="student-report-kpi-note">De ' + assigned + ' asignaciones</small></article>' +
+    '<article class="student-report-kpi"><div class="student-report-kpi-top"><span>Sin cursos</span><span class="student-report-kpi-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span></div><strong class="student-report-kpi-value">' + noCourses + '</strong><small class="student-report-kpi-note">Estudiantes que necesitan asignación</small></article></section>' +
+    '<section class="student-report-filters" aria-label="Filtros del reporte"><label class="student-report-field"><span>Buscar</span><input id="studentReportSearch" type="search" placeholder="DNI o nombre" autocomplete="off"></label><label class="student-report-field"><span>Campaña</span><select id="studentReportCampaign"><option value="">Todas las campañas</option>' + campaigns.map((campaign) => '<option value="' + swSafe(campaign) + '">' + swSafe(campaign) + '</option>').join('') + '</select></label><label class="student-report-field"><span>Avance</span><select id="studentReportStatus"><option value="">Todos</option><option value="pending">Sin iniciar</option><option value="active">En curso</option><option value="complete">Completado</option></select></label><p id="studentReportCount" class="student-report-count" aria-live="polite"></p></section>' +
+    '<section class="student-report-results" aria-label="Estudiantes y su avance"><div class="student-report-results-head"><div><h2>Estudiantes</h2><p>DNI y nombre completos · orden alfabético</p></div><span class="student-report-kicker">ACTUAL</span></div><div id="studentReportResults"></div></section></div>';
+  document.getElementById('studentReportSearch').addEventListener('input', (event) => {
+    studentProgressReportState.search = event.target.value;
+    renderStudentReportResults();
+  });
+  document.getElementById('studentReportCampaign').addEventListener('change', (event) => {
+    studentProgressReportState.campaign = event.target.value;
+    renderStudentReportResults();
+  });
+  document.getElementById('studentReportStatus').addEventListener('change', (event) => {
+    studentProgressReportState.status = event.target.value;
+    renderStudentReportResults();
+  });
+  renderStudentReportResults();
+}
+function studentProgressTable(rows) {
+  const saved = studentProgressReportRows;
+  studentProgressReportRows = rows;
+  const markup = studentReportRowsMarkup(rows);
+  studentProgressReportRows = saved;
+  return markup;
+}
+function operationalTable(rows) {
+  if (!rows.length) return '<p>No hay registros todavía.</p>';
+  if (Object.prototype.hasOwnProperty.call(rows[0], 'dni') && Object.prototype.hasOwnProperty.call(rows[0], 'nombre')) {
+    return '<div class="student-report-results"><div class="student-report-results-head"><h2>Seguimiento de estudiantes</h2></div>' + studentProgressTable(rows) + '</div>';
+  }
+  const keys = Object.keys(rows[0]);
+  return '<div class="sw-table-wrap"><table><thead><tr>' + keys.map((key) => '<th>' + swSafe(key) + '</th>').join('') + '</tr></thead><tbody>' + rows.map((row) => '<tr>' + keys.map((key) => '<td>' + swSafe(row[key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+async function showOperationalReport(view) {
+  if (isStudent()) return;
+  document.querySelectorAll('.view').forEach((viewElement) => viewElement.classList.remove('active'));
+  let panel = document.getElementById('view-operational-report');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'view-operational-report';
+    panel.className = 'view sw-page learning-management';
+    document.querySelector('.content-wrap').appendChild(panel);
+  }
+  panel.classList.add('active');
+  document.querySelectorAll('.side-link').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
+  const name = { avance: 'Avance de estudiantes', calidad: 'Resultados académicos', retencion: 'Seguimiento de participación' }[view] || 'Reporte';
+  document.getElementById('viewTitle').textContent = name;
+  panel.textContent = 'Cargando…';
+  try {
+    const data = await learningApi('/reports');
+    if (view === 'avance') {
+      renderStudentProgressReport(panel, data.students || []);
+      return;
+    }
+    panel.innerHTML = swHeading('SEGUIMIENTO', name, 'Información registrada en la plataforma.') + swPanel(name, view === 'retencion' ? 'El avance permite identificar cuentas sin actividad; no representa una predicción de deserción.' : 'Resultados disponibles', operationalTable(view === 'calidad' ? data.evaluations : data.students));
+  } catch (error) {
+    panel.innerHTML = '<div class="student-report-empty"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>No se pudo cargar el reporte</strong><p>' + swSafe(error.message || 'Inténtalo de nuevo.') + '</p><button type="button" class="sw-btn" onclick="showOperationalReport(\'' + swSafe(view) + '\')">Reintentar</button></div>';
+  }
+}
 async function downloadLearningFile(id){try{const response=await fetch(API_URL+'/api/learning/files/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+ApiService.getToken()}});if(!response.ok)throw new Error('No se pudo descargar el archivo');const data=await response.blob();const item=(StudentWorkspace.live?.tasks||[]).map(t=>t.attachment).find(f=>f?.id===id)||(learningManagement.files||[]).find(f=>f.id===id);const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=item?.name||'entrega';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){swNotice('Archivo no disponible',e.message);}}
 </script>
