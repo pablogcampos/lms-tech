@@ -1977,6 +1977,8 @@ async function manageDniAccess(userId) {
 }
 
 async function loadUsers() {
+  const importButton = document.getElementById('openUserImport');
+  if (importButton) importButton.classList.toggle('d-none', ApiService.getSessionUser()?.rol?.nombre !== 'Administrador');
   const tbody = document.getElementById('usersTableBody');
   tbody.innerHTML = '<tr><td colspan="10"><div class="skeleton"></div></td></tr>';
 
