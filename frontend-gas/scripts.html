@@ -5,6 +5,9 @@ const AppState = {
   roles: [],
   chart: null,
   userModal: null,
+  userImportModal: null,
+  userImportRows: [],
+  userImportErrors: [],
   cursos: [],
   cursoActual: null,
   courseModal: null,
@@ -129,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.modal').forEach((modal) => document.body.appendChild(modal));
 
   AppState.userModal = new bootstrap.Modal(document.getElementById('userModal'));
+  AppState.userImportModal = new bootstrap.Modal(document.getElementById('userImportModal'));
   AppState.courseModal = new bootstrap.Modal(document.getElementById('courseModal'));
   AppState.moduleModal = new bootstrap.Modal(document.getElementById('moduleModal'));
   AppState.lessonModal = new bootstrap.Modal(document.getElementById('lessonModal'));
@@ -176,6 +180,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('sideNav').addEventListener('click', (event) => {
     if (event.target.closest('button')) document.getElementById('sidebar').classList.remove('mobile-open');
   });
+  document.getElementById('openUserImport').addEventListener('click', openUserImportModal);
+  document.getElementById('userImportFile').addEventListener('change', handleUserImportFileChange);
+  document.getElementById('userImportRole').addEventListener('change', updateUserImportButton);
+  document.getElementById('submitUserImport').addEventListener('click', submitUserImport);
   document.getElementById('openUserModal').addEventListener('click', openCreateUserModal);
   document.getElementById('userForm').addEventListener('submit', handleSaveUser);
   document.getElementById('refreshUsers').addEventListener('click', loadUsers);
@@ -2022,6 +2030,135 @@ function renderUsersTable() {
       </td>
     </tr>
   `).join('');
+}
+
+
+function openUserImportModal() {
+  document.getElementById('userImportFile').value = '';
+  document.getElementById('userImportRole').value = '';
+  document.getElementById('userImportStatus').className = 'mb-3 text-secondary';
+  document.getElementById('userImportStatus').textContent = 'Selecciona la plantilla y el rol para validar los datos.';
+  document.getElementById('userImportPreviewWrap').classList.add('d-none');
+  document.getElementById('userImportPreview').innerHTML = '';
+  document.getElementById('submitUserImport').disabled = true;
+  AppState.userImportRows = [];
+  AppState.userImportErrors = [];
+  AppState.userImportModal.show();
+}
+
+function normalizeImportHeader(value) {
+  return String(value || '').trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function userImportCellValue(sheet, rowIndex, columnIndex, row) {
+  const address = XLSX.utils.encode_cell({ r: rowIndex, c: columnIndex });
+  const cell = sheet[address];
+  if (!cell) return String(row[columnIndex] || '').trim();
+  const value = XLSX.utils.format_cell(cell).trim();
+  return cell.t === 'n' ? value.replace(/[ ,]/g, '') : value;
+}
+
+async function handleUserImportFileChange(event) {
+  const file = event.target.files && event.target.files[0];
+  const status = document.getElementById('userImportStatus');
+  AppState.userImportRows = [];
+  AppState.userImportErrors = [];
+  document.getElementById('submitUserImport').disabled = true;
+  if (!file) {
+    status.textContent = 'Selecciona la plantilla y el rol para validar los datos.';
+    return;
+  }
+  if (!/\\.(xlsx|xls)$/i.test(file.name)) {
+    status.className = 'mb-3 alert alert-danger';
+    status.textContent = 'El archivo debe ser una plantilla de Excel (.xlsx o .xls).';
+    return;
+  }
+  status.className = 'mb-3 text-secondary';
+  status.textContent = 'Validando encabezados y filas…';
+  try {
+    if (!window.XLSX) throw new Error('No se pudo cargar el lector de Excel. Recarga la página e inténtalo de nuevo.');
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+    const sheetName = workbook.SheetNames[0];
+    if (!sheetName) throw new Error('El libro no contiene hojas.');
+    const sheet = workbook.Sheets[sheetName];
+    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '', blankrows: false });
+    const headerIndex = matrix.findIndex((row) => {
+      const headers = row.map(normalizeImportHeader);
+      return headers.includes('dni') && (headers.includes('nombre') || headers.includes('nombres')) && headers.includes('campana');
+    });
+    if (headerIndex < 0) throw new Error('No encontré los encabezados DNI, NOMBRE y CAMPAÑA en la primera hoja.');
+    const headers = matrix[headerIndex].map(normalizeImportHeader);
+    const dniColumn = headers.indexOf('dni');
+    const nameColumn = headers.includes('nombre') ? headers.indexOf('nombre') : headers.indexOf('nombres');
+    const campaignColumn = headers.indexOf('campana');
+    const seen = new Map();
+    const rows = [];
+    const errors = [];
+    for (let rowIndex = headerIndex + 1; rowIndex < matrix.length; rowIndex += 1) {
+      const row = matrix[rowIndex] || [];
+      const DNI = userImportCellValue(sheet, rowIndex, dniColumn, row);
+      const Nombres = userImportCellValue(sheet, rowIndex, nameColumn, row);
+      const Campaña = userImportCellValue(sheet, rowIndex, campaignColumn, row);
+      if (!DNI && !Nombres && !Campaña) continue;
+      const fila = rowIndex + 1;
+      const rowErrors = [];
+      if (!/^\\d{8}$/.test(DNI)) rowErrors.push('DNI: 8 dígitos requeridos');
+      if (!Nombres) rowErrors.push('Falta nombre');
+      else if (Nombres.length > 200) rowErrors.push('Nombre supera 200 caracteres');
+      if (!Campaña) rowErrors.push('Falta campaña');
+      else if (Campaña.length > 200) rowErrors.push('Campaña supera 200 caracteres');
+      if (/^\\d{8}$/.test(DNI)) {
+        if (seen.has(DNI)) rowErrors.push(`DNI duplicado; también aparece en fila ${seen.get(DNI)}`);
+        else seen.set(DNI, fila);
+      }
+      const record = { DNI, Nombres, Campaña, fila, errores: rowErrors };
+      rows.push(record);
+      rowErrors.forEach((message) => errors.push(`Fila ${fila}: ${message}.`));
+    }
+    if (!rows.length) throw new Error('No encontré usuarios debajo de los encabezados.');
+    AppState.userImportRows = rows;
+    AppState.userImportErrors = errors;
+    const preview = document.getElementById('userImportPreview');
+    preview.innerHTML = rows.slice(0, 100).map((row) => `<tr class="${row.errores.length ? 'table-danger' : ''}"><td>${row.fila}</td><td>${escapeHtml(row.DNI)}</td><td>${escapeHtml(row.Nombres)}</td><td>${escapeHtml(row.Campaña)}</td><td>${row.errores.length ? escapeHtml(row.errores.join('; ')) : '<span class="text-success">Correcto</span>'}</td></tr>`).join('');
+    document.getElementById('userImportPreviewWrap').classList.remove('d-none');
+    status.className = errors.length ? 'mb-3 alert alert-danger' : 'mb-3 alert alert-success';
+    status.innerHTML = errors.length
+      ? `Detecté ${rows.length} filas y ${errors.length} errores. Corrige las filas marcadas en el archivo para continuar.${rows.length > 100 ? ' Se muestran las primeras 100 filas.' : ''}<ul class="mb-0 mt-2">${errors.slice(0, 20).map((error) => `<li>${escapeHtml(error)}</li>`).join('')}${errors.length > 20 ? '<li>Hay más errores en la vista previa.</li>' : ''}</ul>`
+      : `Plantilla válida: ${rows.length} usuarios. Selecciona un rol para habilitar la importación.`;
+    updateUserImportButton();
+  } catch (error) {
+    status.className = 'mb-3 alert alert-danger';
+    status.textContent = error.message || 'No se pudo leer la plantilla.';
+  }
+}
+
+function updateUserImportButton() {
+  document.getElementById('submitUserImport').disabled = !AppState.userImportRows.length
+    || AppState.userImportErrors.length > 0
+    || !document.getElementById('userImportRole').value;
+}
+
+async function submitUserImport() {
+  const role = document.getElementById('userImportRole').value;
+  const submit = document.getElementById('submitUserImport');
+  if (!role || !AppState.userImportRows.length || AppState.userImportErrors.length) return;
+  submit.disabled = true;
+  submit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creando usuarios…';
+  const status = document.getElementById('userImportStatus');
+  try {
+    const result = await UsuariosService.importar(role, AppState.userImportRows.map(({ DNI, Nombres, Campaña, fila }) => ({ DNI, Nombres, Campaña, fila })));
+    AppState.userImportModal.hide();
+    await loadUsers();
+    const roleLabel = role === 'Instructor' ? 'Formador' : role;
+    Swal.fire({ icon: 'success', title: 'Importación completada', text: `Se crearon ${result.creados} usuarios con el rol ${roleLabel}.` });
+  } catch (error) {
+    const details = error.payload && Array.isArray(error.payload.details) ? error.payload.details : [];
+    status.className = 'mb-3 alert alert-danger';
+    status.innerHTML = `<strong>${escapeHtml(error.message || 'No se pudo importar la plantilla.')}</strong>${details.length ? `<ul class="mb-0 mt-2">${details.slice(0, 30).map((item) => `<li>${escapeHtml(typeof item === 'string' ? item : JSON.stringify(item))}</li>`).join('')}</ul>` : ''}`;
+  } finally {
+    submit.innerHTML = '<i class="fa-solid fa-user-plus me-2"></i>Crear usuarios';
+    updateUserImportButton();
+  }
 }
 
 function setUserFormMode(editing) {
