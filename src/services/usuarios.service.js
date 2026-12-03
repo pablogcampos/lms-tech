@@ -97,13 +97,27 @@ const getUsuarioWithPasswordById = async (id) => {
   return data;
 };
 
-const findExistingUserDnis = async (dnis) => {
+const findExistingUserDnis = async (dnis, role) => {
+  let roleId = role;
+  if (typeof role === 'string') {
+    const { data: roleRecord, error: roleError } = await supabase
+      .from('roles')
+      .select('id')
+      .eq('nombre', role)
+      .maybeSingle();
+    const roleAppError = normalizeSupabaseError(roleError);
+    if (roleAppError) throw roleAppError;
+    if (!roleRecord) throw new AppError(`No se encontró el rol ${role}`, 400);
+    roleId = roleRecord.id;
+  }
+
   const uniqueDnis = [...new Set((dnis || []).map((dni) => String(dni).trim()).filter(Boolean))];
   if (!uniqueDnis.length) return [];
   const { data, error } = await supabase
     .from(TABLE)
     .select('DNI')
-    .in('DNI', uniqueDnis);
+    .in('DNI', uniqueDnis)
+    .eq('rol_id', roleId);
   const appError = normalizeSupabaseError(error);
   if (appError) throw appError;
   return [...new Set((data || []).map((usuario) => String(usuario.DNI)))];
@@ -120,7 +134,7 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   if (!role) throw new AppError(`No se encontró el rol ${rol}`, 400);
 
   const dnis = usuarios.map((usuario) => usuario.DNI);
-  const existingDnis = new Set(await findExistingUserDnis(dnis));
+  const existingDnis = new Set(await findExistingUserDnis(dnis, role.id));
   if (existingDnis.size) {
     const conflicts = usuarios
       .filter((usuario) => existingDnis.has(usuario.DNI))
@@ -137,7 +151,9 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
       DNI: usuario.DNI,
       Nombres: usuario.Nombres,
       [CAMPAIGN_COLUMN]: usuario.Campaña,
-      usuario: `dni_${usuario.DNI}`,
+      usuario: rol === 'Estudiante'
+        ? `dni_${usuario.DNI}`
+        : `dni_${usuario.DNI}_${rol.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()}`,
       password: require('crypto').randomBytes(32).toString('hex'),
       Estado: 'Activo',
       rol_id: role.id,
