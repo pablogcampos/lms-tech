@@ -70,19 +70,19 @@
           <div class="modal-body">
             <input id="userId" type="hidden">
             <div class="row g-3">
-              <div class="col-md-3"><label class="form-label">DNI</label><input id="fieldDNI" class="form-control" required></div>
+              <div class="col-md-3"><label class="form-label">DNI</label><input id="fieldDNI" class="form-control" required inputmode="numeric" maxlength="8" pattern="[0-9]{8}" title="Ingresa 8 dígitos numéricos"></div>
               <div class="col-md-5"><label class="form-label">Nombres</label><input id="fieldNombres" class="form-control" required></div>
-              <div class="col-md-4"><label class="form-label">Correo</label><input id="fieldCorreo" class="form-control" type="email" required></div>
-              <div class="col-md-4"><label class="form-label">Cargo</label><input id="fieldCargo" class="form-control" required></div>
-              <div class="col-md-4"><label class="form-label">Campana</label><input id="fieldCampana" class="form-control"></div>
-              <div class="col-md-4"><label class="form-label">Supervisor</label><input id="fieldSupervisor" class="form-control"></div>
-              <div class="col-md-3"><label class="form-label">Estado</label><select id="fieldEstado" class="form-select"><option>Activo</option><option>Inactivo</option></select></div>
-              <div class="col-md-3"><label class="form-label">Fecha ingreso</label><input id="fieldFechaIngreso" class="form-control" type="date"></div>
-              <div class="col-md-3"><label class="form-label">Usuario</label><input id="fieldUsuario" class="form-control" required></div>
-              <div class="col-md-3"><label class="form-label">Rol</label><select id="fieldRol" class="form-select" required></select></div>
-              <div class="col-md-4"><label class="form-label">Tipo de plan</label><select id="fieldTipoPlan" class="form-select" required><option value="Gratuito">Plan gratuito</option><option value="Pagado">Plan pagado</option></select></div>
-              <div class="col-md-4"><label class="form-label">Contrasena</label><input id="fieldPassword" class="form-control" type="password" minlength="4"></div>
-              <div class="col-12"><label class="form-label">Cursos asignados</label><select id="fieldAssignedCourses" class="form-select" multiple size="6"></select><small class="text-secondary">Usa Ctrl para seleccionar varios cursos. Solo se muestran cursos publicados.</small></div>
+              <div class="col-md-4" data-user-extra="true"><label class="form-label">Correo</label><input id="fieldCorreo" class="form-control" type="email" required></div>
+              <div class="col-md-4" data-user-extra="true"><label class="form-label">Cargo</label><input id="fieldCargo" class="form-control" required></div>
+              <div class="col-md-4"><label class="form-label">Campana</label><input id="fieldCampana" class="form-control" required></div>
+              <div class="col-md-4" data-user-extra="true"><label class="form-label">Supervisor</label><input id="fieldSupervisor" class="form-control"></div>
+              <div class="col-md-3" data-user-extra="true"><label class="form-label">Estado</label><select id="fieldEstado" class="form-select"><option>Activo</option><option>Inactivo</option></select></div>
+              <div class="col-md-3" data-user-extra="true"><label class="form-label">Fecha ingreso</label><input id="fieldFechaIngreso" class="form-control" type="date"></div>
+              <div class="col-md-3" data-user-extra="true"><label class="form-label">Usuario</label><input id="fieldUsuario" class="form-control" required></div>
+              <div class="col-md-3" data-user-extra="true"><label class="form-label">Rol</label><select id="fieldRol" class="form-select" required></select></div>
+              <div class="col-md-4" data-user-extra="true"><label class="form-label">Tipo de plan</label><select id="fieldTipoPlan" class="form-select" required><option value="Gratuito">Plan gratuito</option><option value="Pagado">Plan pagado</option></select></div>
+              <div class="col-md-4" data-user-extra="true"><label class="form-label">Contrasena</label><input id="fieldPassword" class="form-control" type="password" minlength="4"></div>
+              <div class="col-12" data-user-extra="true"><label class="form-label">Cursos asignados</label><select id="fieldAssignedCourses" class="form-select" multiple size="6"></select><small class="text-secondary">Usa Ctrl para seleccionar varios cursos. Solo se muestran cursos publicados.</small></div>
             </div>
           </div>
           <div class="modal-footer border-secondary">
