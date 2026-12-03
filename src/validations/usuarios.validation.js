@@ -116,12 +116,12 @@ const validateImportUsuarios = (req, res, next) => {
     const Nombres = String(row && row.Nombres != null ? row.Nombres : '').trim();
     const Campaña = String(row && row.Campaña != null ? row.Campaña : '').trim();
 
-    if (!/^\\d{8}$/.test(DNI)) errors.push(`Fila ${fila}: DNI debe tener exactamente 8 dígitos.`);
+    if (!/^\d{8}$/.test(DNI)) errors.push(`Fila ${fila}: DNI debe tener exactamente 8 dígitos.`);
     if (!Nombres) errors.push(`Fila ${fila}: falta el nombre.`);
     else if (Nombres.length > 200) errors.push(`Fila ${fila}: el nombre supera 200 caracteres.`);
     if (!Campaña) errors.push(`Fila ${fila}: falta la campaña.`);
     else if (Campaña.length > 200) errors.push(`Fila ${fila}: la campaña supera 200 caracteres.`);
-    if (/^\\d{8}$/.test(DNI)) {
+    if (/^\d{8}$/.test(DNI)) {
       const previousRow = seen.get(DNI);
       if (previousRow) errors.push(`Fila ${fila}: DNI duplicado en la plantilla (también aparece en fila ${previousRow}).`);
       else seen.set(DNI, fila);
