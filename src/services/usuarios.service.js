@@ -97,6 +97,18 @@ const getUsuarioWithPasswordById = async (id) => {
   return data;
 };
 
+const findExistingUserDnis = async (dnis) => {
+  const uniqueDnis = [...new Set((dnis || []).map((dni) => String(dni).trim()).filter(Boolean))];
+  if (!uniqueDnis.length) return [];
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('DNI')
+    .in('DNI', uniqueDnis);
+  const appError = normalizeSupabaseError(error);
+  if (appError) throw appError;
+  return [...new Set((data || []).map((usuario) => String(usuario.DNI)))];
+};
+
 const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   const { data: role, error: roleError } = await supabase
     .from('roles')
@@ -108,14 +120,8 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   if (!role) throw new AppError(`No se encontró el rol ${rol}`, 400);
 
   const dnis = usuarios.map((usuario) => usuario.DNI);
-  const { data: existing, error: existingError } = await supabase
-    .from(TABLE)
-    .select('DNI')
-    .in('DNI', dnis);
-  const existingAppError = normalizeSupabaseError(existingError);
-  if (existingAppError) throw existingAppError;
-  if (existing.length) {
-    const existingDnis = new Set(existing.map((usuario) => String(usuario.DNI)));
+  const existingDnis = new Set(await findExistingUserDnis(dnis));
+  if (existingDnis.size) {
     const conflicts = usuarios
       .filter((usuario) => existingDnis.has(usuario.DNI))
       .map((usuario) => `DNI ${usuario.DNI} ya existe en la plataforma.`);
@@ -266,6 +272,7 @@ module.exports = {
   getUsuarioWithPasswordById,
   createUsuario,
   createUsuariosFromTemplate,
+  findExistingUserDnis,
   updateUsuario,
   resetPassword,
   deleteUsuario,
