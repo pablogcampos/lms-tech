@@ -108,7 +108,7 @@
             <div class="col-md-7"><label for="userImportFile" class="form-label">Plantilla Excel (.xlsx)</label><input id="userImportFile" class="form-control" type="file" accept=".xlsx,.xls" required><small class="text-secondary">Se admite la primera hoja y los encabezados con espacios/acento. Los DNI de menos de 8 dígitos se completan con ceros a la izquierda.</small></div>
             <div class="col-md-5"><label for="userImportRole" class="form-label">Rol para todas las filas</label><select id="userImportRole" class="form-select" required><option value="">Selecciona un rol</option><option value="Estudiante">Estudiante</option><option value="Instructor">Formador</option><option value="Administrador">Administrador</option></select></div>
           </div>
-          <div class="alert alert-info py-2 small">El rol elegido se aplica a todas las filas. Los estudiantes reciben acceso por DNI; para formadores y administradores, asigna su clave desde «Restablecer contraseña» después de la carga.</div>
+          <div class="alert alert-info py-2 small">El rol elegido se aplica a todas las filas. Se bloquea un DNI duplicado solo si ya existe con ese mismo rol; un DNI puede estar asociado a otro rol. Los estudiantes reciben acceso por DNI; para formadores y administradores, asigna su clave desde «Restablecer contraseña» después de la carga.</div>
           <div id="userImportStatus" class="mb-3" role="status" aria-live="polite">Selecciona la plantilla y el rol para validar los datos.</div>
           <button id="retryUserImportCheck" class="btn btn-sm btn-outline-info d-none mb-3" type="button">Reintentar validación de DNIs</button>
           <div id="userImportPreviewWrap" class="table-responsive d-none" style="max-height:280px">
