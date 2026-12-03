@@ -61,7 +61,7 @@ const validateCreateUsuario = (req, res, next) => {
     }
   });
 
-  if (usuario.DNI && /^\d{8}$/.test(usuario.DNI)) {
+  if (usuario.DNI && !/^\d{8}$/.test(usuario.DNI)) {
     errors.push('El DNI debe tener 8 dígitos numéricos');
   }
 
