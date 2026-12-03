@@ -153,7 +153,7 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
       [CAMPAIGN_COLUMN]: usuario.Campaña,
       usuario: rol === 'Estudiante'
         ? `dni_${usuario.DNI}`
-        : `dni_${usuario.DNI}_${rol.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()}`,
+        : `dni_${usuario.DNI}_${rol === 'Instructor' ? 'instructor' : 'administrador'}`,
       password: require('crypto').randomBytes(32).toString('hex'),
       Estado: 'Activo',
       rol_id: role.id,
