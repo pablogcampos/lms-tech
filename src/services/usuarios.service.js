@@ -97,6 +97,32 @@ const getUsuarioWithPasswordById = async (id) => {
   return data;
 };
 
+const findExistingUserDnis = async (dnis, role) => {
+  let roleId = role;
+  if (typeof role === 'string') {
+    const { data: roleRecord, error: roleError } = await supabase
+      .from('roles')
+      .select('id')
+      .eq('nombre', role)
+      .maybeSingle();
+    const roleAppError = normalizeSupabaseError(roleError);
+    if (roleAppError) throw roleAppError;
+    if (!roleRecord) throw new AppError(`No se encontró el rol ${role}`, 400);
+    roleId = roleRecord.id;
+  }
+
+  const uniqueDnis = [...new Set((dnis || []).map((dni) => String(dni).trim()).filter(Boolean))];
+  if (!uniqueDnis.length) return [];
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('DNI')
+    .in('DNI', uniqueDnis)
+    .eq('rol_id', roleId);
+  const appError = normalizeSupabaseError(error);
+  if (appError) throw appError;
+  return [...new Set((data || []).map((usuario) => String(usuario.DNI)))];
+};
+
 const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   const { data: role, error: roleError } = await supabase
     .from('roles')
@@ -108,14 +134,8 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   if (!role) throw new AppError(`No se encontró el rol ${rol}`, 400);
 
   const dnis = usuarios.map((usuario) => usuario.DNI);
-  const { data: existing, error: existingError } = await supabase
-    .from(TABLE)
-    .select('DNI')
-    .in('DNI', dnis);
-  const existingAppError = normalizeSupabaseError(existingError);
-  if (existingAppError) throw existingAppError;
-  if (existing.length) {
-    const existingDnis = new Set(existing.map((usuario) => String(usuario.DNI)));
+  const existingDnis = new Set(await findExistingUserDnis(dnis, role.id));
+  if (existingDnis.size) {
     const conflicts = usuarios
       .filter((usuario) => existingDnis.has(usuario.DNI))
       .map((usuario) => `DNI ${usuario.DNI} ya existe en la plataforma.`);
@@ -123,6 +143,7 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
   }
 
   const dniAccessEnabled = rol === 'Estudiante';
+  const roleUsernameSuffix = { Estudiante: 'estudiante', Instructor: 'instructor', Administrador: 'administrador' }[rol];
   const timestamp = new Date().toISOString();
   const payloads = [];
   for (let offset = 0; offset < usuarios.length; offset += 8) {
@@ -131,7 +152,7 @@ const createUsuariosFromTemplate = async ({ usuarios, rol }, actorId) => {
       DNI: usuario.DNI,
       Nombres: usuario.Nombres,
       [CAMPAIGN_COLUMN]: usuario.Campaña,
-      usuario: `dni_${usuario.DNI}`,
+      usuario: `dni_${usuario.DNI}_${roleUsernameSuffix}`,
       password: require('crypto').randomBytes(32).toString('hex'),
       Estado: 'Activo',
       rol_id: role.id,
@@ -266,6 +287,7 @@ module.exports = {
   getUsuarioWithPasswordById,
   createUsuario,
   createUsuariosFromTemplate,
+  findExistingUserDnis,
   updateUsuario,
   resetPassword,
   deleteUsuario,

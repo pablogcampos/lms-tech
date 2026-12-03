@@ -8,6 +8,8 @@ const AppState = {
   userImportModal: null,
   userImportRows: [],
   userImportErrors: [],
+  userImportCheckComplete: false,
+  userImportCheckRequestId: 0,
   cursos: [],
   cursoActual: null,
   courseModal: null,
@@ -182,7 +184,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('openUserImport').addEventListener('click', openUserImportModal);
   document.getElementById('userImportFile').addEventListener('change', handleUserImportFileChange);
-  document.getElementById('userImportRole').addEventListener('change', updateUserImportButton);
+  document.getElementById('userImportRole').addEventListener('change', checkUserImportDuplicates);
+  document.getElementById('retryUserImportCheck').addEventListener('click', checkUserImportDuplicates);
   document.getElementById('submitUserImport').addEventListener('click', submitUserImport);
   document.getElementById('openUserModal').addEventListener('click', openCreateUserModal);
   document.getElementById('userForm').addEventListener('submit', handleSaveUser);
@@ -2036,15 +2039,18 @@ function renderUsersTable() {
 
 
 function openUserImportModal() {
+  AppState.userImportCheckRequestId += 1;
   document.getElementById('userImportFile').value = '';
   document.getElementById('userImportRole').value = '';
   document.getElementById('userImportStatus').className = 'mb-3 text-secondary';
   document.getElementById('userImportStatus').textContent = 'Selecciona la plantilla y el rol para validar los datos.';
   document.getElementById('userImportPreviewWrap').classList.add('d-none');
   document.getElementById('userImportPreview').innerHTML = '';
+  document.getElementById('retryUserImportCheck').classList.add('d-none');
   document.getElementById('submitUserImport').disabled = true;
   AppState.userImportRows = [];
   AppState.userImportErrors = [];
+  AppState.userImportCheckComplete = false;
   AppState.userImportModal.show();
 }
 
@@ -2059,14 +2065,89 @@ function userImportCellValue(sheet, rowIndex, columnIndex) {
   return cell.t === 'n' ? value.replace(/[ ,]/g, '') : value;
 }
 
+function renderUserImportPreview() {
+  const preview = document.getElementById('userImportPreview');
+  preview.innerHTML = AppState.userImportRows.slice(0, 100).map((row) => {
+    const result = row.errores.length
+      ? escapeHtml(row.errores.join('; '))
+      : row.dniCompletado ? '<span class="text-info">Se completó con ceros</span>' : '<span class="text-success">Correcto</span>';
+    return `<tr class="${row.errores.length ? 'table-danger' : ''}"><td>${row.fila}</td><td>${escapeHtml(row.DNI)}</td><td>${escapeHtml(row.Nombres)}</td><td>${escapeHtml(row.Campaña)}</td><td>${result}</td></tr>`;
+  }).join('');
+  document.getElementById('userImportPreviewWrap').classList.remove('d-none');
+}
+
+function updateUserImportStatus() {
+  const status = document.getElementById('userImportStatus');
+  const errors = AppState.userImportErrors;
+  const paddedCount = AppState.userImportRows.filter((row) => row.dniCompletado).length;
+  if (errors.length) {
+    status.className = 'mb-3 alert alert-danger';
+    status.innerHTML = `Detecté ${AppState.userImportRows.length} filas y ${errors.length} problemas. Corrige los indicados antes de importar.${AppState.userImportRows.length > 100 ? ' Se muestran las primeras 100 filas.' : ''}<ul class="mb-0 mt-2">${errors.slice(0, 20).map((error) => `<li>${escapeHtml(error)}</li>`).join('')}${errors.length > 20 ? '<li>Hay más problemas en la vista previa.</li>' : ''}</ul>`;
+    return;
+  }
+  status.className = 'mb-3 alert alert-success';
+  status.textContent = `Plantilla válida: ${AppState.userImportRows.length} usuarios.${paddedCount ? ` Se completaron con ceros ${paddedCount} DNI cortos.` : ''}`;
+}
+
+function updateUserImportButton() {
+  document.getElementById('submitUserImport').disabled = !AppState.userImportRows.length
+    || AppState.userImportErrors.length > 0
+    || !AppState.userImportCheckComplete
+    || !document.getElementById('userImportRole').value;
+}
+
+async function checkUserImportDuplicates() {
+  const requestId = ++AppState.userImportCheckRequestId;
+  const role = document.getElementById('userImportRole').value;
+  const status = document.getElementById('userImportStatus');
+  const retryButton = document.getElementById('retryUserImportCheck');
+  AppState.userImportCheckComplete = false;
+  retryButton.classList.add('d-none');
+  AppState.userImportRows.forEach((row) => { row.errores = [...row.erroresLocales]; });
+  AppState.userImportErrors = AppState.userImportRows.flatMap((row) => row.errores.map((message) => `Fila ${row.fila}: ${message}.`));
+  if (!AppState.userImportRows.length || !role || AppState.userImportErrors.length) {
+    if (AppState.userImportRows.length && !role && !AppState.userImportErrors.length) {
+      status.className = 'mb-3 alert alert-success';
+      status.textContent = `Plantilla válida: ${AppState.userImportRows.length} usuarios. Selecciona un rol para comprobar duplicados.`;
+    } else if (AppState.userImportErrors.length) updateUserImportStatus();
+    updateUserImportButton();
+    renderUserImportPreview();
+    return;
+  }
+  status.className = 'mb-3 alert alert-info';
+  status.textContent = 'Comprobando DNIs existentes para el rol seleccionado…';
+  updateUserImportButton();
+  try {
+    const duplicates = new Set(await UsuariosService.validarDuplicados(role, [...new Set(AppState.userImportRows.map((row) => row.DNI))]));
+    if (requestId !== AppState.userImportCheckRequestId) return;
+    AppState.userImportRows.forEach((row) => {
+      if (duplicates.has(row.DNI)) row.errores.push('DNI ya registrado con este mismo rol');
+    });
+    AppState.userImportErrors = AppState.userImportRows.flatMap((row) => row.errores.map((message) => `Fila ${row.fila}: ${message}.`));
+    AppState.userImportCheckComplete = true;
+    renderUserImportPreview();
+    updateUserImportStatus();
+  } catch (error) {
+    if (requestId !== AppState.userImportCheckRequestId) return;
+    status.className = 'mb-3 alert alert-warning';
+    status.textContent = `No pude revisar los DNIs ya registrados. ${error.message || 'Inténtalo de nuevo.'}`;
+    retryButton.classList.remove('d-none');
+  } finally {
+    if (requestId === AppState.userImportCheckRequestId) updateUserImportButton();
+  }
+}
+
 async function handleUserImportFileChange(event) {
+  AppState.userImportCheckRequestId += 1;
   const file = event.target.files && event.target.files[0];
   const status = document.getElementById('userImportStatus');
   AppState.userImportRows = [];
   AppState.userImportErrors = [];
+  AppState.userImportCheckComplete = false;
   document.getElementById('submitUserImport').disabled = true;
   document.getElementById('userImportPreviewWrap').classList.add('d-none');
   document.getElementById('userImportPreview').innerHTML = '';
+  document.getElementById('retryUserImportCheck').classList.add('d-none');
   if (!file) {
     status.textContent = 'Selecciona la plantilla y el rol para validar los datos.';
     return;
@@ -2107,45 +2188,43 @@ async function handleUserImportFileChange(event) {
     const rows = [];
     const errors = [];
     for (let rowIndex = headerRowIndex + 1; rowIndex <= range.e.r; rowIndex += 1) {
-      const DNI = userImportCellValue(sheet, rowIndex, required.dni);
+      const rawDNI = userImportCellValue(sheet, rowIndex, required.dni);
+      const DNI = /^\d+$/.test(rawDNI) && rawDNI.length < 8 ? rawDNI.padStart(8, '0') : rawDNI;
       const Nombres = userImportCellValue(sheet, rowIndex, required.name);
       const Campaña = userImportCellValue(sheet, rowIndex, required.campaign);
-      if (!DNI && !Nombres && !Campaña) continue;
+      if (!rawDNI && !Nombres && !Campaña) continue;
       const fila = rowIndex + 1;
       const rowErrors = [];
-      if (!/^\d{8}$/.test(DNI)) rowErrors.push('DNI: 8 dígitos requeridos');
+      if (!/^\d{8}$/.test(DNI)) rowErrors.push('DNI: usa solo números y no superes los 8 dígitos');
       if (!Nombres) rowErrors.push('Falta nombre');
       else if (Nombres.length > 200) rowErrors.push('Nombre supera 200 caracteres');
       if (!Campaña) rowErrors.push('Falta campaña');
       else if (Campaña.length > 200) rowErrors.push('Campaña supera 200 caracteres');
       if (/^\d{8}$/.test(DNI)) {
-        if (seen.has(DNI)) rowErrors.push(`DNI duplicado; también aparece en fila ${seen.get(DNI)}`);
+        if (seen.has(DNI)) rowErrors.push(`DNI duplicado dentro de la plantilla; también aparece en fila ${seen.get(DNI)}`);
         else seen.set(DNI, fila);
       }
-      rows.push({ DNI, Nombres, Campaña, fila, errores: rowErrors });
+      rows.push({ DNI, Nombres, Campaña, fila, dniCompletado: DNI !== rawDNI, erroresLocales: rowErrors, errores: [...rowErrors] });
       rowErrors.forEach((message) => errors.push(`Fila ${fila}: ${message}.`));
     }
     if (!rows.length) throw new Error('No encontré usuarios debajo de los encabezados.');
     AppState.userImportRows = rows;
     AppState.userImportErrors = errors;
-    const preview = document.getElementById('userImportPreview');
-    preview.innerHTML = rows.slice(0, 100).map((row) => `<tr class="${row.errores.length ? 'table-danger' : ''}"><td>${row.fila}</td><td>${escapeHtml(row.DNI)}</td><td>${escapeHtml(row.Nombres)}</td><td>${escapeHtml(row.Campaña)}</td><td>${row.errores.length ? escapeHtml(row.errores.join('; ')) : '<span class="text-success">Correcto</span>'}</td></tr>`).join('');
-    document.getElementById('userImportPreviewWrap').classList.remove('d-none');
-    status.className = errors.length ? 'mb-3 alert alert-danger' : 'mb-3 alert alert-success';
-    status.innerHTML = errors.length
-      ? `Detecté ${rows.length} filas y ${errors.length} errores. Corrige las filas marcadas en el archivo para continuar.${rows.length > 100 ? ' Se muestran las primeras 100 filas.' : ''}<ul class="mb-0 mt-2">${errors.slice(0, 20).map((error) => `<li>${escapeHtml(error)}</li>`).join('')}${errors.length > 20 ? '<li>Hay más errores en la vista previa.</li>' : ''}</ul>`
-      : `Plantilla válida: ${rows.length} usuarios. Selecciona un rol para habilitar la importación.`;
-    updateUserImportButton();
+    renderUserImportPreview();
+    if (errors.length) {
+      updateUserImportStatus();
+      updateUserImportButton();
+    } else if (document.getElementById('userImportRole').value) {
+      await checkUserImportDuplicates();
+    } else {
+      status.className = 'mb-3 alert alert-success';
+      status.textContent = `Plantilla válida: ${rows.length} usuarios. Selecciona un rol para comprobar duplicados.`;
+      updateUserImportButton();
+    }
   } catch (error) {
     status.className = 'mb-3 alert alert-danger';
     status.textContent = error.message || 'No se pudo leer la plantilla.';
   }
-}
-
-function updateUserImportButton() {
-  document.getElementById('submitUserImport').disabled = !AppState.userImportRows.length
-    || AppState.userImportErrors.length > 0
-    || !document.getElementById('userImportRole').value;
 }
 
 async function submitUserImport() {

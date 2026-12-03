@@ -13,6 +13,14 @@ const UsuariosService = {
     return result.data;
   },
 
+  async validarDuplicados(rol, dnis) {
+    const result = await ApiService.request('/api/usuarios/import/duplicates', {
+      method: 'POST',
+      body: JSON.stringify({ rol, dnis }),
+    });
+    return result.data.duplicados || [];
+  },
+
   async importar(rol, usuarios) {
     const result = await ApiService.request('/api/usuarios/import', {
       method: 'POST',

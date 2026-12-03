@@ -8,6 +8,7 @@ const {
   validateUsuarioId,
   validateCreateUsuario,
   validateImportUsuarios,
+  validateImportDnis,
   validateUpdateUsuario,
 } = require('../validations/usuarios.validation');
 
@@ -15,6 +16,7 @@ const router = Router();
 
 router.use(requireAuth);
 
+router.post('/import/duplicates', authorizeRoles('Administrador'), validateImportDnis, asyncHandler(usuariosController.validarDuplicadosImportacion));
 router.post('/import', authorizeRoles('Administrador'), validateImportUsuarios, asyncHandler(usuariosController.importarUsuarios));
 router.post('/dni-access', authorizeRoles('Administrador'), asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,data:await require('../services/manual-dni.service').activate(req.body,req.user.id)});}));
 router.put('/:id/dni-access', authorizeRoles('Administrador'), validateUsuarioId, asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,data:await require('../services/manual-dni.service').configure(req.params.id,req.body,req.user.id)});}));
