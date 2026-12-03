@@ -2195,7 +2195,7 @@ async function handleUserImportFileChange(event) {
       if (!rawDNI && !Nombres && !Campaña) continue;
       const fila = rowIndex + 1;
       const rowErrors = [];
-      if (!/^\d{8}$/.test(DNI)) rowErrors.push('DNI: debe contener como máximo 8 dígitos numéricos');
+      if (!/^\d{8}$/.test(DNI)) rowErrors.push('DNI: usa solo números y no superes los 8 dígitos');
       if (!Nombres) rowErrors.push('Falta nombre');
       else if (Nombres.length > 200) rowErrors.push('Nombre supera 200 caracteres');
       if (!Campaña) rowErrors.push('Falta campaña');
