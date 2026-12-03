@@ -1629,18 +1629,40 @@ async function loadForumWorkspace(id, targetId = 'forumWorkspace', options = {})
 async function submitInlineForumResponse(id, targetId) {
   const input = document.getElementById(`forum-inline-response-${id}`);
   const texto = input ? input.value.trim() : '';
-  if (!texto) { Swal.fire('Respuesta requerida', 'Escribe tu participacion antes de publicarla.', 'warning'); return; }
+  if (!texto) {
+    Swal.fire('Respuesta requerida', 'Escribe tu participacion antes de publicarla.', 'warning');
+    return;
+  }
   try {
     await EvaluacionesService.responderForo(id, { texto });
-    await loadForumWorkspace(id, targetId);
-    if (AppState.cursoActual && targetId.startsWith('integratedForum-')) {
-      AppState.cursoActual = await CursosService.aprender(AppState.cursoActual.id);
-      AppState.studentLessons = buildStudentJourney(AppState.cursoActual);
+    const isIntegratedForum = AppState.cursoActual && targetId.startsWith('integratedForum-');
+    if (isIntegratedForum) {
+      const currentIndex = AppState.studentLessonIndex;
+      const activityId = Number(id);
+      const activity = AppState.studentLessons[currentIndex];
+      if (activity && activity.es_actividad && Number(activity.id) === activityId) {
+        activity.respuesta = { ...(activity.respuesta || {}), texto, estado: 'Enviado' };
+        if (activity.condicion_desbloqueo === 'Responder') activity.completada = true;
+      }
+      AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
+      try {
+        AppState.cursoActual = await CursosService.aprender(AppState.cursoActual.id);
+        AppState.studentLessons = buildStudentJourney(AppState.cursoActual);
+        const refreshedIndex = AppState.studentLessons.findIndex((item) => item.es_actividad && Number(item.id) === activityId);
+        AppState.studentLessonIndex = refreshedIndex >= 0 ? refreshedIndex : currentIndex;
+      } catch (refreshError) {
+        console.warn('No se pudo actualizar el recorrido del curso tras responder el foro.', refreshError);
+      }
+      renderStudentCoursePlayer();
+      if (isStudent()) await loadStudentCourses();
+    } else {
+      await loadForumWorkspace(id, targetId);
     }
     toastSuccess('Respuesta publicada');
-  } catch (error) { Swal.fire('No se pudo publicar', error.message, 'error'); }
+  } catch (error) {
+    Swal.fire('No se pudo publicar', error.message, 'error');
+  }
 }
-
 async function gradeForumResponse(id, forumId, targetId) {
   const selected = document.querySelector(`input[name="forum-stars-${id}"]:checked`);
   if (!selected) { Swal.fire('Selecciona una calificacion', 'Marca entre una y cinco estrellas.', 'warning'); return; }
