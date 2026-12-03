@@ -2002,13 +2002,30 @@ function renderUsersTable() {
   `).join('');
 }
 
+function setUserFormMode(editing) {
+  document.querySelectorAll('#userForm [data-user-extra]').forEach((section) => {
+    section.classList.toggle('d-none', !editing);
+    section.querySelectorAll('input, select, textarea').forEach((field) => {
+      if (editing) {
+        field.disabled = false;
+        field.required = field.dataset.required === 'true';
+      } else {
+        field.dataset.required = field.required ? 'true' : (field.dataset.required || 'false');
+        field.required = false;
+        field.disabled = true;
+      }
+    });
+  });
+}
+
 function openCreateUserModal() {
   document.getElementById('userModalTitle').textContent = 'Crear usuario';
   document.getElementById('userForm').reset();
   document.getElementById('userId').value = '';
+  setUserFormMode(false);
   document.getElementById('fieldEstado').value = 'Activo';
   document.getElementById('fieldTipoPlan').value = 'Gratuito';
-  document.getElementById('fieldPassword').required = true;
+  document.getElementById('fieldPassword').required = false;
   renderAssignedCourseOptions([]);
   AppState.userModal.show();
 }
@@ -2017,6 +2034,7 @@ async function openEditUserModal(id) {
   const user = AppState.usuarios.find((item) => item.id === id);
   if (!user) return;
 
+  setUserFormMode(true);
   document.getElementById('userModalTitle').textContent = 'Editar usuario';
   document.getElementById('userId').value = user.id;
   document.getElementById('fieldDNI').value = user.DNI || '';
@@ -2052,24 +2070,30 @@ async function handleSaveUser(event) {
   const payload = {
     DNI: document.getElementById('fieldDNI').value.trim(),
     Nombres: document.getElementById('fieldNombres').value.trim(),
-    Correo: document.getElementById('fieldCorreo').value.trim(),
-    Cargo: document.getElementById('fieldCargo').value.trim(),
     Campaña: document.getElementById('fieldCampana').value.trim(),
-    Supervisor: document.getElementById('fieldSupervisor').value.trim(),
-    Estado: document.getElementById('fieldEstado').value,
-    fecha_ingreso: document.getElementById('fieldFechaIngreso').value,
-    usuario: document.getElementById('fieldUsuario').value.trim(),
-    rol_id: Number(document.getElementById('fieldRol').value),
-    tipo_plan: document.getElementById('fieldTipoPlan').value,
   };
 
-  const password = document.getElementById('fieldPassword').value;
-  if (password) payload.password = password;
+  if (id) {
+    Object.assign(payload, {
+      Correo: document.getElementById('fieldCorreo').value.trim(),
+      Cargo: document.getElementById('fieldCargo').value.trim(),
+      Supervisor: document.getElementById('fieldSupervisor').value.trim(),
+      Estado: document.getElementById('fieldEstado').value,
+      fecha_ingreso: document.getElementById('fieldFechaIngreso').value,
+      usuario: document.getElementById('fieldUsuario').value.trim(),
+      rol_id: Number(document.getElementById('fieldRol').value),
+      tipo_plan: document.getElementById('fieldTipoPlan').value,
+    });
+    const password = document.getElementById('fieldPassword').value;
+    if (password) payload.password = password;
+  }
 
   try {
     const savedUser = id ? await UsuariosService.actualizar(id, payload) : await UsuariosService.crear(payload);
-    const courseIds = Array.from(document.getElementById('fieldAssignedCourses').selectedOptions).map((option) => Number(option.value));
-    await UsuariosService.guardarAsignaciones(savedUser.id, courseIds);
+    if (id) {
+      const courseIds = Array.from(document.getElementById('fieldAssignedCourses').selectedOptions).map((option) => Number(option.value));
+      await UsuariosService.guardarAsignaciones(savedUser.id, courseIds);
+    }
 
     AppState.userModal.hide();
     await loadUsers();
