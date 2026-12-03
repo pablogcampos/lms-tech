@@ -2050,10 +2050,9 @@ function normalizeImportHeader(value) {
   return String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function userImportCellValue(sheet, rowIndex, columnIndex, row) {
-  const address = XLSX.utils.encode_cell({ r: rowIndex, c: columnIndex });
-  const cell = sheet[address];
-  if (!cell) return String(row[columnIndex] || '').trim();
+function userImportCellValue(sheet, rowIndex, columnIndex) {
+  const cell = sheet[XLSX.utils.encode_cell({ r: rowIndex, c: columnIndex })];
+  if (!cell) return '';
   const value = XLSX.utils.format_cell(cell).trim();
   return cell.t === 'n' ? value.replace(/[ ,]/g, '') : value;
 }
@@ -2064,6 +2063,8 @@ async function handleUserImportFileChange(event) {
   AppState.userImportRows = [];
   AppState.userImportErrors = [];
   document.getElementById('submitUserImport').disabled = true;
+  document.getElementById('userImportPreviewWrap').classList.add('d-none');
+  document.getElementById('userImportPreview').innerHTML = '';
   if (!file) {
     status.textContent = 'Selecciona la plantilla y el rol para validar los datos.';
     return;
@@ -2081,24 +2082,32 @@ async function handleUserImportFileChange(event) {
     const sheetName = workbook.SheetNames[0];
     if (!sheetName) throw new Error('El libro no contiene hojas.');
     const sheet = workbook.Sheets[sheetName];
-    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '', blankrows: false });
-    const headerIndex = matrix.findIndex((row) => {
-      const headers = row.map(normalizeImportHeader);
-      return headers.includes('dni') && (headers.includes('nombre') || headers.includes('nombres')) && headers.includes('campana');
-    });
-    if (headerIndex < 0) throw new Error('No encontré los encabezados DNI, NOMBRE y CAMPAÑA en la primera hoja.');
-    const headers = matrix[headerIndex].map(normalizeImportHeader);
-    const dniColumn = headers.indexOf('dni');
-    const nameColumn = headers.includes('nombre') ? headers.indexOf('nombre') : headers.indexOf('nombres');
-    const campaignColumn = headers.indexOf('campana');
+    if (!sheet || !sheet['!ref']) throw new Error('La primera hoja está vacía.');
+    const range = XLSX.utils.decode_range(sheet['!ref']);
+    const required = { dni: -1, name: -1, campaign: -1 };
+    let headerRowIndex = -1;
+    for (let rowIndex = range.s.r; rowIndex <= range.e.r; rowIndex += 1) {
+      const headers = new Map();
+      for (let columnIndex = range.s.c; columnIndex <= range.e.c; columnIndex += 1) {
+        headers.set(normalizeImportHeader(userImportCellValue(sheet, rowIndex, columnIndex)), columnIndex);
+      }
+      const nameHeader = headers.has('nombre') ? 'nombre' : (headers.has('nombres') ? 'nombres' : '');
+      if (headers.has('dni') && nameHeader && headers.has('campana')) {
+        required.dni = headers.get('dni');
+        required.name = headers.get(nameHeader);
+        required.campaign = headers.get('campana');
+        headerRowIndex = rowIndex;
+        break;
+      }
+    }
+    if (headerRowIndex < 0) throw new Error('No encontré los encabezados DNI, NOMBRE y CAMPAÑA en la primera hoja.');
     const seen = new Map();
     const rows = [];
     const errors = [];
-    for (let rowIndex = headerIndex + 1; rowIndex < matrix.length; rowIndex += 1) {
-      const row = matrix[rowIndex] || [];
-      const DNI = userImportCellValue(sheet, rowIndex, dniColumn, row);
-      const Nombres = userImportCellValue(sheet, rowIndex, nameColumn, row);
-      const Campaña = userImportCellValue(sheet, rowIndex, campaignColumn, row);
+    for (let rowIndex = headerRowIndex + 1; rowIndex <= range.e.r; rowIndex += 1) {
+      const DNI = userImportCellValue(sheet, rowIndex, required.dni);
+      const Nombres = userImportCellValue(sheet, rowIndex, required.name);
+      const Campaña = userImportCellValue(sheet, rowIndex, required.campaign);
       if (!DNI && !Nombres && !Campaña) continue;
       const fila = rowIndex + 1;
       const rowErrors = [];
@@ -2111,8 +2120,7 @@ async function handleUserImportFileChange(event) {
         if (seen.has(DNI)) rowErrors.push(`DNI duplicado; también aparece en fila ${seen.get(DNI)}`);
         else seen.set(DNI, fila);
       }
-      const record = { DNI, Nombres, Campaña, fila, errores: rowErrors };
-      rows.push(record);
+      rows.push({ DNI, Nombres, Campaña, fila, errores: rowErrors });
       rowErrors.forEach((message) => errors.push(`Fila ${fila}: ${message}.`));
     }
     if (!rows.length) throw new Error('No encontré usuarios debajo de los encabezados.');
