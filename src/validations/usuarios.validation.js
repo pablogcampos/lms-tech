@@ -112,7 +112,8 @@ const validateImportUsuarios = (req, res, next) => {
     const fila = Number.isInteger(Number(row && row.fila)) && Number(row.fila) >= 2
       ? Number(row.fila)
       : index + 2;
-    const DNI = String(row && row.DNI != null ? row.DNI : '').trim();
+    const rawDni = String(row && row.DNI != null ? row.DNI : '').trim();
+    const DNI = /^\\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
     const Nombres = String(row && row.Nombres != null ? row.Nombres : '').trim();
     const Campaña = String(row && row.Campaña != null ? row.Campaña : '').trim();
 
@@ -132,6 +133,23 @@ const validateImportUsuarios = (req, res, next) => {
 
   if (errors.length) return next(new AppError('Corrige los datos señalados en la plantilla antes de importar.', 400, errors));
   req.body = { rol, usuarios: usuarios.map(({ DNI, Nombres, Campaña }) => ({ DNI, Nombres, Campaña })) };
+  return next();
+};
+
+const validateImportDnis = (req, res, next) => {
+  const rawDnis = req.body && req.body.dnis;
+  if (!Array.isArray(rawDnis) || rawDnis.length === 0 || rawDnis.length > 1000) {
+    return next(new AppError('Envía entre 1 y 1000 DNIs para revisar.', 400));
+  }
+  const errors = [];
+  const dnis = rawDnis.map((value, index) => {
+    const rawDni = String(value == null ? '' : value).trim();
+    const DNI = /^\\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
+    if (!/^\\d{8}$/.test(DNI)) errors.push(`DNI ${index + 1} debe tener como máximo 8 dígitos numéricos.`);
+    return DNI;
+  });
+  if (errors.length) return next(new AppError('Hay DNIs con formato inválido.', 400, errors));
+  req.body = { dnis: [...new Set(dnis)] };
   return next();
 };
 
@@ -179,5 +197,6 @@ module.exports = {
   validateUsuarioId,
   validateCreateUsuario,
   validateImportUsuarios,
+  validateImportDnis,
   validateUpdateUsuario,
 };
