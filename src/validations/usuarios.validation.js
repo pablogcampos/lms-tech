@@ -113,7 +113,7 @@ const validateImportUsuarios = (req, res, next) => {
       ? Number(row.fila)
       : index + 2;
     const rawDni = String(row && row.DNI != null ? row.DNI : '').trim();
-    const DNI = /^\\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
+    const DNI = /^\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
     const Nombres = String(row && row.Nombres != null ? row.Nombres : '').trim();
     const Campaña = String(row && row.Campaña != null ? row.Campaña : '').trim();
 
