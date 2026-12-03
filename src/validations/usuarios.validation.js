@@ -137,19 +137,23 @@ const validateImportUsuarios = (req, res, next) => {
 };
 
 const validateImportDnis = (req, res, next) => {
-  const rawDnis = req.body && req.body.dnis;
-  if (!Array.isArray(rawDnis) || rawDnis.length === 0 || rawDnis.length > 1000) {
-    return next(new AppError('Envía entre 1 y 1000 DNIs para revisar.', 400));
-  }
+  const body = req.body || {};
+  const rol = typeof body.rol === 'string' ? body.rol.trim() : '';
+  const allowedRoles = ['Estudiante', 'Instructor', 'Administrador'];
+  const rawDnis = body.dnis;
   const errors = [];
-  const dnis = rawDnis.map((value, index) => {
+  if (!allowedRoles.includes(rol)) errors.push('Selecciona Estudiante, Formador o Administrador.');
+  if (!Array.isArray(rawDnis) || rawDnis.length === 0 || rawDnis.length > 1000) {
+    errors.push('Envía entre 1 y 1000 DNIs para revisar.');
+  }
+  const dnis = (Array.isArray(rawDnis) ? rawDnis : []).map((value, index) => {
     const rawDni = String(value == null ? '' : value).trim();
-    const DNI = /^\\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
-    if (!/^\\d{8}$/.test(DNI)) errors.push(`DNI ${index + 1} debe tener como máximo 8 dígitos numéricos.`);
+    const DNI = /^\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
+    if (!/^\d{8}$/.test(DNI)) errors.push(`DNI ${index + 1} debe tener exactamente 8 dígitos numéricos.`);
     return DNI;
   });
-  if (errors.length) return next(new AppError('Hay DNIs con formato inválido.', 400, errors));
-  req.body = { dnis: [...new Set(dnis)] };
+  if (errors.length) return next(new AppError('Hay datos inválidos para la revisión de DNIs.', 400, errors));
+  req.body = { rol, dnis: [...new Set(dnis)] };
   return next();
 };
 
