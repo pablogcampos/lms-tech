@@ -16,7 +16,7 @@ const ALLOWED_FIELDS = [
   'tipo_plan',
 ];
 
-const REQUIRED_FIELDS = ['DNI', 'Nombres', 'Correo', 'Cargo', 'Estado', 'usuario', 'password', 'rol_id', 'tipo_plan'];
+const REQUIRED_FIELDS = ['DNI', 'Nombres', 'Campaña'];
 const ALLOWED_PLAN_TYPES = ['Gratuito', 'Pagado'];
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -61,6 +61,10 @@ const validateCreateUsuario = (req, res, next) => {
     }
   });
 
+  if (usuario.DNI && !/^\\d{8}$/.test(usuario.DNI)) {
+    errors.push('El DNI debe tener 8 dígitos numéricos');
+  }
+
   if (usuario.Correo && !isValidEmail(usuario.Correo)) {
     errors.push('El campo Correo debe tener un formato valido');
   }
@@ -85,8 +89,7 @@ const validateCreateUsuario = (req, res, next) => {
     return next(new AppError('Datos de usuario invalidos', 400, errors));
   }
 
-  usuario.rol_id = Number(usuario.rol_id);
-  req.body = usuario;
+  req.body = { DNI: usuario.DNI, Nombres: usuario.Nombres, Campaña: usuario.Campaña };
   return next();
 };
 
