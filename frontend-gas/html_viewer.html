@@ -54,7 +54,7 @@ body.course-focus:has(#aiAssistantToggle:checked) .html-player:not(.html-immersi
 @media(prefers-reduced-motion:no-preference){#view-student-course-player #studentCoursePlayerBody .html-player .outline-open .student-player-sidebar{animation:html-outline-enter .16s ease-out}@keyframes html-outline-enter{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
 </style>
 <script>
-const HtmlViewer={observer:null,root:null,balances:new Map(),noticeTimer:null,saving:false};
+const HtmlViewer={observer:null,root:null,lessonKey:null,generation:0,balances:new Map(),noticeTimer:null,saving:false};
 function htmlEmbedInfo(html){
  const doc=new DOMParser().parseFromString(html||'','text/html'),frames=doc.querySelectorAll('iframe');
  if(frames.length!==1||doc.querySelector('script')||doc.body.textContent.trim())return null;
@@ -68,10 +68,16 @@ function renderStudentHtml(lesson){
  return `<div class="html-resource"><iframe class="html-document" title="${escapeHtml(lesson.titulo||'Material HTML')}" sandbox="allow-scripts allow-forms allow-popups allow-downloads allow-modals" allowfullscreen srcdoc="${escapeHtml(html)}"></iframe></div>`;
 }
 function enhanceHtmlViewer(lesson,container){
- const resumeImmersive=HtmlViewer.root?.classList.contains("html-immersive"); HtmlViewer.observer?.disconnect();clearTimeout(HtmlViewer.idleTimer);clearTimeout(HtmlViewer.noticeTimer);HtmlViewer.root=null;
+ const previousRoot=HtmlViewer.root,previousKey=HtmlViewer.lessonKey;
+ const lessonKey=[AppState.cursoActual?.id||'',lesson.es_actividad?'activity-'+(lesson.tipo_actividad||''):'lesson',lesson.id??''].join(':');
+ const resumeImmersive=previousKey===lessonKey&&previousRoot?.classList.contains("html-immersive");
+ const exitFullscreen=previousKey!==null&&previousKey!==lessonKey&&document.fullscreenElement===document.getElementById('studentCoursePlayerBody');
+ const generation=++HtmlViewer.generation;
+ HtmlViewer.observer?.disconnect();clearTimeout(HtmlViewer.idleTimer);clearTimeout(HtmlViewer.noticeTimer);HtmlViewer.root=null;HtmlViewer.lessonKey=null;
+ if(exitFullscreen&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
 
- const root=container.querySelector('.student-course-player'),content=root.querySelector('.lesson-content,.student-integrated-evaluation,.integrated-forum');if(!content)return;
- HtmlViewer.root=root;root.dataset.htmlLesson=String(!lesson.es_actividad&&lesson.tipo_contenido==='HTML');root.classList.toggle('html-player',root.dataset.htmlLesson==='true');root.classList.toggle('immersive-other',root.dataset.htmlLesson!=='true');
+ const root=container.querySelector('.student-course-player'),content=root?.querySelector('.lesson-content,.student-integrated-evaluation,.integrated-forum');if(!root||!content)return;
+ HtmlViewer.root=root;HtmlViewer.lessonKey=lessonKey;root.dataset.htmlLesson=String(!lesson.es_actividad&&lesson.tipo_contenido==='HTML');root.classList.toggle('html-player',root.dataset.htmlLesson==='true');root.classList.toggle('immersive-other',root.dataset.htmlLesson!=='true');
  content.insertAdjacentHTML('beforebegin',`<div class="html-viewer-tools"><button type="button" data-html-expand onclick="toggleHtmlImmersive()" aria-pressed="false">Ampliar contenido</button><button class="html-immersive-only" type="button" data-html-fullscreen onclick="fullscreenHtml()">Pantalla completa</button><button class="html-immersive-only" type="button" data-html-controls onclick="toggleHtmlControls()" aria-pressed="false">Mostrar navegación</button><label class="html-help" for="aiAssistantToggle"><i class="fa-solid fa-headset" aria-hidden="true"></i> Ayuda IA</label><span data-html-status role="status"></span></div>`);
  root.querySelector('[data-html-fullscreen]').hidden=!document.fullscreenEnabled;
  const resource=root.querySelector('.html-resource'),ratio=Number(resource?.dataset.htmlRatio);
@@ -81,7 +87,7 @@ function enhanceHtmlViewer(lesson,container){
  const complete=root.querySelector('[onclick="completeStudentLesson()"]');if(complete&&!complete.disabled)complete.setAttribute('onclick','completeHtmlLesson()');
  try{const saved=sessionStorage.getItem(htmlOutlineKey());if(saved!==null&&!window.matchMedia('(max-width:900px)').matches){AppState.studentOutlineOpen=saved==='true';const layout=root.querySelector('.student-player-layout');layout.classList.toggle('outline-open',AppState.studentOutlineOpen);layout.classList.toggle('outline-collapsed',!AppState.studentOutlineOpen);root.querySelector('[data-focus-toggle]').setAttribute('aria-expanded',String(AppState.studentOutlineOpen));}}catch{}
  mountImmersiveChrome(root);
- requestAnimationFrame(()=>{if(resumeImmersive)toggleHtmlImmersive(true);sizeHtmlViewport();});
+ requestAnimationFrame(()=>{if(HtmlViewer.generation!==generation||HtmlViewer.root!==root||!root.isConnected)return;if(resumeImmersive)toggleHtmlImmersive(true);sizeHtmlViewport();});
 }
 function toggleHtmlImmersive(force){
  const root=HtmlViewer.root;if(!root?.isConnected)return;
