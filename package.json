@@ -12,7 +12,8 @@
     "migration:check": "node scripts/supabase/target.cjs check",
     "migration:upload": "node scripts/supabase/target.cjs upload",
     "migration:verify": "node scripts/supabase/target.cjs verify",
-    "test:migration": "node scripts/test-supabase-migration.cjs"
+    "test:migration": "node scripts/test-supabase-migration.cjs",
+    "test:quality": "node scripts/test-quality.cjs"
   },
   "keywords": [
     "lms",
@@ -26,11 +27,24 @@
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
     "express": "^4.21.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.1.1",
     "sanitize-html": "^2.17.5",
-    "ws": "^8.21.0"
+    "sharp": "^0.35.6",
+    "ws": "^8.21.0",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "playwright": "^1.65.2"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "^11.1.0"
+    },
+    "qs": "^6.17.1"
   }
 }

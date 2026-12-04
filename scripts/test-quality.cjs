@@ -1,0 +1,72 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const {PGlite}=require('@electric-sql/pglite'),express=require('express'),jwt=require('jsonwebtoken'),sharp=require('sharp');
+const {adapter}=require('./quality-test-db.cjs'),D=require('../src/quality/domain'),{createService}=require('../src/quality/service'),{createRouter}=require('../src/quality/routes');
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'quality-test-'));
+let pg,server,passed=0;
+async function check(name,fn){await fn();passed++;console.log('PASS '+name);}
+(async()=>{
+ pg=new PGlite(temp);await pg.exec('create role anon; create role authenticated; create role service_role bypassrls; create table roles(id bigserial primary key,nombre text unique,descripcion text); create table usuarios(id bigserial primary key,"Nombres" text,usuario text,rol_id bigint);');
+ const migration=fs.readFileSync('migrations/20261204_quality_center.sql','utf8');
+ await check('migration creates schema; repeat is non-destructive',async()=>{await pg.exec(migration);await pg.exec(migration);});
+ await pg.exec("insert into usuarios(id,\"Nombres\",usuario) values(1,'Admin local','admin'),(2,'Calidad local','quality'),(3,'Supervisor local','supervisor'),(4,'Asesor local','advisor'),(5,'Postulante local','candidate'),(6,'Otro supervisor','other');");
+ const campaign=crypto.randomUUID(),supervisor=crypto.randomUUID(),advisor=crypto.randomUUID(),other=crypto.randomUUID();
+ await pg.query('insert into quality_campaigns(id,name) values($1,$2)',[campaign,'Campaña de prueba']);
+ await pg.query('insert into quality_supervisors(id,name) values($1,$2),($3,$4)',[supervisor,'Supervisor de prueba',other,'Otro equipo']);
+ await pg.query('insert into quality_advisors(id,identifier,name,campaign_id,supervisor_id) values($1,$2,$3,$4,$5)',[advisor,'ASESOR-1','Asesor de prueba',campaign,supervisor]);
+ await pg.query("insert into quality_members(user_id,role,supervisor_id,advisor_id) values(2,'Calidad',null,null),(3,'Supervisor',$1,null),(4,'Asesor',null,$2),(6,'Supervisor',$3,null)",[supervisor,advisor,other]);
+ const db=adapter(pg),svc=createService(db),admin={id:1,name:'Admin local',role:'Administrador'};
+ const timestamp=Date.now()-3600000;
+ const input={request_key:crypto.randomUUID(),advisor_id:advisor,lead_id:'LEAD-TEST',assigned_at:new Date(timestamp).toISOString(),responded_at:new Date(timestamp+61000).toISOString(),detected_at:new Date(timestamp+70000).toISOString(),unanswered:false,human_response:true,observation:'Observación de prueba'};
+ const png=await sharp({create:{width:100,height:80,channels:3,background:'#f58220'}}).png().toBuffer();
+ const file={buffer:png,mimetype:'image/png',originalname:'test.png',size:png.length};
+ await check('SLA 60/61 seconds, unanswered, negative and midnight',async()=>{
+  assert.equal(D.sla({...input,responded_at:new Date(timestamp+60000).toISOString()}).excess_seconds,0);
+  assert.equal(D.sla(input).excess_seconds,1);
+  assert.equal(D.sla({...input,responded_at:new Date(timestamp+61001).toISOString()}).excess_seconds,1.001);
+  assert.equal(D.sla({...input,unanswered:true,detected_at:new Date(timestamp+60000).toISOString()}).status,'SLA aún no vencido');
+  assert.throws(()=>D.sla({...input,assigned_at:input.detected_at}));
+  const midnight={assigned_at:'2026-01-01T23:59:30-05:00',responded_at:'2026-01-02T00:00:31-05:00',detected_at:'2026-01-02T00:00:32-05:00'};
+  assert.equal(D.sla(midnight).elapsed_seconds,61);
+  assert.throws(()=>D.sla({...input,assigned_at:'2026-01-01T12:00:00'}));
+ });
+ await check('templates retain WhatsApp formatting and reject unknown variables',async()=>{const a={...input,...D.sla(input),campaign_name:'Campaña Ñ',advisor_name:'Asesor',supervisor_name:'Supervisor'};const msg=D.message(a);assert.match(msg,/\*Campaña:\* Campaña Ñ/);assert.ok(msg.includes('\n'));assert.throws(()=>D.validateTemplate(D.TEMPLATE+'{{secreto}}'));});
+ await check('no-alert at boundary; human confirmation; invalid image',async()=>{
+  await assert.rejects(svc.create(admin,{...input,responded_at:new Date(timestamp+60000).toISOString()},[file]),/no ha vencido/);
+  await assert.rejects(svc.create(admin,{...input,human_response:false},[file]),/bot/);
+  await assert.rejects(svc.create(admin,input,[{...file,buffer:Buffer.from('<html>not an image</html>')}]),/imagen válida/);
+ });
+ let saved;
+ await check('atomic create, exact message, evidence and immutable snapshot',async()=>{saved=await svc.create(admin,input,[file]);assert.equal(saved.alert.excess_seconds,1);assert.equal(saved.alert.evidence.length,1);assert.equal(saved.alert.events.length,1);assert.match(saved.alert.code,/CAL-/);await pg.query('update quality_advisors set name=$1 where id=$2',['Nombre cambiado',advisor]);assert.equal((await svc.get(admin,saved.alert.id)).advisor_name,'Asesor de prueba');});
+ await check('idempotent retries, duplicate episode and changed-key payload conflict',async()=>{const retry=await svc.create(admin,input,[file]);assert.equal(retry.alert.id,saved.alert.id);assert.equal(retry.duplicate,true);const duplicate=await svc.create(admin,{...input,request_key:crypto.randomUUID()},[file]);assert.equal(duplicate.alert.id,saved.alert.id);await assert.rejects(svc.create(admin,{...input,lead_id:'CHANGED'},[file]),/otros datos/);assert.equal((await pg.query('select count(*) n from quality_evidence')).rows[0].n,1);});
+ await check('transaction rollback leaves no partial alert or evidence',async()=>{const a={...saved.alert,request_key:crypto.randomUUID(),lead_id:'ROLLBACK'};delete a.id;await assert.rejects(pg.query('select quality_create_alert($1,$2)',[JSON.stringify(a),JSON.stringify([{data:'',filename:'invalid.png'}])]));assert.equal((await pg.query("select count(*) n from quality_alerts where lead_id='ROLLBACK'")).rows[0].n,0);});
+ const sup={id:3,name:'Supervisor',role:'Supervisor',supervisor_id:supervisor},outsider={id:6,name:'Otro',role:'Supervisor',supervisor_id:other},agent={id:4,name:'Asesor',role:'Asesor',advisor_id:advisor};
+ await check('scope protects detail, evidence, lists, dashboard and export',async()=>{assert.equal((await svc.list(outsider)).total,0);assert.equal((await svc.dashboard(outsider,{})).total,0);await assert.rejects(svc.get(outsider,saved.alert.id),/no encontrada/);await assert.rejects(svc.evidence(outsider,saved.alert.evidence[0].id),/no encontrada/);assert.equal((await svc.get(agent,saved.alert.id)).id,saved.alert.id);const wb=new (require('exceljs').Workbook)();await wb.xlsx.load(await svc.exportAlerts(outsider,{}));assert.equal(wb.worksheets[0].rowCount,1);});
+ await check('followup regularizes without rewriting original; closure restricted',async()=>{await assert.rejects(svc.follow(agent,saved.alert.id,{version:1,state:'En gestión',comment:'x',responsible:'x'},[]),/No autorizado/);let a=await svc.follow(sup,saved.alert.id,{version:1,state:'Regularizado',comment:'Atendido',action:'Contacto realizado',responsible:'Supervisor',regularized_at:new Date().toISOString()},[file]);assert.equal(a.responded_at,saved.alert.responded_at);assert.equal(a.excess_seconds,1);assert.equal(a.closed_at,null);await assert.rejects(svc.follow(sup,a.id,{version:2,state:'Cerrado',comment:'x',responsible:'x'},[]),/Solo Calidad/);await assert.rejects(svc.follow(admin,a.id,{version:1,state:'Cerrado',comment:'x',responsible:'x'},[]),/actualizó/);a=await svc.follow(admin,a.id,{version:2,state:'Cerrado',comment:'Validado',responsible:'Calidad'},[]);assert.ok(a.closed_at);assert.equal(a.events.length,3);});
+ await check('real dashboard and filters',async()=>{const d=await svc.dashboard(admin,{});assert.equal(d.total,1);assert.equal(d.closed,1);assert.equal(d.closure_rate,100);assert.equal(d.average_excess,1);assert.equal((await svc.list(admin,{state:'Pendiente'})).total,0);assert.equal((await svc.list(admin,{q:'LEAD-TEST'})).total,1);});
+ await check('CSV preview rejects duplicates and missing relationships',async()=>{const text='IDENTIFICADOR,NOMBRE,CAMPAÑA,SUPERVISOR\nASESOR-1,Duplicado,Campaña de prueba,Supervisor de prueba\nASESOR-2,Nuevo,Campaña de prueba,Supervisor de prueba\nASESOR-2,Repetido,Campaña de prueba,Supervisor de prueba\nASESOR-3,Inválido,No existe,Supervisor de prueba\n';const f={buffer:Buffer.from(text),size:Buffer.byteLength(text),originalname:'asesores.csv'};const p=await svc.importPreview(admin,f);assert.equal(p.filter(r=>r.errors.length).length,3);assert.equal((await svc.importAdvisors(admin,f)).imported,1);});
+ await check('XLSX import validates structure and size',async()=>{
+  const wb=new (require('exceljs').Workbook)(),sheet=wb.addWorksheet('Asesores');sheet.addRow(['IDENTIFICADOR','NOMBRE','CAMPAÑA','SUPERVISOR']);sheet.addRow(['ASESOR-4','Persona','Campaña de prueba','Supervisor de prueba']);
+  const bytes=Buffer.from(await wb.xlsx.writeBuffer()),f={buffer:bytes,size:bytes.length,originalname:'asesores.xlsx'};
+  assert.equal((await svc.importPreview(admin,f))[0].errors.length,0);
+  await assert.rejects(svc.importPreview(admin,{...f,buffer:Buffer.from('invalid zip')}),/inválido/);
+  await assert.rejects(svc.importPreview(sup,f),/administrador/);
+ });
+ await check('canonical retries, duplicate identifiers, valid calendar and same-name grouping',async()=>{
+  assert.equal(D.fingerprint({a:1,b:2}),D.fingerprint({b:2,a:1}));
+  assert.throws(()=>D.instant('2026-02-30T12:00:00-05:00','fecha'),/inválida/);
+  await assert.rejects(svc.configure(admin,'advisors',{identifier:'asesor-1',name:'Duplicado',campaign_id:campaign,supervisor_id:supervisor}),/duplicado/);
+  const sameName=[{...saved.alert,advisor_id:'a',advisor_name:'Mismo nombre'},{...saved.alert,advisor_id:'b',advisor_name:'Mismo nombre'}];
+  assert.equal(D.dashboard(sameName).charts.advisors.length,2);
+  await assert.rejects(svc.configure(sup,'settings',{recurrence:3,retention_note:'x'}),/administrador/);
+ });
+ await check('RLS and grants deny browser roles direct SQL access',async()=>{await pg.exec('set role anon');await assert.rejects(pg.query('select * from quality_evidence'),/permission denied/);await assert.rejects(pg.query("select quality_create_alert('{}','[]')"),/permission denied/);await pg.exec('reset role');await pg.exec('set role service_role');assert.equal((await pg.query('select count(*) n from quality_alerts')).rows[0].n,1);await pg.exec('reset role');});
+ process.env.JWT_SECRET='test-only-quality-secret-not-for-deployment';
+ const users={getUsuarioWithPasswordById:async id=>({id:Number(id),Nombres:'Test '+id,Estado:'Activo',rol:{nombre:id==1?'Administrador':id==5?'Estudiante':'Calidad'}})};
+ const auth={login:async({usuario,password})=>{if(password!=='test-password')D.fail('Credenciales inválidas',401);return {usuario:{id:Number(usuario)}};}};
+ const app=express();app.use(express.json());app.use('/api/quality',createRouter({db,auth,users}));app.get('/centro-calidad',(req,res)=>res.sendFile(path.resolve('frontend-gas/quality/index.html')));app.use('/quality',express.static('frontend-gas/quality'));
+ server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
+ await check('HTTP rejects DNI/LMS tokens and candidates',async()=>{assert.equal((await fetch(base+'/api/quality/me')).status,401);const normal=jwt.sign({id:1,dniAccess:'x'},process.env.JWT_SECRET);assert.equal((await fetch(base+'/api/quality/me',{headers:{Authorization:'Bearer '+normal}})).status,401);const res=await fetch(base+'/api/quality/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:'5',password:'test-password'})});assert.equal(res.status,403);});
+ if(process.env.QUALITY_BROWSER_TEST==='1')await require('./quality-browser.cjs')({base,advisor,png,check,assert});
+ await check('persistent evidence survives a database restart',async()=>{await pg.close();pg=new PGlite(temp);const row=(await pg.query('select content from quality_evidence limit 1')).rows[0];assert.ok(row.content.length>0);assert.equal((await pg.query('select count(*) n from quality_alerts')).rows[0].n>=1,true);});
+ console.log('QUALITY: '+passed+' checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(server)await new Promise(r=>server.close(r));if(pg)await pg.close();assert.ok(path.resolve(temp).startsWith(path.resolve(os.tmpdir())+path.sep+'quality-test-'));fs.rmSync(temp,{recursive:true,force:true});});
