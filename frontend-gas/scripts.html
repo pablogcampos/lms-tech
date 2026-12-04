@@ -1368,7 +1368,9 @@ function buildStudentJourney(course) {
     items.forEach((item) => {
       if (item.sequenceType === 'activity') appendActivity(item, module.nombre);
       else {
-        journey.push({ ...item, modulo_nombre: module.nombre, bloqueo_base: locked || item.bloqueado === true, bloqueado: locked || item.bloqueado === true });
+        // El bloqueo del servidor es derivado del avance; recalcularlo evita conservar bloqueos antiguos.
+        const bloqueoBase = locked;
+        journey.push({ ...item, modulo_nombre: module.nombre, bloqueo_base: bloqueoBase, bloqueado: bloqueoBase });
         activities.filter((activity) => activity.orden == null && activity.ubicacion === 'DespuesPaso' && Number(activity.leccion_id) === Number(item.id)).forEach((activity) => appendActivity(activity, module.nombre));
       }
     });
@@ -3024,9 +3026,9 @@ function renderStudentCurrentAction(leccion) {
   if (leccion.es_actividad && leccion.tipo_actividad === 'Foro') return '<span class="preview-mode-label"><i class="fa-solid fa-comments"></i> Participa directamente en el foro</span>';
   if (leccion.es_actividad && leccion.tipo_actividad === 'Evaluacion') return '<span class="preview-mode-label"><i class="fa-solid fa-clipboard-check"></i> Responde la evaluacion en esta seccion</span>';
   if (leccion.es_actividad) return `<button class="btn btn-outline-info" onclick="openJourneyActivity(${AppState.studentLessonIndex})"><i class="fa-solid fa-list-check me-2"></i>${leccion.completada ? 'Ver actividad' : 'Completar actividad'}</button>`;
-  return `<button class="btn btn-outline-success" onclick="completeStudentLesson()"><i class="fa-solid fa-check me-2"></i>${leccion.progreso && leccion.progreso.completado ? 'Completado' : 'Marcar como completado'}</button>`;
+  const completed = isJourneyItemComplete(leccion);
+  return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()"><i class="fa-solid fa-check me-2"></i>${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
 }
-
 function renderStudentNextAction() {
   if (canFinishCurrentCourse()) {
     return '<button class="btn btn-gold" type="button" onclick="finishStudentCourseAndDownloadCertificate()"><i class="fa-solid fa-award me-2"></i>Finalizar curso y obtener certificado</button>';
@@ -3220,7 +3222,70 @@ function renderStudentJourneyOutline() {
 function selectStudentLesson(index) { if (!AppState.previewMode && AppState.studentLessons[index].bloqueado) { Swal.fire('Contenido bloqueado', 'Completa primero el paso anterior para desbloquear esta actividad.', 'warning'); return; } AppState.studentLessonIndex = index; renderStudentCoursePlayer(); }
 
 function navigateStudentLesson(offset) { const target = AppState.studentLessonIndex + offset; if (!AppState.previewMode && AppState.studentLessons[target] && AppState.studentLessons[target].bloqueado) { Swal.fire('Contenido bloqueado', 'Completa primero el paso anterior para desbloquear esta actividad.', 'warning'); return; } AppState.studentLessonIndex = target; renderStudentCoursePlayer(); }
-async function completeStudentLesson() { const leccion = AppState.studentLessons[AppState.studentLessonIndex]; try { await CursosService.completarLeccion(leccion.id); if (AppState.cursoActual && !AppState.previewMode) { const currentId = leccion.id; AppState.cursoActual = await CursosService.aprender(AppState.cursoActual.id); AppState.studentLessons = buildStudentJourney(AppState.cursoActual); const updatedIndex = AppState.studentLessons.findIndex((item) => !item.es_actividad && Number(item.id) === Number(currentId)); AppState.studentLessonIndex = updatedIndex >= 0 ? updatedIndex : AppState.studentLessonIndex; } else { leccion.progreso = { completado: true }; AppState.studentLessons = applySequentialLocks(AppState.studentLessons); } renderStudentCoursePlayer(); if (isStudent()) await loadStudentCourses(); toastSuccess('Paso completado'); } catch (error) { Swal.fire('No se pudo registrar el avance', error.message, 'error'); } }
+let studentLessonCompletionInFlight = false;
+
+async function completeStudentLesson() {
+  if (studentLessonCompletionInFlight) return;
+  const lesson = AppState.studentLessons[AppState.studentLessonIndex];
+  if (!lesson || lesson.es_actividad) return;
+
+  // Recompute sequential locks even when the current step was already saved.
+  if (isJourneyItemComplete(lesson)) {
+    AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
+    renderStudentCoursePlayer();
+    return;
+  }
+
+  const shouldPersist = Boolean(AppState.cursoActual && !AppState.previewMode);
+  const container = getStudentPlayerContainer();
+  const button = container && container.querySelector('[onclick="completeStudentLesson()"], [onclick="completeHtmlLesson()"]');
+  const previousButtonState = button ? { disabled: button.disabled, html: button.innerHTML } : null;
+  let completionSaved = !shouldPersist;
+  studentLessonCompletionInFlight = true;
+  if (button) {
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando…';
+    button.setAttribute('aria-busy', 'true');
+  }
+
+  try {
+    let savedProgress = null;
+    if (shouldPersist) {
+      savedProgress = await CursosService.completarLeccion(lesson.id);
+      if (!savedProgress || savedProgress.completado !== true) {
+        throw new Error('El servidor no confirmó que el paso quedó completado. Vuelve a intentarlo.');
+      }
+    }
+    completionSaved = true;
+
+    lesson.completada = true;
+    lesson.progreso = {
+      ...(lesson.progreso || {}),
+      completado: true,
+      completado_at: savedProgress?.completado_at || new Date().toISOString(),
+    };
+    AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
+    renderStudentCoursePlayer();
+    if (isStudent()) {
+      loadStudentCourses().catch((refreshError) => console.warn('No se pudo actualizar el resumen de cursos.', refreshError));
+    }
+    toastSuccess('Paso completado');
+  } catch (error) {
+    if (completionSaved) {
+      console.warn('El paso se guardó, pero no se pudo actualizar la vista.', error);
+      Swal.fire('Paso registrado', 'El paso quedó guardado, pero no se pudo actualizar la pantalla. Recarga para continuar.', 'warning');
+    } else {
+      Swal.fire('No se pudo registrar el avance', error.message, 'error');
+    }
+  } finally {
+    studentLessonCompletionInFlight = false;
+    if (button?.isConnected && previousButtonState) {
+      button.disabled = previousButtonState.disabled;
+      button.innerHTML = previousButtonState.html;
+      button.removeAttribute('aria-busy');
+    }
+  }
+}
 
 async function finishStudentCourseAndDownloadCertificate() {
   if (!canFinishCurrentCourse()) return;
