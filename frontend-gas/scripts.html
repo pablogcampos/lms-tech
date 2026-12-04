@@ -1646,6 +1646,7 @@ async function submitInlineForumResponse(id, targetId) {
     Swal.fire('Respuesta requerida', 'Escribe tu participacion antes de publicarla.', 'warning');
     return;
   }
+  let submitNotice = 'Respuesta publicada.';
   try {
     await EvaluacionesService.responderForo(id, { texto });
     const isIntegratedForum = AppState.cursoActual && targetId.startsWith('integratedForum-');
@@ -1655,7 +1656,7 @@ async function submitInlineForumResponse(id, targetId) {
       const activity = AppState.studentLessons[currentIndex];
       if (activity && activity.es_actividad && Number(activity.id) === activityId) {
         activity.respuesta = { ...(activity.respuesta || {}), texto, estado: 'Enviado' };
-        if (activity.condicion_desbloqueo === 'Responder') activity.completada = true;
+        activity.completada = (activity.condicion_desbloqueo || 'Responder') === 'Responder';
       }
       AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
       try {
@@ -1666,12 +1667,18 @@ async function submitInlineForumResponse(id, targetId) {
       } catch (refreshError) {
         console.warn('No se pudo actualizar el recorrido del curso tras responder el foro.', refreshError);
       }
+      const updatedActivity = AppState.studentLessons.find((item) => item.es_actividad && Number(item.id) === activityId);
+      if (updatedActivity) {
+        submitNotice = isJourneyItemComplete(updatedActivity)
+          ? 'Respuesta guardada. Ya puedes avanzar al siguiente paso.'
+          : 'Respuesta enviada. El siguiente paso espera revision del formador.';
+      }
       renderStudentCoursePlayer();
-      if (isStudent()) await loadStudentCourses();
+      if (isStudent()) loadStudentCourses().catch((refreshError) => console.warn('No se pudo actualizar el resumen de cursos.', refreshError));
     } else {
       await loadForumWorkspace(id, targetId);
     }
-    toastSuccess('Respuesta publicada');
+    toastSuccess(submitNotice);
   } catch (error) {
     Swal.fire('No se pudo publicar', error.message, 'error');
   }
@@ -3023,19 +3030,65 @@ function canFinishCurrentCourse() {
 function renderStudentCurrentAction(leccion) {
   if (AppState.previewMode) return '<span class="preview-mode-label"><i class="fa-solid fa-eye"></i> Navegacion de prueba</span>';
   if (canFinishCurrentCourse()) return '<span class="preview-mode-label text-success"><i class="fa-solid fa-circle-check"></i> Curso completado</span>';
-  if (leccion.es_actividad && leccion.tipo_actividad === 'Foro') return '<span class="preview-mode-label"><i class="fa-solid fa-comments"></i> Participa directamente en el foro</span>';
+  if (leccion.es_actividad && leccion.tipo_actividad === 'Foro') {
+    const state = journeyActivityState(leccion);
+    const completed = isJourneyItemComplete(leccion);
+    const label = completed ? 'Participacion registrada' : (leccion.respuesta ? state.label : 'Participa en el foro');
+    const needsReview = Boolean(leccion.respuesta && (leccion.condicion_desbloqueo || 'Responder') !== 'Responder');
+    const detail = state.message || (completed ? 'Tu avance esta guardado. Ya puedes continuar.' : needsReview ? 'Tu respuesta fue enviada y espera revision del formador.' : 'Publica tu respuesta para continuar.');
+    return '<span class="student-current-status ' + (state.className || '') + '" role="status"><i class="fa-solid ' + (completed ? 'fa-circle-check' : state.icon || 'fa-comments') + '" aria-hidden="true"></i><span><strong>' + escapeHtml(label) + '</strong><small>' + escapeHtml(detail) + '</small></span></span>';
+  }
   if (leccion.es_actividad && leccion.tipo_actividad === 'Evaluacion') return '<span class="preview-mode-label"><i class="fa-solid fa-clipboard-check"></i> Responde la evaluacion en esta seccion</span>';
   if (leccion.es_actividad) return `<button class="btn btn-outline-info" onclick="openJourneyActivity(${AppState.studentLessonIndex})"><i class="fa-solid fa-list-check me-2"></i>${leccion.completada ? 'Ver actividad' : 'Completar actividad'}</button>`;
   const completed = isJourneyItemComplete(leccion);
-  return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()"><i class="fa-solid fa-check me-2"></i>${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
+  const isGenially = leccion.tipo_contenido === 'HTML' && /(genially\.com|genial\.ly)/i.test(String(leccion.contenido_html || ''));
+  const actionLabel = isGenially ? 'Termine el material' : 'Marcar como completado';
+  return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()"><i class="fa-solid fa-check me-2"></i>${completed ? 'Paso completado' : actionLabel}</button>`;
 }
+function studentNextActionHint(current, next, isLast) {
+  if (!current) return '';
+  if (AppState.previewMode) return next ? 'Vista previa: siguiente actividad, ' + next.titulo + '.' : 'Ultimo paso de la vista previa.';
+  if (current.es_actividad && current.tipo_actividad === 'Foro') {
+    const condition = current.condicion_desbloqueo || 'Responder';
+    if (condition === 'Responder') {
+      if (isJourneyItemComplete(current)) return next ? 'Respuesta guardada. Siguiente: ' + next.titulo + '.' : 'Respuesta guardada. Puedes finalizar el curso.';
+      return current.respuesta ? 'Tu respuesta esta guardada; actualizando el avance del curso.' : 'Publica o actualiza tu respuesta para desbloquear el siguiente paso.';
+    }
+    const state = journeyActivityState(current);
+    if (state.message) return state.message;
+    if (condition === 'Calificacion') return current.respuesta ? 'Tu respuesta esta enviada y espera la revision del formador.' : 'Publica tu respuesta; el formador debe revisarla para desbloquear el siguiente paso.';
+    const minimum = Math.max(1, Number(current.minimo_estrellas) || 1);
+    const stars = Number(current.respuesta && current.respuesta.estrellas) || 0;
+    if (current.respuesta && current.respuesta.estado === 'Calificado' && stars < minimum) return 'Tu respuesta recibio ' + stars + ' estrellas; se requieren al menos ' + minimum + '.';
+    return current.respuesta ? 'Tu respuesta esta pendiente de revision del formador.' : 'Publica tu respuesta; se requieren al menos ' + minimum + ' estrellas del formador.';
+  }
+  if (current.es_actividad && current.tipo_actividad === 'Evaluacion') {
+    const state = journeyActivityState(current);
+    if (state.message) return state.message;
+    if (current.condicion_desbloqueo === 'CalificacionManual') return current.intento ? 'Tu evaluacion espera revision del formador.' : 'Envia la evaluacion para que el formador la revise.';
+    return current.condicion_desbloqueo === 'Responder' ? 'Envia la evaluacion para desbloquear el siguiente paso.' : 'Aprueba la evaluacion para desbloquear el siguiente paso.';
+  }
+  if (current.es_actividad) return current.mensaje_bloqueo || 'Completa esta actividad para desbloquear el siguiente paso.';
+  if (!isJourneyItemComplete(current)) return next ? 'Marca este paso como completado para desbloquear: ' + next.titulo + '.' : 'Marca este ultimo paso como completado para finalizar el curso.';
+  if (next && next.bloqueado) return next.mensaje_bloqueo || 'Completa el requisito pendiente del temario para continuar.';
+  return next ? 'A continuacion: ' + next.titulo + '.' : 'Este es el ultimo paso del curso.';
+}
+
 function renderStudentNextAction() {
   if (canFinishCurrentCourse()) {
-    return '<button class="btn btn-gold" type="button" onclick="finishStudentCourseAndDownloadCertificate()"><i class="fa-solid fa-award me-2"></i>Finalizar curso y obtener certificado</button>';
+    return '<div class="student-next-action is-complete"><button class="btn btn-gold" type="button" onclick="finishStudentCourseAndDownloadCertificate()"><i class="fa-solid fa-award me-2"></i>Finalizar curso y obtener certificado</button><span class="student-next-action-hint" role="status">Completaste todos los pasos. Descarga tu certificado para cerrar el curso.</span></div>';
   }
+  const current = AppState.studentLessons[AppState.studentLessonIndex];
   const next = AppState.studentLessons[AppState.studentLessonIndex + 1];
-  const disabled = AppState.studentLessonIndex >= AppState.studentLessons.length - 1 || (next && next.bloqueado) ? 'disabled' : '';
-  return `<button class="btn btn-gold" ${disabled} onclick="navigateStudentLesson(1)">Siguiente<i class="fa-solid fa-arrow-right ms-2"></i></button>`;
+  const isLast = AppState.studentLessonIndex >= AppState.studentLessons.length - 1;
+  if (AppState.previewMode) {
+    const previewDisabled = isLast || (next && next.bloqueado) ? 'disabled' : '';
+    return '<button class="btn btn-gold" type="button" ' + previewDisabled + ' onclick="navigateStudentLesson(1)">Siguiente<i class="fa-solid fa-arrow-right ms-2"></i></button>';
+  }
+  const blocked = isLast || !isJourneyItemComplete(current) || Boolean(next && next.bloqueado);
+  const disabled = blocked ? 'disabled aria-disabled="true"' : '';
+  const hint = studentNextActionHint(current, next, isLast);
+  return '<div class="student-next-action ' + (blocked ? 'is-blocked' : 'is-available') + '"><button class="btn btn-gold" type="button" ' + disabled + ' onclick="navigateStudentLesson(1)">Siguiente<i class="fa-solid fa-arrow-right ms-2"></i></button><span class="student-next-action-hint" role="status">' + escapeHtml(hint) + '</span></div>';
 }
 
 function renderStudentCoursePlayer() {
