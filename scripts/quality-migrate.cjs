@@ -2,6 +2,13 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sql=fs.readFileSync(path.join(__dirname,'../migrations/20261204_quality_center.sql'),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
+function clientConfig(value){
+ const url=new URL(value);
+ // Connection-string SSL options otherwise replace pg's explicit CA configuration.
+ for(const key of ['ssl','sslmode','sslcert','sslkey','sslrootcert','sslnegotiation','uselibpqcompat'])url.searchParams.delete(key);
+ const ca=fs.readFileSync(path.join(__dirname,'certs/supabase-prod-ca-2021.crt'),'utf8');
+ return {connectionString:url.toString(),ssl:{rejectUnauthorized:true,ca:[...require('node:tls').rootCertificates,ca]},connectionTimeoutMillis:15000,query_timeout:100000};
+}
 function sameProject(connection,api){
  const db=new URL(connection),rest=new URL(api);
  const ref=rest.hostname.match(/^([a-z0-9-]+)\.supabase\.co$/)?.[1];
@@ -60,7 +67,7 @@ async function main(){
   const value=process.env.SUPABASE_DB_URL?.trim().replace(/^(['"])(.*)\1$/,'$2');
   if(!value)throw Object.assign(Error('Direct database URL required'),{code:'QUALITY_DB_URL'});
   sameProject(value,process.env.SUPABASE_URL?.trim().replace(/^(['"])(.*)\1$/,'$2'));
-  const {Client}=require('pg');client=new Client({connectionString:value,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:15000,query_timeout:100000});await client.connect();
+  const {Client}=require('pg');client=new Client(clientConfig(value));await client.connect();
   const secure=await client.query('select ssl from pg_stat_ssl where pid=pg_backend_pid()');
   if(!secure.rows[0]?.ssl)throw Object.assign(Error('Encrypted connection required'),{code:'QUALITY_TLS'});
   stage='transactional-validation';await validate(client);console.log('Quality: SQL and private permissions validated; validation schema rolled back.');
@@ -70,4 +77,4 @@ async function main(){
  finally{if(client)await client.end().catch(()=>{});}
 }
 if(require.main===module)main();
-module.exports={validate,migrate,inspect,sameProject};
+module.exports={validate,migrate,inspect,sameProject,clientConfig};
