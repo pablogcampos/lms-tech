@@ -73,9 +73,13 @@ npm audit --omit=dev
 
 En PowerShell: $env:QUALITY_BROWSER_TEST='1'; npm run test:quality. La prueba detecta Edge en Windows. En otros entornos: npx playwright install chromium, o configurar QUALITY_BROWSER_PATH. Las verificaciones existentes de cursos, evaluación, progreso/certificados, archivos, DNI y roles se ejecutaron correctamente.
 
-## Despliegue en Railway — pendiente de autorización
+## Despliegue en Railway
 
-No se modificó main ni se aplicó la migración en Supabase de producción.
+Actualización de publicación autorizada: Railway ejecuta ahora `node scripts/quality-migrate.cjs` como pre-deploy. Usa la variable existente SUPABASE_DB_URL únicamente dentro de Railway, exige conexión cifrada y comprueba primero el SQL y los permisos en un esquema aislado que se revierte íntegramente. No introduce usuarios ni incidencias de muestra. Después aplica la migración aditiva bajo transacción y bloqueo, verifica RLS y permisos, recarga el esquema de PostgREST y comprueba acceso REST a las once tablas. Un error detiene el nuevo despliegue.
+
+Dependencia adicional: pg. La prueba `node scripts/test-quality-migration.cjs` verifica aislamiento, rollback, repetición segura, permisos y ausencia de registros de muestra. SUPABASE_DB_URL debe corresponder al mismo proyecto que SUPABASE_URL; sus credenciales necesitan crear tablas, funciones y asignar permisos. Las claves permanecen en las variables de Railway.
+
+La migración es aditiva y no reemplaza datos existentes del LMS. El pre-deploy verifica que SUPABASE_DB_URL y SUPABASE_URL correspondan al mismo proyecto antes de ejecutar SQL.
 
 1. Crear un entorno de validación con una base Supabase separada y el esquema actual del LMS. Aplicar migrations/20261204_quality_center.sql con el administrador de la base.
 2. Mantener DATA_MODE=supabase, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y JWT_SECRET del entorno; no se requieren credenciales adicionales ni un volumen de Railway. Usar las claves del entorno de pruebas, nunca las de producción en pruebas.
