@@ -1,0 +1,73 @@
+// Railway pre-deploy gate. Credentials stay inside Railway; logs contain no data.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const sql=fs.readFileSync(path.join(__dirname,'../migrations/20261204_quality_center.sql'),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'');
+const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
+function sameProject(connection,api){
+ const db=new URL(connection),rest=new URL(api);
+ const ref=rest.hostname.match(/^([a-z0-9-]+)\.supabase\.co$/)?.[1];
+ const direct=db.hostname.match(/^db\.([a-z0-9-]+)\.supabase\.co$/)?.[1];
+ const pooled=db.hostname.endsWith('.pooler.supabase.com')?decodeURIComponent(db.username).split('.').at(-1):null;
+ if(!ref||rest.protocol!=='https:'||!['postgres:','postgresql:'].includes(db.protocol)||(direct||pooled)!==ref)throw Object.assign(Error('Database and REST targets differ'),{code:'QUALITY_TARGET'});
+}
+async function inspect(client,schema){
+ for(const name of tables){
+  const table=schema+'.quality_'+name;
+  const r=await client.query("select relrowsecurity as rls from pg_class where oid=$1::regclass",[table]);
+  if(!r.rows[0]?.rls)throw Object.assign(Error('RLS required'),{code:'QUALITY_RLS'});
+  const rights=await client.query("select has_table_privilege('anon',$1,'SELECT') as anon,has_table_privilege('authenticated',$1,'SELECT') as authenticated,has_table_privilege('service_role',$1,'SELECT,INSERT') as service",[table]);
+  if(rights.rows[0].anon||rights.rows[0].authenticated||!rights.rows[0].service)throw Object.assign(Error('Private grants required'),{code:'QUALITY_GRANTS'});
+ }
+ const r=await client.query("select has_function_privilege('anon',$1,'EXECUTE') as exposed,has_function_privilege('service_role',$1,'EXECUTE') as service",[schema+'.quality_create_alert(jsonb,jsonb)']);
+ if(r.rows[0].exposed||!r.rows[0].service)throw Object.assign(Error('Private RPC required'),{code:'QUALITY_RPC'});
+}
+async function validate(client){
+ const schema='quality_validate_'+crypto.randomBytes(8).toString('hex');
+ await client.query('begin');
+ try{
+  await client.query("set local statement_timeout='90s'");
+  await client.query('create schema '+schema);
+  await client.query('set local search_path='+schema);
+  // Structure only: no sample users, leads or alerts are inserted.
+  await client.query('create table '+schema+'.roles(id bigserial primary key,nombre text unique,descripcion text);create table '+schema+'.usuarios(id bigserial primary key)');
+  await client.query(sql.replace(/public\./g,schema+'.').replace(/set search_path=public/g,'set search_path='+schema));
+  await inspect(client,schema);
+ }finally{await client.query('rollback');}
+}
+async function migrate(client){
+ await client.query('begin');
+ try{
+  await client.query("set local lock_timeout='15s';set local statement_timeout='90s'");
+  await client.query("select pg_advisory_xact_lock(20261204,1)");
+  await client.query(sql);
+  await inspect(client,'public');
+  await client.query("notify pgrst, 'reload schema'");
+  await client.query('commit');
+ }catch(error){await client.query('rollback');throw error;}
+}
+async function restCheck(){
+ const db=require('../src/config/supabase');
+ if(db.isLocalDatabase)throw Object.assign(Error('Supabase mode required'),{code:'QUALITY_MODE'});
+ for(let attempt=0;attempt<15;attempt++){
+  const outcomes=await Promise.all(tables.map(t=>db.from('quality_'+t).select('*',{head:true,count:'exact'}).limit(0)));
+  if(outcomes.every(r=>!r.error))return;
+  await new Promise(resolve=>setTimeout(resolve,2000));
+ }
+ throw Object.assign(Error('REST schema not ready'),{code:'QUALITY_REST'});
+}
+async function main(){
+ let stage='connection',client;
+ try{
+  const value=process.env.SUPABASE_DB_URL?.trim().replace(/^(['"])(.*)\1$/,'$2');
+  if(!value)throw Object.assign(Error('Direct database URL required'),{code:'QUALITY_DB_URL'});
+  sameProject(value,process.env.SUPABASE_URL?.trim().replace(/^(['"])(.*)\1$/,'$2'));
+  const {Client}=require('pg');client=new Client({connectionString:value,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:15000,query_timeout:100000});await client.connect();
+  const secure=await client.query('select ssl from pg_stat_ssl where pid=pg_backend_pid()');
+  if(!secure.rows[0]?.ssl)throw Object.assign(Error('Encrypted connection required'),{code:'QUALITY_TLS'});
+  stage='transactional-validation';await validate(client);console.log('Quality: SQL and private permissions validated; validation schema rolled back.');
+  stage='migration';await migrate(client);console.log('Quality: additive migration committed. No sample incidents inserted.');
+  stage='rest-validation';await restCheck();console.log('Quality: Supabase REST access verified. Ready for deployment.');
+ }catch(error){console.error('Quality deployment stopped: '+stage+' ['+(error.code||'VALIDATION_FAILED')+']');process.exitCode=1;}
+ finally{if(client)await client.end().catch(()=>{});}
+}
+if(require.main===module)main();
+module.exports={validate,migrate,inspect,sameProject};

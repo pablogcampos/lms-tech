@@ -68,6 +68,15 @@ app.use('/api/certificados', certificadosRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/tutor-lite', require('./routes/tutor-lite.routes')); 
 app.use('/api/learning', require('./routes/learning-workspace.routes'));
+app.use('/api/quality', require('./quality/routes').createRouter());
+app.use(['/centro-calidad','/quality'],(req,res,next)=>{
+  res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+  next();
+});
+app.get('/centro-calidad', (req,res) => {
+  res.set('Cache-Control','no-store');
+  res.sendFile(path.join(publicDir,'quality','index.html'));
+});
 if (isOfflineMode) app.use('/uploads', express.static(path.join(path.dirname(require('./config/local-database').databasePath), 'uploads'), { dotfiles:'deny', fallthrough:false, setHeaders(res){ res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Security-Policy',"sandbox; default-src 'none'; style-src 'unsafe-inline'"); } }));
 
 app.use(express.static(publicDir));

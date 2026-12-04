@@ -26,6 +26,7 @@ const build = () => {
 
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(path.join(outputDir, 'index.html'), html, 'utf8');
+  fs.cpSync(path.join(sourceDir, 'quality'), path.join(outputDir, 'quality'), { recursive: true });
   if (fs.existsSync(assetsSourceDir)) {
     fs.cpSync(assetsSourceDir, assetsOutputDir, { recursive: true });
   }
