@@ -69,9 +69,13 @@ function renderStudentHtml(lesson){
 }
 function enhanceHtmlViewer(lesson,container){
  const previousRoot=HtmlViewer.root,previousKey=HtmlViewer.lessonKey;
- const lessonKey=[AppState.cursoActual?.id||'',lesson.es_actividad?'activity-'+(lesson.tipo_actividad||''):'lesson',lesson.id??''].join(':');
- const resumeImmersive=previousKey===lessonKey&&previousRoot?.classList.contains("html-immersive");
- const exitFullscreen=previousKey!==null&&previousKey!==lessonKey&&document.fullscreenElement===document.getElementById('studentCoursePlayerBody');
+ const courseKey=String(AppState.cursoActual?.id??'');
+ const previousCourseKey=previousKey===null?null:previousKey.slice(0,previousKey.indexOf(':'));
+ const sameCourse=previousCourseKey===courseKey;
+ const lessonKey=[courseKey,lesson.es_actividad?'activity-'+(lesson.tipo_actividad||''):'lesson',lesson.id??''].join(':');
+ // Preserve immersive mode while the learner moves between steps in this course.
+ const resumeImmersive=sameCourse&&previousRoot?.classList.contains("html-immersive");
+ const exitFullscreen=previousCourseKey!==null&&!sameCourse&&document.fullscreenElement===document.getElementById('studentCoursePlayerBody');
  const generation=++HtmlViewer.generation;
  HtmlViewer.observer?.disconnect();clearTimeout(HtmlViewer.idleTimer);clearTimeout(HtmlViewer.noticeTimer);HtmlViewer.root=null;HtmlViewer.lessonKey=null;
  if(exitFullscreen&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
