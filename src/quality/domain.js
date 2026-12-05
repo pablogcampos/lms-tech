@@ -29,10 +29,12 @@ function text(value, name, max=500, required=true) {
 function instant(value, name) {
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?([zZ]|[+-]\d{2}:\d{2})$/.test(value))fail('Indica fecha, hora y zona horaria: '+name);
   const [year,month,day]=value.slice(0,10).split('-').map(Number),calendar=new Date(Date.UTC(year,month-1,day));
+  const clock=value.slice(11,19).match(/^(\d{2}):(\d{2})(?::(\d{2}))?/);if(!clock||+clock[1]>23||+clock[2]>59||+(clock[3]||0)>59)fail('Hora inválida: '+name);
   if(calendar.getUTCFullYear()!==year||calendar.getUTCMonth()!==month-1||calendar.getUTCDate()!==day)fail('Fecha inválida: '+name);
   const d=new Date(value);if(!Number.isFinite(d.getTime()))fail('Fecha inválida: '+name);return d.toISOString();
 }
 function sla(input, limit=60) {
+  if(input.unanswered===true&&input.responded_at)fail('Existe una primera respuesta: revisa el estado y el horario antes de registrar');
   if(!Number.isInteger(limit)||limit<1||limit>86400)fail('SLA inválido');
   const assigned=instant(input.assigned_at,'asignación'), detected=instant(input.detected_at,'detección');
   const unanswered=input.unanswered===true;

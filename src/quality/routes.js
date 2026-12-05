@@ -24,6 +24,7 @@ function createRouter({db=require('../config/supabase'),auth=require('../service
  router.put('/configuration/:kind',wrap(async(req,res)=>res.json(await service.configure(req.actor,req.params.kind,req.body))));
  router.get('/dashboard',wrap(async(req,res)=>res.json(await service.dashboard(req.actor,req.query))));
  router.get('/alerts',wrap(async(req,res)=>res.json(await service.list(req.actor,req.query))));
+ router.post('/alerts/check',wrap(async(req,res)=>res.json(await service.duplicate(req.actor,req.body))));
  router.get('/alerts/export',wrap(async(req,res)=>{res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment('alertas-calidad.xlsx').send(Buffer.from(await service.exportAlerts(req.actor,req.query)));}));
  router.get('/alerts/:id',wrap(async(req,res)=>res.json(await service.get(req.actor,req.params.id))));
  router.post('/alerts',upload.array('evidence',5),wrap(async(req,res)=>res.status(201).json(await service.create(req.actor,input(req),req.files||[]))));

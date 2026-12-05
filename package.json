@@ -24,6 +24,7 @@
   "license": "ISC",
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
+    "@tesseract.js-data/spa": "1.0.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -35,6 +36,7 @@
     "pg": "^8.23.1",
     "sanitize-html": "^2.17.5",
     "sharp": "^0.35.6",
+    "tesseract.js": "7.0.0",
     "ws": "^8.21.0",
     "yauzl": "^3.4.0"
   },

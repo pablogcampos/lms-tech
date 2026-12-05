@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),M=require('../frontend-gas/quality/mantra');
+const full=M.extract('Asesor: José Pérez\nID Lead: ABC-123\nCampaña: Movistar\nAsignación: 04/12/2026 23:59:30\nEstado: Sin primera respuesta');
+assert.equal(full.fields.lead_id,'ABC-123');assert.equal(full.fields.assigned_at,'2026-12-04T23:59:30');assert.equal(full.fields.response_state,'unanswered');
+assert.equal(M.extract('Cliente: hola 10:23\nAsesor: José').fields.assigned_at,undefined);assert.equal(M.extract('Cliente: hola 10:23').fields.response_state,undefined);
+assert.equal(M.extract('Fecha de asignación: 04/12/2026\nHora de asignación: 11:20 pm').fields.assigned_at,'2026-12-04T23:20:00');
+assert.equal(M.extract('Hora de asignación: 10:23').fields.assigned_at,undefined);
+assert.equal(M.extract('Asignación\n05/12/2026 10:23:00').fields.assigned_at,'2026-12-05T10:23:00');
+assert.equal(M.extract('Primera respuesta humana: 05/12/2026 00:01:00').fields.response_state,'responded');
+assert.ok(M.extract('Estado: Sin primera respuesta\nPrimera respuesta humana: 05/12/2026 00:01:00').conflicts.includes('response_state'));
+assert.equal(M.extract('ID Lead: AA\nID Lead: BB').fields.lead_id,undefined);
+for(const invalid of ['31/02/2026 12:00','05/12/2026 24:00','05/12/2026 10:60','05/12/2026 00:00 pm'])assert.equal(M.localDate(invalid),null);
+assert.equal(M.extract('ID Lead: <script>alert(1)</script>').fields.lead_id,undefined);
+const people=[{id:'1',identifier:'A-01',name:'José Pérez',active:true},{id:'2',identifier:'A-02',name:'Jose Pérez',active:true},{id:'3',identifier:'A-03',name:'Maria Torres',active:true}];
+assert.equal(M.matchAdvisors('a-01',people).exact.id,'1');assert.equal(M.matchAdvisors(' josé  pérez ',people).exact,null);assert.equal(M.matchAdvisors('Jose',people).options.length,2);assert.equal(M.matchAdvisors('María Torres',people).exact.id,'3');assert.equal(M.matchAdvisors('Maria Torrez',people).exact,null);assert.equal(M.matchAdvisors('Maria Torrez',people).options.length,1);assert.equal(M.matchAdvisors('Sin registro',people).options.length,0);
+assert.equal(M.merge({value:'VALIDATED',confirmed:true},'OCR').value,'VALIDATED');assert.equal(M.merge({value:'ONE',confirmed:false},'TWO').conflict,true);
+console.log('PASS Mantra: explicit evidence, unknown response, invalid dates, conflicts, exact/ambiguous/fuzzy advisers, preserved corrections');

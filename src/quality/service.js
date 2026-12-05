@@ -78,7 +78,14 @@ function createService(db) {
  }
  async function create(a,input,files) {
   author(a);id(input.request_key);if(!files.length)D.fail('Adjunta al menos una evidencia');
-  const evidence=await images(files),hash=D.fingerprint({input,evidence});
+  if(input.smart_intake===true&&input.reviewed!==true)D.fail('Valida los datos y las evidencias antes de guardar');
+  const {intake_metrics,...stableInput}=input;
+  const metrics={};if(intake_metrics&&typeof intake_metrics==='object'){
+   for(const key of ['registration_ms','ocr_ms','auto_fields','corrected_fields','ocr_errors','duplicate_checks']){
+    const n=intake_metrics[key];if(Number.isFinite(n)&&n>=0)metrics[key]=Math.min(Math.round(n),key.endsWith('_ms')?86400000:1000);
+   }metrics.mode=intake_metrics.mode==='ocr'?'ocr':'manual';metrics.source='client';
+  }
+  const evidence=await images(files),hash=D.fingerprint({input:stableInput,evidence});
   const existing=await rows(table('alerts').select('id,request_hash').eq('auditor_id',a.id).eq('request_key',input.request_key).maybeSingle());
   if(existing){if(existing.request_hash!==hash)D.fail('Esta solicitud ya fue guardada con otros datos. Abre una nueva alerta.',409);return {alert:await get(a,existing.id),duplicate:true};}
   const cat=await catalogs(a),advisor=cat.advisors.find(p=>p.id===input.advisor_id&&p.active);
@@ -89,9 +96,16 @@ function createService(db) {
   if(timing.excess_seconds<=0)D.fail('El SLA aún no ha vencido. No corresponde emitir una alerta.');
   if(!input.unanswered&&input.human_response!==true)D.fail('Confirma que la respuesta corresponde a una persona, no al bot');
   const alert={request_key:input.request_key,request_hash:hash,auditor_id:a.id,auditor_name:a.name,campaign_id:campaign.id,campaign_name:campaign.name,supervisor_id:supervisor.id,supervisor_name:supervisor.name,advisor_id:advisor.id,advisor_name:advisor.name,lead_id:D.text(input.lead_id,'ID lead',100),...timing,observation:D.text(input.observation||D.observation(timing.unanswered),'observación',2000),template_id:cat.template.id};
-  delete alert.status;alert.message=D.message(alert,cat.template.body);
+  delete alert.status;alert.message=D.message(alert,cat.template.body);alert.intake_metrics=metrics;
   const saved=await rows(db.rpc('quality_create_alert',{p_alert:alert,p_evidence:evidence}));
   return {alert:await get(a,saved.id),duplicate:saved.duplicate};
+ }
+ async function duplicate(a,input){
+  author(a);const advisor=await rows(table('advisors').select('*').eq('id',id(input.advisor_id)).maybeSingle());
+  if(!advisor)D.fail('Asesor no encontrado',404);
+  const found=await rows(table('alerts').select('id,code,created_at,state,advisor_id,advisor_name,type').eq('campaign_id',advisor.campaign_id).eq('lead_id',D.text(input.lead_id,'ID lead',100)).eq('assigned_at',D.instant(input.assigned_at,'asignación')).maybeSingle());
+  if(found)await audit(a,'duplicate-detected',found.id);
+  return {duplicate:!!found,alert:found||null};
  }
  async function follow(a,alertId,input,files) {
   const original=await get(a,alertId,false);
@@ -161,7 +175,7 @@ function createService(db) {
   for(const r of records)sheet.addRow(Object.fromEntries(Object.entries(r).map(([k,v])=>[k,k.endsWith('_at')&&v?D.lima(v):v])));
   sheet.views=[{state:'frozen',ySplit:1}];sheet.autoFilter='A1:R1';sheet.getRow(1).font={bold:true};await audit(a,'export-alerts',String(records.length));return wb.xlsx.writeBuffer();
  }
- return {actor,audit,catalogs,get,list,create,follow,evidence,configure,configuration,importPreview,importAdvisors,exportAlerts,
+ return {actor,audit,catalogs,get,list,create,duplicate,follow,evidence,configure,configuration,importPreview,importAdvisors,exportAlerts,
   dashboard:async(a,f)=>D.dashboard(await list(a,f,true),(await catalogs(a)).settings.recurrence)};
 }
 module.exports={createService,images};

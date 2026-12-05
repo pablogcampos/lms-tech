@@ -70,7 +70,7 @@ app.use('/api/tutor-lite', require('./routes/tutor-lite.routes'));
 app.use('/api/learning', require('./routes/learning-workspace.routes'));
 app.use('/api/quality', require('./quality/routes').createRouter());
 app.use(['/centro-calidad','/quality'],(req,res,next)=>{
-  res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+  res.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
   next();
 });
 app.get('/centro-calidad', (req,res) => {
