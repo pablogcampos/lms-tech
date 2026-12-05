@@ -16,6 +16,11 @@ function sameProject(connection,api){
  const pooled=db.hostname.endsWith('.pooler.supabase.com')?decodeURIComponent(db.username).split('.').at(-1):null;
  if(!ref||rest.protocol!=='https:'||!['postgres:','postgresql:'].includes(db.protocol)||(direct||pooled)!==ref)throw Object.assign(Error('Database and REST targets differ'),{code:'QUALITY_TARGET'});
 }
+function verifyClientTls(client){
+ // pg_stat_ssl describes the pooler's upstream link, not this client's TLS socket.
+ const stream=client.connection?.stream;
+ if(!stream?.encrypted||!stream.authorized)throw Object.assign(Error('Verified encrypted connection required'),{code:'QUALITY_TLS'});
+}
 async function inspect(client,schema){
  for(const name of tables){
   const table=schema+'.quality_'+name;
@@ -68,8 +73,7 @@ async function main(){
   if(!value)throw Object.assign(Error('Direct database URL required'),{code:'QUALITY_DB_URL'});
   sameProject(value,process.env.SUPABASE_URL?.trim().replace(/^(['"])(.*)\1$/,'$2'));
   const {Client}=require('pg');client=new Client(clientConfig(value));await client.connect();
-  const secure=await client.query('select ssl from pg_stat_ssl where pid=pg_backend_pid()');
-  if(!secure.rows[0]?.ssl)throw Object.assign(Error('Encrypted connection required'),{code:'QUALITY_TLS'});
+  verifyClientTls(client);
   stage='transactional-validation';await validate(client);console.log('Quality: SQL and private permissions validated; validation schema rolled back.');
   stage='migration';await migrate(client);console.log('Quality: additive migration committed. No sample incidents inserted.');
   stage='rest-validation';await restCheck();console.log('Quality: Supabase REST access verified. Ready for deployment.');
@@ -77,4 +81,4 @@ async function main(){
  finally{if(client)await client.end().catch(()=>{});}
 }
 if(require.main===module)main();
-module.exports={validate,migrate,inspect,sameProject,clientConfig};
+module.exports={validate,migrate,inspect,sameProject,clientConfig,verifyClientTls};
