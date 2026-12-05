@@ -1,46 +1,49 @@
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+const {chromium}=require('playwright'),fs=require('fs'),sharp=require('sharp');
 module.exports=async({base,advisor,png,check,assert})=>{
- const executable=process.env.QUALITY_BROWSER_PATH;
  const fallback='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
- const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:fs.existsSync(fallback)?{executablePath:fallback}:{})});
- try {
-  const context=await browser.newContext({viewport:{width:1440,height:1000},permissions:['clipboard-read','clipboard-write'],acceptDownloads:true});
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await check('browser password login, dashboard and new alert layout',async()=>{
-   await page.goto(base+'/centro-calidad');await page.locator('#loginForm [name=usuario]').fill('1');await page.locator('#loginForm [name=password]').fill('test-password');await page.locator('#loginForm button').click();
-   await page.locator('.kpis').waitFor();await page.locator('aside>.primary').click();await page.locator('#alertForm').waitFor();
-   await page.locator('[name=advisor_id]').selectOption(advisor);await page.locator('[name=lead_id]').fill('BROWSER-TEST');
-   const local=d=>new Date(d-5*3600000).toISOString().slice(0,19);
-   await page.locator('[name=assigned_at]').fill(local(Date.now()-300000));await page.locator('[name=detected_at]').fill(local(Date.now()));
-   assert.ok((await page.locator('[name=campaign]').inputValue()).includes('Campaña'));
+ const browser=await chromium.launch({headless:true,executablePath:process.env.QUALITY_BROWSER_PATH||(fs.existsSync(fallback)?fallback:undefined)});
+ try{
+  const context=await browser.newContext({viewport:{width:1366,height:768},permissions:['clipboard-read','clipboard-write'],acceptDownloads:true});
+  const page=await context.newPage(),errors=[],foreign=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))foreign.push(r.url());});
+  const local=d=>new Date(d-5*3600000).toISOString().slice(0,19),assigned=local(Date.now()-300000);
+  const lines=['MANTRA - Caso de prueba','ID Asesor: ASESOR-1','ID Lead: OCR-TEST-101','Asignación: '+assigned.replace('T',' '),'Estado: Sin primera respuesta'];
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360"><rect width="1200" height="360" fill="white"/>'+lines.map((text,i)=>'<text x="35" y="'+(55+i*60)+'" font-size="32" font-family="Arial" fill="black">'+text+'</text>').join('')+'</svg>';
+  const fixture=await sharp(Buffer.from(svg)).png().toBuffer();
+  const upload=async bytes=>{await page.locator('#files').setInputFiles({name:'captura.png',mimeType:'image/png',buffer:bytes});await page.waitForFunction(()=>Q.files.length>0&&Q.intake.pending===0,null,{timeout:100000});};
+  const manual=async(lead,time=assigned)=>{await page.locator('#advisorSearch').fill('ASESOR-1');await page.locator('[data-pick="'+advisor+'"]').click();await page.locator('[name=lead_id]').fill(lead);await page.locator('[name=assigned_at]').fill(time);await page.locator('[name=detected_at]').fill(local(Date.now()));await page.locator('[name=response_state]').selectOption('unanswered');await page.locator('#reviewed').check();};
+  await check('browser admin login and local real OCR at 1366x768',async()=>{
+   await page.goto(base+'/centro-calidad');await page.locator('#loginForm [name=usuario]').fill('1');await page.locator('#loginForm [name=password]').fill('test-password');await page.locator('#loginForm button').click();await page.locator('.kpis').waitFor();await page.locator('aside>.primary').click();
+   await page.evaluate(async b=>{await navigator.clipboard.write([new ClipboardItem({'image/png':new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/png'})})]);},fixture.toString('base64'));
+   const before=Date.now();await page.locator('#content').focus();await page.keyboard.press('Control+V');await page.waitForFunction(()=>Q.files.length===1&&Q.intake.pending===0,null,{timeout:100000});
+   assert.equal(await page.locator('[name=lead_id]').inputValue(),'OCR-TEST-101');assert.equal(await page.locator('[name=advisor_id]').inputValue(),advisor);assert.equal(await page.locator('[name=assigned_at]').inputValue(),assigned);assert.equal(await page.locator('[name=response_state]').inputValue(),'unanswered');
+   const detection=await page.locator('[name=detected_at]').inputValue();assert.ok(Math.abs(Date.parse(detection+'-05:00')-before)<3000);assert.equal(await page.locator('#save').isDisabled(),true);
+   assert.deepEqual(foreign,[]);await page.evaluate(()=>scrollTo(0,0));fs.mkdirSync('.tools/screenshots',{recursive:true});await page.screenshot({path:'.tools/screenshots/quality-smart-desktop.png'});const button=await page.locator('#save').boundingBox();assert.ok(button.y+button.height<=768);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   });
-  await check('browser native clipboard paste and image redaction',async()=>{
-   await page.evaluate(async base64=>{const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));await navigator.clipboard.write([new ClipboardItem({'image/png':new Blob([bytes],{type:'image/png'})})]);},png.toString('base64'));
-   await page.locator('#drop').focus();await page.keyboard.press('Control+V');await page.locator('#evidence figure').waitFor();
-   await page.locator('[data-image="0"]').click();await page.locator('#imageDialog').waitFor();const box=await page.locator('#imageCanvas').boundingBox();
-   await page.mouse.move(box.x+5,box.y+5);await page.mouse.down();await page.mouse.move(box.x+40,box.y+35);await page.mouse.up();
-   await page.locator('#applyEdit').click();const pixel=await page.locator('#imageCanvas').evaluate(c=>[...c.getContext('2d').getImageData(10,10,1,1).data]);assert.deepEqual(pixel,[16,24,32,255]);await page.locator('#saveImage').click();
-   await page.locator('#imageDialog').waitFor({state:'hidden'});assert.equal(await page.locator('#previewEvidence img').count(),1);
-   fs.mkdirSync('.tools/screenshots',{recursive:true});await page.screenshot({path:'.tools/screenshots/quality-alert.png',fullPage:true});
+  await check('manual correction survives reprocessing; redaction and text paste work',async()=>{
+   await page.locator('[name=lead_id]').fill('BROWSER-TEST');await page.locator('[data-image="0"]').click();await page.locator('#imageDialog').waitFor({state:'visible'});const box=await page.locator('#imageCanvas').boundingBox();await page.mouse.move(box.x+2,box.y+2);await page.mouse.down();await page.mouse.move(box.x+18,box.y+12);await page.mouse.up();await page.locator('#applyEdit').click();await page.locator('#saveImage').click();await page.locator('#imageDialog').waitFor({state:'hidden'});await page.waitForFunction(()=>Q.intake.pending===0,null,{timeout:100000});assert.equal(await page.locator('[name=lead_id]').inputValue(),'BROWSER-TEST');
+   await page.evaluate(()=>navigator.clipboard.writeText('Nota manual'));await page.locator('[name=observation]').fill('');await page.locator('[name=observation]').focus();await page.keyboard.press('Control+V');assert.equal(await page.locator('[name=observation]').inputValue(),'Nota manual');
+   await page.locator('#reviewed').check();fs.mkdirSync('.tools/screenshots',{recursive:true});await page.screenshot({path:'.tools/screenshots/quality-smart.png',fullPage:true});
   });
-  await check('browser save/copy once; retries do not create another record',async()=>{
-   const preview=await page.evaluate(()=>Q.message);
-   let posts=0;page.on('request',r=>{if(r.method()==='POST'&&r.url()===base+'/api/quality/alerts')posts++;});
-   await page.locator('#save').click();await page.waitForFunction(()=>!!Q.saved);assert.equal(posts,1);assert.equal(await page.evaluate(()=>Q.saved.message),preview);
-   assert.ok(await page.locator('#save').isDisabled());await page.locator('#copy').click();const text=await page.evaluate(()=>navigator.clipboard.readText());assert.ok(text.includes('*ID Lead:* BROWSER-TEST'));assert.ok(!text.includes('undefined'));
-   await page.evaluate(()=>{Q.nativeCopy=navigator.clipboard.writeText.bind(navigator.clipboard);navigator.clipboard.writeText=()=>Promise.reject(new DOMException('Denied','NotAllowedError'));});
-   await page.locator('#copy').click();await page.locator('#copyFallback').waitFor({state:'visible'});assert.equal(posts,1);
-   await page.evaluate(()=>{navigator.clipboard.writeText=Q.nativeCopy;});
-   await page.getByRole('button',{name:'Ver registro guardado'}).click();await page.locator('#storedEvidence img').waitFor();assert.equal(await page.locator('.timeline li').count(),1);
+  let posts=0;page.on('request',r=>{if(r.method()==='POST'&&r.url()===base+'/api/quality/alerts')posts++;});
+  await check('save and copy exact plain message; continuous input; clipboard recovery',async()=>{
+   const preview=await page.evaluate(()=>Q.message);assert.ok(preview);assert.equal(await page.locator('#save').isDisabled(),false);await page.keyboard.press('Control+Enter');try{await page.waitForFunction(()=>!!Q.lastSaved&&!Q.busy);}catch(e){console.log(await page.evaluate(()=>({notice:document.querySelector('#notice').textContent,busy:Q.busy,duplicate:Q.duplicate,form:formData(),errors:document.querySelector('#recordStatus').textContent})));throw e;}assert.equal(posts,1);assert.equal(await page.evaluate(()=>Q.lastSaved.message),preview);assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n'),preview.replace(/\r\n/g,'\n'));assert.equal(await page.locator('[name=lead_id]').inputValue(),'');assert.equal(await page.locator('#evidence figure').count(),0);
+   assert.ok((await page.evaluate(()=>Q.lastSaved.intake_metrics)).ocr_ms>0);
+   await page.evaluate(()=>{Q.nativeCopy=navigator.clipboard.writeText.bind(navigator.clipboard);navigator.clipboard.writeText=()=>Promise.reject(Error('denied'));});await page.locator('#copyLast').click();await page.locator('#copyFallback').waitFor({state:'visible'});assert.equal(posts,1);await page.evaluate(()=>{navigator.clipboard.writeText=Q.nativeCopy;});await page.locator('#copyLast').click();
   });
-  await check('browser dashboard filters, Excel export and responsive screen',async()=>{
-   await page.locator('nav [data-view=dashboard]').click();await page.locator('.kpis').waitFor();assert.equal(await page.locator('.kpi strong').first().textContent(),'2');
-   await page.locator('[data-chart=campaigns]').first().click();await page.locator('#export').waitFor();
-   const pending=page.waitForEvent('download');await page.locator('#export').click();const download=await pending;assert.equal(download.suggestedFilename(),'alertas-calidad.xlsx');
-   await page.locator('nav [data-view=config]').click();await page.locator('#templateBody').waitFor();assert.ok(await page.locator('#templatePreview').textContent());
-   await page.setViewportSize({width:390,height:844});await page.locator('aside>.primary').click();await page.locator('#alertForm').waitFor();
-   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(overflow,false);await page.screenshot({path:'.tools/screenshots/quality-mobile.png',fullPage:true});
-   assert.deepEqual(errors,[]);
+  await check('OCR failure/manual fallback, duplicate preflight, storage error keeps form',async()=>{
+   await page.evaluate(()=>{Q.nativeOCR=QualityOCR.recognize;QualityOCR.recognize=async()=>{throw Error('test OCR failure');};});await upload(png);assert.equal(await page.locator('#evidence figure').count(),1);await manual('BROWSER-TEST');await page.locator('#save').click();await page.locator('.duplicate-note').waitFor();assert.equal(posts,1);
+   await page.locator('[name=assigned_at]').fill(local(Date.parse(assigned+'-05:00')-1000));await page.locator('#reviewed').check();
+   await page.route('**/api/quality/alerts',route=>route.request().method()==='POST'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Test: almacenamiento no disponible'})}):route.continue());await page.locator('#save').click();await page.waitForFunction(()=>!Q.busy);assert.equal(await page.locator('[name=lead_id]').inputValue(),'BROWSER-TEST');assert.equal(await page.locator('#evidence figure').count(),1);await page.unroute('**/api/quality/alerts');
+   await page.evaluate(()=>{navigator.clipboard.writeText=()=>Promise.reject(Error('denied'));});await page.locator('#save').click();await page.waitForFunction(()=>Q.lastSaved?.lead_id==='BROWSER-TEST'&&Q.files.length===0&&!Q.busy);assert.equal(await page.locator('#copyLast').textContent(),'Reintentar copia');assert.equal(await page.locator('[name=lead_id]').inputValue(),'');await page.evaluate(()=>{navigator.clipboard.writeText=Q.nativeCopy;QualityOCR.recognize=Q.nativeOCR;});await page.locator('#copyLast').click();
   });
- } finally {await browser.close();}
+  await check('partial low resolution and stale OCR cannot overwrite manual data',async()=>{
+   const partial=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80"><rect width="300" height="80" fill="white"/><text x="10" y="45" font-family="Arial" font-size="22">Cliente: Hola, 10:25</text></svg>')).resize(150).png().toBuffer();await upload(partial);assert.equal(await page.locator('[name=assigned_at]').inputValue(),'');assert.equal(await page.locator('[name=response_state]').inputValue(),'');assert.equal(await page.locator('#save').isDisabled(),true);
+   await page.evaluate(()=>{QualityOCR.recognize=()=>new Promise(resolve=>Q.resolveOCR=resolve);});await page.locator('[data-retry-ocr="0"]').click();await page.waitForFunction(()=>!!Q.resolveOCR);await page.locator('#manualMode').click();await page.locator('[name=lead_id]').fill('MANUAL-LOCKED');await page.evaluate(()=>Q.resolveOCR({text:'ID Lead: WRONG',confidence:99}));assert.equal(await page.locator('[name=lead_id]').inputValue(),'MANUAL-LOCKED');await page.evaluate(()=>{QualityOCR.recognize=Q.nativeOCR;});page.once('dialog',d=>d.accept());await page.locator('#clearAlert').click();assert.equal(await page.locator('#evidence figure').count(),0);
+  });
+  await check('dashboard filters, Excel, configuration, mobile and navigation',async()=>{
+   await page.locator('#viewLast').click();await page.locator('#storedEvidence img').waitFor();assert.equal(await page.locator('.timeline li').count(),1);
+   await page.locator('nav [data-view=dashboard]').click();await page.locator('.kpis').waitFor();assert.equal(await page.locator('.kpi strong').first().textContent(),'3');await page.locator('[data-chart=campaigns]').first().click();await page.locator('#export').waitFor();const pending=page.waitForEvent('download');await page.locator('#export').click();assert.equal((await pending).suggestedFilename(),'alertas-calidad.xlsx');
+   await page.locator('nav [data-view=config]').click();await page.locator('#templateBody').waitFor();assert.ok(await page.locator('#templatePreview').textContent());await page.setViewportSize({width:390,height:844});await page.locator('aside>.primary').click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.locator('#toggleNav').click();assert.equal(await page.locator('aside').isVisible(),false);await page.screenshot({path:'.tools/screenshots/quality-smart-mobile.png',fullPage:true});assert.deepEqual(errors,[]);
+  });
+ }finally{await browser.close();}
 };

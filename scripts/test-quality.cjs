@@ -6,7 +6,7 @@ let pg,server,passed=0;
 async function check(name,fn){await fn();passed++;console.log('PASS '+name);}
 (async()=>{
  pg=new PGlite(temp);await pg.exec('create role anon; create role authenticated; create role service_role bypassrls; create table roles(id bigserial primary key,nombre text unique,descripcion text); create table usuarios(id bigserial primary key,"Nombres" text,usuario text,rol_id bigint);');
- const migration=fs.readFileSync('migrations/20261204_quality_center.sql','utf8');
+ const migration=fs.readFileSync('migrations/20261204_quality_center.sql','utf8')+fs.readFileSync('migrations/20261205_quality_intake.sql','utf8');
  await check('migration creates schema; repeat is non-destructive',async()=>{await pg.exec(migration);await pg.exec(migration);});
  await pg.exec("insert into usuarios(id,\"Nombres\",usuario) values(1,'Admin local','admin'),(2,'Calidad local','quality'),(3,'Supervisor local','supervisor'),(4,'Asesor local','advisor'),(5,'Postulante local','candidate'),(6,'Otro supervisor','other');");
  const campaign=crypto.randomUUID(),supervisor=crypto.randomUUID(),advisor=crypto.randomUUID(),other=crypto.randomUUID();
@@ -23,7 +23,9 @@ async function check(name,fn){await fn();passed++;console.log('PASS '+name);}
   assert.equal(D.sla({...input,responded_at:new Date(timestamp+60000).toISOString()}).excess_seconds,0);
   assert.equal(D.sla(input).excess_seconds,1);
   assert.equal(D.sla({...input,responded_at:new Date(timestamp+61001).toISOString()}).excess_seconds,1.001);
-  assert.equal(D.sla({...input,unanswered:true,detected_at:new Date(timestamp+60000).toISOString()}).status,'SLA aún no vencido');
+  assert.equal(D.sla({...input,unanswered:true,responded_at:null,detected_at:new Date(timestamp+60000).toISOString()}).status,'SLA aún no vencido');
+  assert.throws(()=>D.sla({...input,unanswered:true}),/Existe una primera respuesta/);
+  assert.throws(()=>D.instant('2026-01-01T24:00:00-05:00','hora'),/Hora inválida/);
   assert.throws(()=>D.sla({...input,assigned_at:input.detected_at}));
   const midnight={assigned_at:'2026-01-01T23:59:30-05:00',responded_at:'2026-01-02T00:00:31-05:00',detected_at:'2026-01-02T00:00:32-05:00'};
   assert.equal(D.sla(midnight).elapsed_seconds,61);
@@ -38,6 +40,7 @@ async function check(name,fn){await fn();passed++;console.log('PASS '+name);}
  let saved;
  await check('atomic create, exact message, evidence and immutable snapshot',async()=>{saved=await svc.create(admin,input,[file]);assert.equal(saved.alert.excess_seconds,1);assert.equal(saved.alert.evidence.length,1);assert.equal(saved.alert.events.length,1);assert.match(saved.alert.code,/CAL-/);await pg.query('update quality_advisors set name=$1 where id=$2',['Nombre cambiado',advisor]);assert.equal((await svc.get(admin,saved.alert.id)).advisor_name,'Asesor de prueba');});
  await check('idempotent retries, duplicate episode and changed-key payload conflict',async()=>{const retry=await svc.create(admin,input,[file]);assert.equal(retry.alert.id,saved.alert.id);assert.equal(retry.duplicate,true);const duplicate=await svc.create(admin,{...input,request_key:crypto.randomUUID()},[file]);assert.equal(duplicate.alert.id,saved.alert.id);await assert.rejects(svc.create(admin,{...input,lead_id:'CHANGED'},[file]),/otros datos/);assert.equal((await pg.query('select count(*) n from quality_evidence')).rows[0].n,1);});
+ await check('duplicate preflight preserves original and allows a later assignment',async()=>{assert.equal((await svc.duplicate(admin,input)).alert.id,saved.alert.id);assert.equal((await svc.duplicate(admin,{...input,assigned_at:new Date(timestamp+1000).toISOString()})).duplicate,false);await assert.rejects(svc.duplicate({role:'Asesor'},input),/Solo Calidad/);await assert.rejects(svc.create(admin,{...input,smart_intake:true,reviewed:false},[file]),/Valida/);});
  await check('transaction rollback leaves no partial alert or evidence',async()=>{const a={...saved.alert,request_key:crypto.randomUUID(),lead_id:'ROLLBACK'};delete a.id;await assert.rejects(pg.query('select quality_create_alert($1,$2)',[JSON.stringify(a),JSON.stringify([{data:'',filename:'invalid.png'}])]));assert.equal((await pg.query("select count(*) n from quality_alerts where lead_id='ROLLBACK'")).rows[0].n,0);});
  const sup={id:3,name:'Supervisor',role:'Supervisor',supervisor_id:supervisor},outsider={id:6,name:'Otro',role:'Supervisor',supervisor_id:other},agent={id:4,name:'Asesor',role:'Asesor',advisor_id:advisor};
  await check('scope protects detail, evidence, lists, dashboard and export',async()=>{assert.equal((await svc.list(outsider)).total,0);assert.equal((await svc.dashboard(outsider,{})).total,0);await assert.rejects(svc.get(outsider,saved.alert.id),/no encontrada/);await assert.rejects(svc.evidence(outsider,saved.alert.evidence[0].id),/no encontrada/);assert.equal((await svc.get(agent,saved.alert.id)).id,saved.alert.id);const wb=new (require('exceljs').Workbook)();await wb.xlsx.load(await svc.exportAlerts(outsider,{}));assert.equal(wb.worksheets[0].rowCount,1);});
@@ -63,7 +66,7 @@ async function check(name,fn){await fn();passed++;console.log('PASS '+name);}
  process.env.JWT_SECRET='test-only-quality-secret-not-for-deployment';
  const users={getUsuarioWithPasswordById:async id=>({id:Number(id),Nombres:'Test '+id,Estado:'Activo',rol:{nombre:id==1?'Administrador':id==5?'Estudiante':'Calidad'}})};
  const auth={login:async({usuario,password})=>{if(password!=='test-password')D.fail('Credenciales inválidas',401);return {usuario:{id:Number(usuario)}};}};
- const app=express();app.use(express.json());app.use('/api/quality',createRouter({db,auth,users}));app.get('/centro-calidad',(req,res)=>res.sendFile(path.resolve('frontend-gas/quality/index.html')));app.use('/quality',express.static('frontend-gas/quality'));
+ const app=express();app.use(express.json());app.use('/api/quality',createRouter({db,auth,users}));app.use((req,res,next)=>{res.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:");next();});app.get('/centro-calidad',(req,res)=>res.sendFile(path.resolve('frontend-gas/quality/index.html')));app.use('/quality/vendor',express.static('public/quality/vendor'));app.use('/quality',express.static('frontend-gas/quality'));
  server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
  await check('HTTP rejects DNI/LMS tokens and candidates',async()=>{assert.equal((await fetch(base+'/api/quality/me')).status,401);const normal=jwt.sign({id:1,dniAccess:'x'},process.env.JWT_SECRET);assert.equal((await fetch(base+'/api/quality/me',{headers:{Authorization:'Bearer '+normal}})).status,401);const res=await fetch(base+'/api/quality/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:'5',password:'test-password'})});assert.equal(res.status,403);});
  if(process.env.QUALITY_BROWSER_TEST==='1')await require('./quality-browser.cjs')({base,advisor,png,check,assert});

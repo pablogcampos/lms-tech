@@ -22,6 +22,7 @@ const runner=require('./quality-migrate.cjs');
   assert.equal((await pg.query("select count(*) n from pg_tables where tablename like 'quality_%'")).rows[0].n,0);
   await runner.migrate(client);await runner.migrate(client);await runner.inspect(client,'public');
   assert.equal((await pg.query('select count(*) n from quality_alerts')).rows[0].n,0);
+  assert.ok((await pg.query("select column_name from information_schema.columns where table_name='quality_alerts' and column_name='intake_metrics'")).rows.length);
   assert.equal((await pg.query('select count(*) n from usuarios')).rows[0].n,0);
   assert.equal((await pg.query('select count(*) n from roles')).rows[0].n,3);
   assert.equal(JSON.parse(fs.readFileSync('railway.json')).deploy.preDeployCommand[0],'node scripts/quality-migrate.cjs');

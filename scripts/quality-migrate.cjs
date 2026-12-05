@@ -1,6 +1,6 @@
 // Railway pre-deploy gate. Credentials stay inside Railway; logs contain no data.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const sql=fs.readFileSync(path.join(__dirname,'../migrations/20261204_quality_center.sql'),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'');
+const sql=['20261204_quality_center.sql','20261205_quality_intake.sql'].map(file=>fs.readFileSync(path.join(__dirname,'../migrations',file),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'')).join('\n');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -60,7 +60,7 @@ async function restCheck(){
  const db=require('../src/config/supabase');
  if(db.isLocalDatabase)throw Object.assign(Error('Supabase mode required'),{code:'QUALITY_MODE'});
  for(let attempt=0;attempt<15;attempt++){
-  const outcomes=await Promise.all(tables.map(t=>db.from('quality_'+t).select('*',{head:true,count:'exact'}).limit(0)));
+  const outcomes=await Promise.all(tables.map(t=>db.from('quality_'+t).select(t==='alerts'?'intake_metrics':'*',{head:true,count:'exact'}).limit(0)));
   if(outcomes.every(r=>!r.error))return;
   await new Promise(resolve=>setTimeout(resolve,2000));
  }
