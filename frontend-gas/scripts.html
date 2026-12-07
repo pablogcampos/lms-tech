@@ -2925,7 +2925,11 @@ function renderLessonPreview(leccion) {
     if (video && video.url) return renderVideoPlayer(video);
     if (leccion.url_externa) return `<div class="lesson-video-shell"><video class="lesson-video-player" src="${escapeHtml(leccion.url_externa)}" controls preload="metadata"></video></div>`;
   }
-  if (leccion.tipo_contenido === 'URL' && leccion.url_externa) return `<div class="responsive-embed"><iframe src="${escapeHtml(leccion.url_externa)}" loading="lazy" allowfullscreen></iframe></div><a class="btn btn-outline-light btn-sm mt-3" href="${escapeHtml(leccion.url_externa)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-2"></i>Abrir recurso en otra pestana</a>`;
+  if (leccion.tipo_contenido === 'URL' && leccion.url_externa) {
+    const resource={url:leccion.url_externa,nombre_original:''};
+    if(resourcePreviewType(resource)!=='download')return renderFileResource(resource);
+    return `<div class="responsive-embed"><iframe src="${escapeHtml(leccion.url_externa)}" loading="eager" title="${escapeHtml(leccion.titulo||'Material del curso')}" allowfullscreen></iframe></div><a class="btn btn-outline-light btn-sm mt-3" href="${escapeHtml(leccion.url_externa)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-2"></i>Abrir recurso en otra pestana</a>`;
+  }
   if (leccion.recursos && leccion.recursos.length) return leccion.recursos.map(renderFileResource).join('');
   return '<span class="text-secondary">Contenido pendiente.</span>';
 }
@@ -2957,10 +2961,10 @@ function renderFileResource(resource) {
  if(!['https:','http:'].includes(url.protocol))return '<p class="text-secondary">Recurso no disponible.</p>';
  const href=escapeHtml(url.href),name=escapeHtml(resource.nombre_original||'Material del curso'),type=resourcePreviewType(resource);
  const link='<a class="btn btn-outline-light btn-sm" href="'+href+'" target="_blank" rel="noopener">Abrir original</a>';
- const frame=(src,attributes='')=>'<iframe class="lesson-pdf-frame" src="'+escapeHtml(src)+'" title="Vista previa: '+name+'" '+attributes+'></iframe>';
+ const frame=(src,attributes='')=>'<iframe class="lesson-pdf-frame" src="'+escapeHtml(src)+'" title="Vista previa: '+name+'" loading="eager" '+attributes+'></iframe>';
  let body='',help='';
  if(type==='pdf'){if(!url.hash)url.hash='view=FitH';body=frame(url.href);}
- if(type==='image')body='<div class="lesson-media-stage"><img src="'+href+'" alt="'+name+'"></div>';
+ if(type==='image')body='<div class="lesson-media-stage"><img src="'+href+'" alt="'+name+'" loading="eager" decoding="async"></div>';
  if(type==='video')body='<div class="lesson-media-stage"><video src="'+href+'" controls playsinline preload="metadata" aria-label="'+name+'"></video></div>';
  if(type==='audio')body='<div class="lesson-media-stage lesson-audio-stage"><audio src="'+href+'" controls preload="metadata" aria-label="'+name+'"></audio></div>';
  if(type==='text')body=frame(url.href,'sandbox');
@@ -2971,7 +2975,9 @@ function renderFileResource(resource) {
  }
  if(!body)body='<div class="lesson-resource-fallback">Este archivo no tiene una vista previa disponible. Puedes abrir el original.</div>';
  if(!help&&type!=='download')help='Si tu navegador no muestra el material, utiliza «Abrir original».';
- return '<section class="lesson-pdf-preview lesson-resource-preview" data-resource-kind="'+type+'" aria-label="Vista previa del material"><div class="lesson-pdf-toolbar"><strong>'+name+'</strong>'+link+'</div>'+body+(help?'<p class="lesson-pdf-help">'+help+'</p>':'')+'</section>';
+ const preview=body.includes('<iframe')||body.includes('<img')||body.includes('<video')||body.includes('<audio');
+ if(preview)body='<div class="lesson-resource-viewport">'+body+'<div class="lesson-resource-state" role="status"><p>Cargando material…</p><button type="button" class="lesson-resource-retry" data-resource-retry hidden>Reintentar carga</button></div></div>';
+ return '<section class="lesson-pdf-preview lesson-resource-preview" data-resource-kind="'+type+'" aria-label="Vista previa del material"><div class="lesson-pdf-toolbar"><strong>'+name+'</strong>'+link+'</div>'+body+(help?'<div class="lesson-pdf-help lesson-resource-help"><span>'+help+'</span>'+(preview?'<button type="button" class="lesson-resource-retry" data-resource-retry>Recargar material</button>':'')+'</div>':'')+'</section>';
 }
 
 function isVideoResource(recurso) {
@@ -3096,6 +3102,7 @@ function renderStudentNextAction() {
 }
 
 function renderStudentCoursePlayer() {
+  if(typeof ResourceViewers!=='undefined')ResourceViewers.dispose?.();
   stopPlaybackInElement(getStudentPlayerContainer());
   const leccion = AppState.studentLessons[AppState.studentLessonIndex];
   const curso = AppState.cursoActual;
@@ -3132,6 +3139,7 @@ function renderStudentCoursePlayer() {
     setTimeout(() => loadIntegratedEvaluation(leccion.id), 0);
   }
   if(typeof enhanceCourseFocus==='function')enhanceCourseFocus();
+  if(typeof mountResourceViewers==='function')mountResourceViewers(container);
 }
 
 function toggleStudentOutline(open) {

@@ -4,6 +4,7 @@ class Parser{parseFromString(html){const doc=parseDocument(html),find=tag=>dom.f
 const classes=new Set(),elements={};for(const id of ['expand','controls','status'])elements['[data-html-'+id+']']={textContent:'',setAttribute(){},focus(){}};
 for(const id of ['focusCoins','focusGoal','focusRewardStatus'])elements['#'+id]={textContent:'',innerHTML:''};
 const root={isConnected:true,classList:{contains:k=>classes.has(k),remove:k=>classes.delete(k),toggle(k,v){v=v===undefined?!classes.has(k):v;v?classes.add(k):classes.delete(k);return v;}},querySelector:k=>elements[k],requestFullscreen:async()=>{throw Error('Denied')}};
+root.querySelectorAll=()=>[];
 Object.defineProperty(root,'innerHTML',{set(){throw Error('Resource must not be recreated');}});
 const timers=[];const context={DOMParser:Parser,root,document:{addEventListener(){},getElementById(){return root;},fullscreenElement:null},window:{addEventListener(){},matchMedia(){return {matches:false}}},requestAnimationFrame(){},setTimeout:fn=>timers.push(fn),clearTimeout(){},AppState:{usuario:{id:2},cursoActual:{id:3},studentLessons:[{id:52},{id:7,es_actividad:true,tipo_actividad:'Evaluacion'},{id:9,es_actividad:true,tipo_actividad:'Foro'}]},escapeHtml:s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')};
 vm.createContext(context);const source=fs.readFileSync('frontend-gas/html_viewer.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];vm.runInContext(source,context);

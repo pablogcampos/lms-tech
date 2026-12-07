@@ -1,0 +1,46 @@
+<style>
+/* File previews own their viewport. Do not inherit the authored HTML/Genially sizing. */
+.lesson-resource-preview{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;background:#fff;color:#102d50}
+.lesson-resource-viewport{position:relative;min-width:0;min-height:280px;height:clamp(300px,65dvh,850px);background:#f3f6fa;overflow:hidden}
+.lesson-content .lesson-resource-viewport>.lesson-pdf-frame{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;aspect-ratio:auto;border:0;background:white}
+.lesson-resource-viewport>.lesson-media-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;min-height:0;height:auto;width:auto;padding:12px;overflow:auto;background:#f3f6fa}
+.lesson-content .lesson-resource-viewport .lesson-media-stage>img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;flex:none}
+.lesson-content .lesson-resource-viewport .lesson-media-stage>video{width:100%;height:100%;object-fit:contain}
+.lesson-resource-state{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#f3f6fa;color:#102d50;font:500 14px/1.5 var(--sans,Arial,sans-serif)}
+.lesson-resource-state[hidden]{display:none!important}.lesson-resource-state p{margin:0;max-width:520px}.lesson-resource-retry{border:1px solid #a9bacb;border-radius:8px;background:#fff;color:#102d50;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px}
+.lesson-resource-help{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}.lesson-resource-help span{flex:1;min-width:180px}.lesson-pdf-toolbar .btn{color:#173d61;border:1px solid #b8c9d9;background:white}
+#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .lesson-content:has(>.lesson-resource-preview){display:block;flex:1 1 0;min-height:0!important;height:auto;padding:0;background:#f3f6fa;overflow:auto;color:#102d50}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-content>.lesson-resource-preview{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:240px;margin:0 0 12px;border-radius:8px}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview>.lesson-resource-viewport{height:100%;min-height:0;overflow:hidden}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview .lesson-media-stage{height:auto;min-height:0}
+#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview :is(.lesson-pdf-toolbar,.lesson-pdf-help){min-width:0;flex:none}
+@media(max-width:650px){.lesson-resource-viewport{min-height:220px}.lesson-resource-help{gap:6px}.lesson-resource-help span{min-width:150px}.lesson-resource-state{padding:14px}.lesson-pdf-toolbar{gap:6px}.lesson-pdf-toolbar strong{font-size:12px}}
+</style>
+<script>
+const ResourceViewers={dispose:null};
+function mountResourceViewers(container){
+ ResourceViewers.dispose?.();const cleaners=[];
+ container.querySelectorAll('.lesson-resource-preview').forEach(section=>{
+  const viewport=section.querySelector('.lesson-resource-viewport');if(!viewport)return;
+  const state=section.querySelector('.lesson-resource-state'),message=state.querySelector('p'),retry=state.querySelector('button'),kind=section.dataset.resourceKind;
+  let media=viewport.querySelector('img,iframe,video,audio'),timer,unbind=()=>{},closed=false;
+  if(!media)return;
+  const setState=(text,failed=false)=>{if(closed||!section.isConnected)return;state.hidden=false;message.textContent=text;retry.hidden=!failed;section.setAttribute('aria-busy',String(!failed));};
+  const ready=()=>{if(closed||!section.isConnected)return;clearTimeout(timer);state.hidden=true;section.setAttribute('aria-busy','false');};
+  const failed=()=>{clearTimeout(timer);setState(kind==='office'?'El servicio de presentaciones no respondió. Reintenta o abre el original.':'No se pudo cargar este material. Reintenta o abre el original.',true);};
+  function bind(){
+   unbind();clearTimeout(timer);setState(kind==='office'?'Cargando la presentación…':'Cargando material…');
+   const target=media,event=target.tagName==='VIDEO'||target.tagName==='AUDIO'?'loadedmetadata':'load';
+   target.addEventListener(event,ready);target.addEventListener('error',failed);
+   unbind=()=>{target.removeEventListener(event,ready);target.removeEventListener('error',failed);};
+   timer=setTimeout(()=>{if(section.isConnected)failed();},15000);
+   if(media.tagName==='IMG'&&media.complete)(media.naturalWidth>0?ready:failed)();
+   if((media.tagName==='VIDEO'||media.tagName==='AUDIO')&&media.readyState>=1)ready();
+  }
+  const reload=()=>{if(closed)return;unbind();const next=media.cloneNode(true);media.replaceWith(next);media=next;bind();};
+  section.querySelectorAll('[data-resource-retry]').forEach(button=>{button.addEventListener('click',reload);cleaners.push(()=>button.removeEventListener('click',reload));});
+  bind();cleaners.push(()=>{closed=true;clearTimeout(timer);unbind();});
+ });
+ ResourceViewers.dispose=()=>{cleaners.forEach(clean=>clean());ResourceViewers.dispose=null;};
+}
+</script>

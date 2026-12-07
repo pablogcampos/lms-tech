@@ -91,7 +91,9 @@ function enhanceHtmlViewer(lesson,container){
  const complete=root.querySelector('[onclick="completeStudentLesson()"]');if(complete&&!complete.disabled)complete.setAttribute('onclick','completeHtmlLesson()');
  try{const saved=sessionStorage.getItem(htmlOutlineKey());if(saved!==null&&!window.matchMedia('(max-width:900px)').matches){AppState.studentOutlineOpen=saved==='true';const layout=root.querySelector('.student-player-layout');layout.classList.toggle('outline-open',AppState.studentOutlineOpen);layout.classList.toggle('outline-collapsed',!AppState.studentOutlineOpen);root.querySelector('[data-focus-toggle]').setAttribute('aria-expanded',String(AppState.studentOutlineOpen));}}catch{}
  mountImmersiveChrome(root);
- requestAnimationFrame(()=>{if(HtmlViewer.generation!==generation||HtmlViewer.root!==root||!root.isConnected)return;if(resumeImmersive)toggleHtmlImmersive(true);sizeHtmlViewport();});
+ // Restore mode before another render can read this root (rapid navigation or progress refresh).
+ if(resumeImmersive)toggleHtmlImmersive(true);
+ requestAnimationFrame(()=>{if(HtmlViewer.generation!==generation||HtmlViewer.root!==root||!root.isConnected)return;sizeHtmlViewport();});
 }
 function toggleHtmlImmersive(force){
  const root=HtmlViewer.root;if(!root?.isConnected)return;
@@ -101,6 +103,9 @@ function toggleHtmlImmersive(force){
  const controls=root.querySelector('[data-html-controls]');controls.textContent='Mostrar navegación';controls.setAttribute('aria-pressed','false');
  if(!active&&document.fullscreenElement===document.getElementById('studentCoursePlayerBody'))document.exitFullscreen().catch(()=>{});
  root.classList.remove("immersive-index-open","immersive-idle");
+ // Reset the outer scroll container, not the resource's own browsing context.
+ const panel=root.querySelector('.student-player-content');if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
+ if(active)root.querySelectorAll('.lesson-content iframe,.lesson-content img').forEach(media=>media.loading='eager');
  clearTimeout(HtmlViewer.idleTimer);
  (active?root.querySelector("[data-immersive-exit]"):button)?.focus();if(active)wakeImmersive();requestAnimationFrame(sizeHtmlViewport);
 }
@@ -168,16 +173,9 @@ function renderHtmlCoins(data){const root=HtmlViewer.root;if(!root?.isConnected)
 #view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-content{display:flex;flex-direction:column;padding:calc(62px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(82px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;gap:0;overflow:hidden;background:#0D1726;margin:0;border:0;min-width:0}
 #view-student-course-player #studentCoursePlayerBody .html-immersive.immersive-other .lesson-content{display:block;overflow:auto;background:#fff;color:#102d50;border-radius:12px;padding:16px;height:100%;min-width:0}
 #view-student-course-player #studentCoursePlayerBody .html-immersive .student-integrated-evaluation,#view-student-course-player #studentCoursePlayerBody .html-immersive .integrated-forum{flex:1;min-height:0;overflow:auto;width:100%;max-width:none;margin:0;background:#fff;color:#102d50;border-radius:12px;padding:20px}
-#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-pdf-preview:only-child{height:100%;display:flex;flex-direction:column;margin:0}
-#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-pdf-preview:only-child .lesson-pdf-frame{flex:1;min-height:0;height:100%;width:100%}
 #view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-video-shell{height:100%;display:flex;flex-direction:column}
 #view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-video-player{flex:1;min-height:0;width:100%;height:100%;max-height:none;object-fit:contain}
 @media(max-width:650px){#view-student-course-player #studentCoursePlayerBody .html-player.html-immersive .student-player-content{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}}
 </style>
 
 <style>.immersive-activity-status{white-space:normal;max-width:220px;font-size:12px;color:#bccddd}</style>
-
-<style>
-#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview:only-child .lesson-media-stage{flex:1;min-height:0;height:100%;overflow:auto}
-#view-student-course-player #studentCoursePlayerBody .html-immersive .lesson-resource-preview :is(.lesson-pdf-toolbar,.lesson-pdf-help){flex:none}
-</style>
