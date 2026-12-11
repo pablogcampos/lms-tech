@@ -86,15 +86,15 @@ function showBrandAlert(options = {}) {
 
 const MENUS = {
   Administrador: [
-    ['admin-center', 'fa-sliders', 'Centro de administración'],
-    ['learning-management', 'fa-route', 'Gestión de aprendizaje'],
-    ['dashboard', 'fa-chart-line', 'Dashboard'],
-    ['usuarios', 'fa-users', 'Usuarios'],
-    ['cursos', 'fa-sitemap', 'Administracion LMS'],
-    ['home-config', 'fa-house-chimney-window', 'Editar pagina inicial'],
+    ['admin-center', 'fa-sliders', 'Panel de control'],
+    ['dashboard', 'fa-chart-line', 'Resumen de datos'],
+    ['cursos', 'fa-sitemap', 'Cursos'],
+    ['learning-management', 'fa-route', 'Rutas y jornadas'],
     ['evaluaciones', 'fa-clipboard-check', 'Evaluaciones'],
     ['certificados', 'fa-award', 'Certificados'],
+    ['usuarios', 'fa-users', 'Usuarios'],
     ['reportes', 'fa-file-lines', 'Reportes'],
+    ['home-config', 'fa-house-chimney-window', 'Página inicial'],
     ['configuracion', 'fa-gear', 'Configuracion'],
   ],
   Analista: [
@@ -174,6 +174,14 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('publicHeroSearch').addEventListener('input', syncPublicHeroSearch);
   document.getElementById('publicCategoryFilter').addEventListener('change', renderPublicCatalog);
   document.getElementById('logoutButton').addEventListener('click', handleLogout);
+  document.getElementById('globalSearchInput').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || isStudent() || !canManageCourses()) return;
+    event.preventDefault();
+    adminCourses();
+    document.getElementById('courseSearch').value = event.currentTarget.value;
+    renderCoursesTable();
+    document.getElementById('courseSearch').focus();
+  });
   document.getElementById('toggleSidebar').setAttribute('aria-expanded',String(!window.matchMedia('(max-width: 900px)').matches));
   document.getElementById('toggleSidebar').addEventListener('click', () => {
     const sidebar = document.getElementById('sidebar');
@@ -201,7 +209,14 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('courseImageFile').addEventListener('change', previewSelectedCourseCover);
   document.getElementById('courseSearch').addEventListener('input', renderCoursesTable);
   document.getElementById('courseStatusFilter').addEventListener('change', renderCoursesTable);
-  document.getElementById('courseCategoryFilter').addEventListener('input', renderCoursesTable);
+  document.getElementById('courseCategoryFilter').addEventListener('change', renderCoursesTable);
+  document.getElementById('courseSort').addEventListener('change', renderCoursesTable);
+  document.getElementById('clearCourseFilters').addEventListener('click', () => {
+    ['courseSearch','courseStatusFilter','courseCategoryFilter'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('courseSort').value = 'newest';
+    renderCoursesTable();
+    document.getElementById('courseSearch').focus();
+  });
   document.getElementById('backToCourses').addEventListener('click', closeCourseEditor);
   document.getElementById('openModuleModal').addEventListener('click', openCreateModuleModal);
   document.getElementById('moduleForm').addEventListener('submit', saveModule);
@@ -424,7 +439,7 @@ function configureRoleInterface() {
   const navButtons = document.querySelectorAll('.main-navigation button');
   navButtons.forEach((button) => {
     const label = button.textContent.trim();
-    if (student && label === 'Categorias') button.classList.add('d-none');
+    if (student && label === 'Categorías') button.classList.add('d-none');
     else button.classList.remove('d-none');
   });
   document.querySelectorAll('#view-dashboard .section-heading').forEach((heading) => {
@@ -1109,11 +1124,12 @@ function renderMenu() {
   const items = MENUS[rol] || MENUS.Estudiante;
   const nav = document.getElementById('sideNav');
 
-  const groups = rol === 'Estudiante' ? {dashboard:'Aprendizaje', 'student-progress':'Progreso y logros', 'student-assistant':'Soporte'} : {};
+  const groups = rol === 'Estudiante' ? {dashboard:'Aprendizaje', 'student-progress':'Progreso y logros', 'student-assistant':'Soporte'} : rol === 'Administrador' ? {'admin-center':'General',cursos:'Gestión académica',usuarios:'Gestión de personas',reportes:'Analítica','home-config':'Plataforma'} : {};
   const studentIcons={dashboard:'house',plan:'route','student-courses':'book-open',evaluaciones:'clipboard-check','student-progress':'chart-no-axes-combined','student-coins':'coins',certificados:'award','student-assistant':'sparkles'};
+  const adminIcons={'admin-center':'layout-dashboard',dashboard:'chart-no-axes-combined',cursos:'book-open','learning-management':'route',evaluaciones:'clipboard-check',certificados:'award',usuarios:'users',reportes:'file-text','home-config':'palette',configuracion:'settings'};
   nav.innerHTML = items.map(([view, icon, label]) => `${groups[view] ? `<div class="side-nav-group" aria-hidden="true">${groups[view]}</div>` : ''}` + `
-    <button class="side-link" type="button" data-view="${view}">
-      ${rol==='Estudiante'?uiIcon(studentIcons[view],'side-icon'):`<i class="fa-solid ${icon}" aria-hidden="true"></i>`}
+    <button class="side-link" type="button" data-view="${view}" title="${label}" aria-label="${label}">
+      ${rol==='Estudiante'?uiIcon(studentIcons[view],'side-icon'):rol==='Administrador'?uiIcon(adminIcons[view],'side-icon'):`<i class="fa-solid ${icon}" aria-hidden="true"></i>`}
       <span class="nav-label">${label}</span>
     </button>
   `).join('');
@@ -1133,6 +1149,7 @@ function showView(viewName) {
   document.getElementById('appShell').classList.toggle('tc-student', isStudent());
   document.getElementById('appShell').classList.toggle('staff-live', !isStudent());
   if (!isStudent() && typeof restoreStudentSidebar === 'function') restoreStudentSidebar();
+  if (!isStudent() && typeof setAdminInterface === 'function') setAdminInterface();
   if (isStudent() && typeof showStudentWorkspace === 'function' && showStudentWorkspace(viewName)) return;
   const studentBlockedViews = ['usuarios', 'cursos', 'modulos', 'lecciones', 'reportes', 'configuracion', 'administracion', 'home-config'];
   if (isStudent() && studentBlockedViews.includes(viewName)) viewName = 'student-courses';
@@ -2456,8 +2473,14 @@ async function loadCourses() {
   try {
     AppState.cursos = await CursosService.listar();
     if (!isStudent()) renderAssignedCourseOptions([]);
+    const categoryFilter = document.getElementById('courseCategoryFilter');
+    const selectedCategory = categoryFilter.value;
+    const categories = [...new Set(AppState.cursos.map(curso => String(curso.categoria || '').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
+    categoryFilter.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+    categoryFilter.value = categories.includes(selectedCategory) ? selectedCategory : '';
     renderCoursesTable();
   } catch (error) {
+    document.getElementById('coursesResultCount').textContent = 'No se pudieron cargar los cursos';
     tbody.innerHTML = `<tr><td colspan="6" class="text-warning">${escapeHtml(error.message)}</td></tr>`;
   }
 }
@@ -2465,35 +2488,41 @@ async function loadCourses() {
 function renderCoursesTable() {
   const search = document.getElementById('courseSearch').value.trim().toLowerCase();
   const status = document.getElementById('courseStatusFilter').value;
-  const category = document.getElementById('courseCategoryFilter').value.trim().toLowerCase();
+  const category = document.getElementById('courseCategoryFilter').value.trim();
+  const sort = document.getElementById('courseSort').value;
   const courses = AppState.cursos.filter((curso) => {
     const text = [curso.nombre, curso.descripcion_corta, curso.categoria, curso.campana_area].join(' ').toLowerCase();
-    return (!search || text.includes(search)) && (!status || curso.estado === status) && (!category || String(curso.categoria || '').toLowerCase().includes(category));
+    return (!search || text.includes(search)) && (!status || curso.estado === status) && (!category || String(curso.categoria || '').trim() === category);
   });
+  courses.sort((a,b) => sort === 'name' ? String(a.nombre || '').localeCompare(String(b.nombre || ''),'es') : sort === 'oldest' ? new Date(a.created_at || 0) - new Date(b.created_at || 0) : new Date(b.created_at || 0) - new Date(a.created_at || 0));
   const tbody = document.getElementById('coursesTableBody');
   const canManage = canManageCourses();
+  document.getElementById('coursesResultCount').textContent = `${courses.length} de ${AppState.cursos.length} cursos en esta lista`;
   document.querySelector('#coursesListPanel .eyebrow').textContent = canManage ? 'ADMINISTRACION ACADEMICA' : 'MI APRENDIZAJE';
-  document.querySelector('#coursesListPanel h1').textContent = canManage ? 'Gestion de Cursos' : 'Mis cursos';
-  document.querySelector('#coursesListPanel p').textContent = canManage ? 'Disena experiencias, rutas y contenidos de aprendizaje potenciados por IA.' : 'Cursos asignados por tu administrador y avance de aprendizaje.';
+  document.querySelector('#coursesListPanel h1').textContent = canManage ? 'Cursos' : 'Mis cursos';
+  document.querySelector('#coursesListPanel .admin-course-heading p').textContent = canManage ? 'Organiza los cursos, contenidos y publicaciones de tu plataforma.' : 'Cursos asignados por tu administrador y avance de aprendizaje.';
   if (!courses.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-secondary">${canManage ? 'No hay cursos para mostrar.' : 'Aun no tienes cursos asignados.'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6"><div class="admin-courses-empty">${uiIcon('book-open')}<strong>${AppState.cursos.length ? 'Sin resultados' : 'Todavía no hay cursos'}</strong><span>${AppState.cursos.length ? 'Prueba otros filtros o limpia la búsqueda.' : 'Crea tu primer curso para empezar a organizar el contenido.'}</span>${canManage && !AppState.cursos.length ? '<button type="button" class="btn btn-gold" onclick="openCreateCourseModal()">Crear curso</button>' : ''}</div></td></tr>`;
     return;
   }
   tbody.innerHTML = courses.map((curso) => `
     <tr>
-      <td><div class="fw-semibold">${escapeHtml(curso.nombre)} <span class="badge ${curso.es_gratis === true ? 'text-bg-info' : 'badge-soft'} ms-1">${curso.es_gratis === true ? 'Gratis' : 'No gratis'}</span></div><small class="text-secondary">${escapeHtml(curso.descripcion_corta || '')}</small></td>
+      <td><div class="admin-course-title">${curso.imagen_portada_url ? `<img src="${escapeHtml(curso.imagen_portada_url)}" alt="" loading="lazy">` : `<span class="admin-course-placeholder">${uiIcon('book-open')}</span>`}<div><strong>${escapeHtml(curso.nombre)}</strong><small>${escapeHtml(curso.descripcion_corta || curso.campana_area || '')}</small></div></div></td>
       <td>${escapeHtml(curso.categoria || '-')}</td>
       <td>${curso.cantidad_modulos || 0}</td>
       <td><span class="badge ${courseStatusClass(curso.estado)}">${escapeHtml(curso.estado)}</span></td>
       <td>${formatDate(curso.created_at)}</td>
-      <td class="text-end text-nowrap">${canManage ? `
-        <button class="btn btn-outline-light btn-sm" title="Ver" onclick="openCourseEditor(${curso.id})"><i class="fa-solid fa-eye"></i></button>
-        <button class="btn btn-outline-warning btn-sm" title="Editar" onclick="openEditCourseModal(${curso.id})"><i class="fa-solid fa-pen"></i></button>
-        <button class="btn btn-outline-info btn-sm" title="Duplicar" onclick="duplicateCourse(${curso.id})"><i class="fa-solid fa-copy"></i></button>
-        <button class="btn btn-outline-success btn-sm" title="Publicar" onclick="setCourseStatus(${curso.id}, 'Publicado')"><i class="fa-solid fa-globe"></i></button>
-        <button class="btn btn-outline-secondary btn-sm" title="Desactivar" onclick="setCourseStatus(${curso.id}, 'Inactivo')"><i class="fa-solid fa-ban"></i></button>
-        <button class="btn btn-outline-danger btn-sm" title="Eliminar" onclick="deleteCourse(${curso.id})"><i class="fa-solid fa-trash"></i></button>
-      ` : `<button class="btn btn-gold btn-sm" onclick="openCourseEditor(${curso.id})"><i class="fa-solid fa-play me-2"></i>Continuar curso</button>`}</td>
+      <td><div class="admin-course-actions">${canManage ? `
+        <button class="btn btn-outline-light btn-sm" type="button" onclick="openCourseEditor(${Number(curso.id)})">Gestionar</button>
+        <button class="btn btn-outline-light btn-sm" type="button" onclick="openEditCourseModal(${Number(curso.id)})">Editar datos</button>
+        <div class="dropdown"><button class="btn btn-outline-light btn-sm admin-course-more" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones para ${escapeHtml(curso.nombre)}" title="Más acciones para ${escapeHtml(curso.nombre)}">${uiIcon('ellipsis-vertical')}</button><ul class="dropdown-menu dropdown-menu-end">
+          <li><button class="dropdown-item" type="button" onclick="duplicateCourse(${Number(curso.id)})">${uiIcon('copy')} Duplicar</button></li>
+          <li><button class="dropdown-item" type="button" onclick="setCourseStatus(${Number(curso.id)}, 'Publicado')">${uiIcon('globe')} Publicar</button></li>
+          <li><button class="dropdown-item" type="button" onclick="setCourseStatus(${Number(curso.id)}, 'Inactivo')">${uiIcon('ban')} Desactivar</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item text-danger" type="button" onclick="deleteCourse(${Number(curso.id)})">${uiIcon('trash')} Eliminar</button></li>
+        </ul></div>
+      ` : `<button class="btn btn-gold btn-sm" onclick="openCourseEditor(${Number(curso.id)})">${uiIcon('play')} Continuar curso</button>`}</div></td>
     </tr>
   `).join('');
 }

@@ -11,7 +11,8 @@
     </nav>
   </div>
   <div class="topbar-actions">
-    <label class="global-search"><svg class="ui-icon" aria-hidden="true"><use href="#ui-search"></use></svg><input type="search" placeholder="Buscar en el LMS" aria-label="Buscar"></label>
+    <label class="admin-assistant-trigger" for="aiAssistantToggle" title="Abrir asistente IA" aria-label="Abrir asistente IA"><svg class="ui-icon" aria-hidden="true"><use href="#ui-sparkles"></use></svg></label>
+    <label class="global-search"><svg class="ui-icon" aria-hidden="true"><use href="#ui-search"></use></svg><input id="globalSearchInput" type="search" placeholder="Buscar en el LMS" aria-label="Buscar"></label>
     <div class="dropdown">
       <button id="notificationsButton" class="topbar-icon-button notification-button" type="button" title="Notificaciones" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
         <svg class="ui-icon" aria-hidden="true"><use href="#ui-bell"></use></svg><span></span>
@@ -46,9 +47,10 @@
           <strong id="profileMenuName">Usuario</strong>
           <small id="profileMenuRole">Rol</small>
         </div>
-        <button class="dropdown-item topbar-dropdown-item" type="button" onclick="showView('plan')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg><span>Mi plan</span></button>
-        <button class="dropdown-item topbar-dropdown-item" type="button" onclick="showCoursesHome()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-book-open"></use></svg><span>Mis cursos</span></button>
-        <button class="dropdown-item topbar-dropdown-item" type="button" onclick="showView('certificados')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-award"></use></svg><span>Mis certificados</span></button>
+        <button class="dropdown-item topbar-dropdown-item student-profile-link" type="button" onclick="showView('plan')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg><span>Mi plan</span></button>
+        <button class="dropdown-item topbar-dropdown-item student-profile-link" type="button" onclick="showCoursesHome()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-book-open"></use></svg><span>Mis cursos</span></button>
+        <button class="dropdown-item topbar-dropdown-item student-profile-link" type="button" onclick="showView('certificados')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-award"></use></svg><span>Mis certificados</span></button>
+        <button class="dropdown-item topbar-dropdown-item admin-profile-link" type="button" onclick="document.getElementById('passwordChangeForm').reset();AppState.passwordChangeModal.show()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-key-round"></use></svg><span>Cambiar contraseña</span></button>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item topbar-dropdown-item danger" type="button" onclick="handleLogout()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-log-out"></use></svg><span>Cerrar sesion</span></button>
       </div>

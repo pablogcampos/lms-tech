@@ -1,0 +1,129 @@
+<style>
+/* Admin layout: shared corporate tokens, denser than the student workspace. */
+body.tc-admin-mode #appShell{--admin-navy:#0B2035;--admin-ink:#0F172A;--admin-muted:#64748B;--admin-canvas:#F5F7FA;--admin-surface:#fff;--admin-line:#E2E8F0;--admin-accent:#FF7900;font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important;background:var(--admin-canvas)}
+body.tc-admin-mode #appShell *{font-family:inherit!important}
+body.tc-admin-mode #appShell .view :is(h1,h2,h3,h4),body.tc-admin-mode #appShell :is(.btn,.form-control,.form-select,.side-link),body.tc-admin-mode #appShell .sidebar .brand-copy{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif!important}
+body.tc-admin-mode #appShell .sidebar{position:sticky;top:0;height:100dvh;width:236px;flex:0 0 236px;overflow-y:auto;background:var(--admin-navy);padding:0 10px 12px}
+body.tc-admin-mode #appShell .sidebar-header{min-height:78px;padding:12px 10px;border-bottom:1px solid #ffffff24}
+body.tc-admin-mode #appShell .sidebar .brand-logo-shell{display:block;width:194px;max-width:100%;height:50px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+body.tc-admin-mode #appShell .sidebar .brand-logo{width:100%;max-width:none;height:100%;max-height:none;aspect-ratio:auto;object-fit:cover;object-position:center}
+body.tc-admin-mode #appShell .brand-copy{display:none}
+body.tc-admin-mode #appShell .side-nav{display:flex;flex-direction:column;gap:2px;padding:8px 0!important}
+body.tc-admin-mode #appShell .side-nav-group{padding:15px 12px 4px;color:#91ABC3;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+body.tc-admin-mode #appShell .side-link{width:100%;min-height:38px;margin:0;padding:8px 11px;gap:11px;border:1px solid transparent;border-radius:8px;background:transparent;color:#C7D7E6;font-size:12px;line-height:1.25;font-weight:600;box-shadow:none!important}
+body.tc-admin-mode #appShell .side-link .ui-icon{width:19px;height:19px;color:#A8BED2}
+body.tc-admin-mode #appShell .side-link:hover{background:#183B58;color:white}
+body.tc-admin-mode #appShell .side-link.active{background:#173A59;color:white;border-color:#365B78;box-shadow:inset 3px 0 var(--admin-accent)!important}
+body.tc-admin-mode #appShell .side-link.active .ui-icon{color:var(--admin-accent)}
+body.tc-admin-mode #appShell .sidebar-learning-card{display:none}
+body.tc-admin-mode #appShell .sidebar.collapsed{width:66px;flex-basis:66px;padding-inline:8px}
+body.tc-admin-mode #appShell .sidebar.collapsed .side-nav-group,body.tc-admin-mode #appShell .sidebar.collapsed .nav-label{display:none}
+body.tc-admin-mode #appShell .sidebar.collapsed .sidebar-header{padding-inline:4px;min-height:70px}
+body.tc-admin-mode #appShell .sidebar.collapsed .brand-logo-shell{width:42px;height:42px;overflow:hidden}
+body.tc-admin-mode #appShell .sidebar.collapsed .brand-logo{width:130px;max-width:none;height:42px;object-fit:cover;object-position:left center}
+body.tc-admin-mode #appShell .sidebar.collapsed .side-link{justify-content:center;padding:8px}
+body.tc-admin-mode #appShell .workspace{min-width:0;flex:1;background:var(--admin-canvas)}
+body.tc-admin-mode #appShell .topbar{height:62px;min-height:62px;padding:8px 24px;background:#fff;border-bottom:1px solid var(--admin-line);box-shadow:none!important}
+body.tc-admin-mode #appShell .main-navigation{display:none!important}
+body.tc-admin-mode #appShell .topbar-primary{gap:14px}
+body.tc-admin-mode #appShell .topbar-primary::before{content:'Administración /';color:var(--admin-muted);font-size:12px;white-space:nowrap}
+body.tc-admin-mode #appShell #viewTitle{position:static!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible!important;white-space:nowrap!important;color:var(--admin-ink);font-size:12px;font-weight:700}
+body.tc-admin-mode #appShell .topbar-icon-button,body.tc-admin-mode #appShell .admin-assistant-trigger{display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:1px solid var(--admin-line);border-radius:8px;background:#fff;color:#344B61;cursor:pointer}
+body.tc-admin-mode #appShell .topbar-icon-button .ui-icon,body.tc-admin-mode #appShell .admin-assistant-trigger .ui-icon{width:19px;height:19px}
+body.tc-admin-mode #appShell .notification-button,body.tc-admin-mode #appShell #logoutButton{display:none}
+body.tc-admin-mode #appShell .global-search{display:flex;width:220px;max-width:220px;height:36px;padding:0 10px;border:1px solid var(--admin-line);border-radius:8px;background:#F8FAFC}
+body.tc-admin-mode #appShell .global-search input{font-size:12px}
+body.tc-admin-mode #appShell .profile-chip{min-width:0;height:38px;border-radius:8px}
+body.tc-admin-mode #appShell .profile-avatar{width:30px;height:30px}
+body.tc-admin-mode #appShell .profile-copy div{font-size:11px}
+body.tc-admin-mode #appShell .profile-copy small{font-size:10px}
+body.tc-admin-mode #appShell .content-wrap{width:100%;max-width:1600px;padding:25px 28px}
+body.tc-admin-mode #appShell .view h1{font-size:25px;line-height:1.2;font-weight:700}
+body.tc-admin-mode #appShell .view h2{font-size:18px;line-height:1.25}
+body.tc-admin-mode #appShell :is(.data-panel,.sw-panel,.module-editor-card){border-color:var(--admin-line);border-radius:12px!important;box-shadow:0 4px 16px #0B20350A!important}
+body.tc-admin-mode #appShell .table th{padding:11px 14px;background:#F8FAFC;color:#64748B;font-size:11px;font-weight:700;letter-spacing:.02em}
+body.tc-admin-mode #appShell .table td{padding:11px 14px;border-color:var(--admin-line);font-size:12px}
+body.tc-admin-mode #appShell .table tbody tr:hover td{background:#F8FAFC}
+body.tc-admin-mode #appShell .btn{border-radius:8px!important;font-size:12px;font-weight:700}
+body.tc-admin-mode #appShell .btn .ui-icon,body.tc-admin-mode .modal .btn .ui-icon{width:17px;height:17px}
+body.tc-admin-mode #appShell .admin-icon,body.tc-admin-mode .modal .admin-icon,body.tc-admin-mode .swal2-container .admin-icon{width:18px;height:18px}
+body.tc-admin-mode #appShell .table .admin-icon{width:16px;height:16px}
+body.tc-admin-mode .modal .modal-content{border-radius:12px!important}
+body.tc-admin-mode .modal .modal-header,body.tc-admin-mode .modal .modal-footer{padding:16px 20px}
+body.tc-admin-mode .modal .modal-body{padding:20px}
+body.tc-admin-mode .modal .form-label{font-size:12px;font-weight:700}
+body.tc-admin-mode .modal :is(.form-control,.form-select){border-radius:8px;min-height:38px;font-size:13px}
+body.tc-admin-mode .ai-assistant-launcher{display:none}
+body.tc-admin-mode .ai-assistant-panel{bottom:20px;right:20px;max-height:calc(100dvh - 84px)}
+body.tc-admin-mode #appShell .app-footer img{display:none}
+body.tc-admin-mode #appShell .admin-center .admin-actions{gap:12px;margin:18px 0}
+body.tc-admin-mode #appShell .admin-center .admin-action{min-height:135px;padding:17px;gap:8px;border-radius:12px!important}
+body.tc-admin-mode #appShell .admin-center .admin-action strong{font-size:15px}
+body.tc-admin-mode #appShell .admin-center .admin-action span{font-size:12px;line-height:1.45}
+body.tc-admin-mode #appShell .admin-center .admin-action .ui-icon{width:23px;height:23px;color:#A94600}
+#appShell:not(.tc-student) .student-profile-link,#appShell.tc-student .admin-profile-link{display:none}
+.admin-assistant-trigger{display:none}
+/* Course catalog */
+body.tc-admin-mode #coursesListPanel .admin-course-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+body.tc-admin-mode #coursesListPanel .admin-course-heading .eyebrow{display:block;margin-bottom:5px;font-size:10px;letter-spacing:.1em;color:#9A4B0D}
+body.tc-admin-mode #coursesListPanel .admin-course-heading p{font-size:12px;color:var(--admin-muted)!important}
+body.tc-admin-mode #coursesListPanel #openCourseModal{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 13px;white-space:nowrap}
+body.tc-admin-mode #coursesListPanel .admin-courses-panel{padding:0;overflow:visible}
+body.tc-admin-mode #coursesListPanel .admin-courses-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--admin-line)}
+body.tc-admin-mode #coursesListPanel .admin-courses-toolbar h2{margin:0;font-size:14px!important;font-weight:700}
+body.tc-admin-mode #coursesListPanel #coursesResultCount{display:block;color:var(--admin-muted);font-size:11px;margin-top:3px}
+body.tc-admin-mode #coursesListPanel .admin-courses-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+body.tc-admin-mode #coursesListPanel .admin-courses-filters :is(.form-control,.form-select){height:34px;min-height:34px;padding:6px 9px;font-size:11px;border-radius:7px}
+body.tc-admin-mode #coursesListPanel .admin-courses-filters .form-select{width:auto;min-width:122px;max-width:175px;padding-right:28px}
+body.tc-admin-mode #coursesListPanel .admin-course-search{display:flex;align-items:center;gap:5px;width:190px;height:34px;padding-left:9px;border:1px solid #A7B9CA;border-radius:7px;background:#fff}
+body.tc-admin-mode #coursesListPanel .admin-course-search .ui-icon{width:16px;height:16px;color:#64748B}
+body.tc-admin-mode #coursesListPanel .admin-course-search input{width:100%;height:32px;min-height:32px;padding-left:0;border:0;box-shadow:none!important;outline:0;background:transparent}
+body.tc-admin-mode #coursesListPanel #clearCourseFilters{height:34px;min-height:34px;padding:6px 10px}
+body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap{overflow:visible}
+body.tc-admin-mode #coursesListPanel .admin-course-title{display:flex;align-items:center;gap:10px;min-width:190px;max-width:440px}
+body.tc-admin-mode #coursesListPanel .admin-course-title img,body.tc-admin-mode #coursesListPanel .admin-course-placeholder{flex:0 0 40px;width:40px;height:40px;border-radius:8px;object-fit:cover;background:#EAF0F6}
+body.tc-admin-mode #coursesListPanel .admin-course-placeholder{display:grid;place-items:center;color:#2C5B7F}
+body.tc-admin-mode #coursesListPanel .admin-course-title strong{display:block;color:var(--admin-ink);font-size:12px;line-height:1.35}
+body.tc-admin-mode #coursesListPanel .admin-course-title small{display:block;max-width:350px;color:var(--admin-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.tc-admin-mode #coursesListPanel .admin-course-actions{display:flex;justify-content:flex-end;align-items:center;gap:5px;white-space:nowrap}
+body.tc-admin-mode #coursesListPanel .admin-course-actions>.btn{padding:6px 9px;min-height:30px}
+body.tc-admin-mode #coursesListPanel .admin-course-more{display:grid;place-items:center;width:31px;height:31px;padding:0;border-color:var(--admin-line)}
+body.tc-admin-mode #coursesListPanel .admin-course-actions .dropdown-menu{min-width:170px;padding:5px;z-index:1060;border:1px solid var(--admin-line);border-radius:9px;box-shadow:0 10px 30px #0B203528}
+body.tc-admin-mode #coursesListPanel .admin-course-actions .dropdown-item{display:flex;align-items:center;gap:9px;border-radius:5px;padding:8px 10px;font-size:12px}
+body.tc-admin-mode #coursesListPanel .admin-course-actions .dropdown-item .ui-icon{width:16px;height:16px}
+body.tc-admin-mode #coursesListPanel .badge{border-radius:20px;padding:5px 8px;font-size:10px;font-weight:700}
+body.tc-admin-mode #coursesListPanel .badge.text-bg-success{background:#EAF7EE!important;color:#16743A!important}
+body.tc-admin-mode #coursesListPanel .badge.text-bg-warning{background:#FFF3DE!important;color:#925300!important}
+body.tc-admin-mode #coursesListPanel .badge.text-bg-secondary{background:#EDF1F5!important;color:#526278!important}
+body.tc-admin-mode #coursesListPanel .admin-courses-empty{display:grid;justify-items:center;gap:8px;padding:34px 12px;color:var(--admin-muted);text-align:center}
+body.tc-admin-mode #coursesListPanel .admin-courses-empty .ui-icon{width:38px;height:38px;color:#42708F}
+body.tc-admin-mode #coursesListPanel .admin-courses-empty strong{color:var(--admin-ink);font-size:14px}
+@media(max-width:1100px){body.tc-admin-mode #coursesListPanel .admin-courses-toolbar{align-items:flex-start}body.tc-admin-mode #coursesListPanel .admin-courses-filters{width:100%}}
+@media(max-width:900px){body.tc-admin-mode #appShell .sidebar,body.tc-admin-mode #appShell .sidebar.collapsed{position:fixed;top:0;bottom:0;left:0;z-index:1050;width:min(250px,85vw);height:100dvh;transform:translateX(-100%);box-shadow:12px 0 30px #081e3530}body.tc-admin-mode #appShell .sidebar.mobile-open{transform:translateX(0)}body.tc-admin-mode #appShell .sidebar.collapsed .side-nav-group,body.tc-admin-mode #appShell .sidebar.collapsed .nav-label{display:block}body.tc-admin-mode #appShell .sidebar.collapsed .brand-logo-shell{width:194px;height:50px}body.tc-admin-mode #appShell .sidebar.collapsed .brand-logo{width:100%;height:100%;object-position:center}body.tc-admin-mode #appShell .workspace{width:100%;margin-left:0}body.tc-admin-mode #appShell .content-wrap{padding:20px 16px}body.tc-admin-mode #appShell .topbar{padding:8px 16px}}
+@media(min-width:681px) and (max-width:900px){body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td:first-child,body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td:last-child{grid-column:1/-1}}
+@media(max-width:900px){body.tc-admin-mode #appShell .topbar-primary::before,body.tc-admin-mode #appShell .global-search,body.tc-admin-mode #appShell .profile-copy{display:none}body.tc-admin-mode #appShell .topbar-actions{gap:6px}body.tc-admin-mode #appShell .content-wrap{padding:18px 12px}body.tc-admin-mode #coursesListPanel .admin-course-heading{align-items:flex-start;flex-direction:column}body.tc-admin-mode #coursesListPanel .admin-courses-filters>*{flex:1 1 135px}body.tc-admin-mode #coursesListPanel .admin-course-search{width:auto}body.tc-admin-mode #coursesListPanel .admin-courses-filters .form-select{max-width:none}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap table,body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap tbody,body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap tr,body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td{display:block;width:100%}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap thead{display:none}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap tr{padding:11px 14px;border-bottom:1px solid var(--admin-line)}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td{padding:5px 0;border:0;text-align:left!important}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td:nth-child(2)::before{content:'Categoría · ';color:var(--admin-muted)}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td:nth-child(3)::before{content:'Módulos · ';color:var(--admin-muted)}body.tc-admin-mode #coursesListPanel .admin-courses-table-wrap td:nth-child(5)::before{content:'Creado · ';color:var(--admin-muted)}body.tc-admin-mode #coursesListPanel .admin-course-actions{justify-content:flex-start;margin-top:6px}body.tc-admin-mode #coursesListPanel .admin-course-title small{max-width:calc(100vw - 100px)}}
+</style>
+<script>
+/* Replaces legacy Font Awesome glyphs in staff views and dialogs with embedded Lucide SVGs. */
+const adminFaIcons={
+ 'arrow-down':'arrow-down','arrow-left':'arrow-left','arrow-right':'arrow-right','arrow-up':'arrow-up','arrow-up-right-from-square':'external-link',
+ award:'award',ban:'ban','bars-progress':'chart-column','book-open':'book-open',brain:'sparkles',calendar:'calendar-days','chart-column':'chart-column','chart-line':'chart-line','chart-pie':'chart-pie',check:'circle-check',
+ 'chevron-right':'chevron-right',circle:'circle','circle-check':'circle-check','circle-exclamation':'circle-exclamation-point','circle-info':'circle-question-mark','clipboard-check':'clipboard-check',clock:'clock-3',comments:'message-circle',copy:'copy',crown:'crown',download:'download','ellipsis-vertical':'ellipsis-vertical',
+ 'envelope-circle-check':'circle-check',eye:'eye','file-arrow-up':'file-up','file-csv':'file-type','file-excel':'file-spreadsheet','file-pdf':'file-text',filter:'list-filter',fire:'flame','folder-open':'folder-open',gift:'gift',globe:'globe','graduation-cap':'graduation-cap',headset:'headset','id-card':'id-card',key:'key-round','layer-group':'layers',lightbulb:'lightbulb','list-check':'list-checks',lock:'lock',medal:'medal','paper-plane':'send',paperclip:'paperclip',pen:'pen','people-group':'users',play:'play',plus:'plus','right-to-bracket':'log-out',rotate:'rotate-cw','rotate-right':'rotate-cw',seedling:'house-plus','shield-halved':'shield-half',star:'star',trash:'trash','triangle-exclamation':'triangle-exclamation-point',user:'user-round','user-check':'user-check','user-graduate':'graduation-cap','user-plus':'user-plus',users:'users','users-gear':'settings',xmark:'x',sliders:'sliders-horizontal',sitemap:'layers',gear:'settings','house-chimney-window':'house','file-lines':'file-text'
+};
+const adminFaLabels={eye:'Ver',pen:'Editar',copy:'Duplicar',globe:'Publicar',ban:'Desactivar',trash:'Eliminar',plus:'Agregar',download:'Descargar','arrow-left':'Volver','arrow-up':'Subir','arrow-down':'Bajar',xmark:'Cerrar'};
+function hydrateAdminIcons(){
+ if(!document.body.classList.contains('tc-admin-mode'))return;
+ document.querySelectorAll('#appShell i.fa-solid,#appShell i.fa-regular,.modal i.fa-solid,.modal i.fa-regular,.swal2-container i.fa-solid,.swal2-container i.fa-regular').forEach(node=>{
+  if(node.id==='currentPlanIcon')return;
+  const fa=[...node.classList].find(token=>token.startsWith('fa-')&&!['fa-solid','fa-regular','fa-2x','fa-sm','fa-lg','fa-fw'].includes(token));
+  if(!fa)return;
+  const icon=adminFaIcons[fa.slice(3)]||'circle-question-mark';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ui-icon admin-icon '+[...node.classList].filter(token=>!token.startsWith('fa-')).join(' '));svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#ui-'+icon);svg.appendChild(use);
+  const button=node.closest('button');if(button&&!button.textContent.trim()){const label=button.getAttribute('aria-label')||button.title||adminFaLabels[fa.slice(3)]||'Acción';button.setAttribute('aria-label',label);if(!button.title)button.title=label;}
+  node.replaceWith(svg);
+ });
+}
+document.addEventListener('DOMContentLoaded',()=>{hydrateAdminIcons();document.querySelectorAll('button.btn-close').forEach(button=>{if(!button.getAttribute('aria-label'))button.setAttribute('aria-label','Cerrar');if(!button.title)button.title='Cerrar';});new MutationObserver(hydrateAdminIcons).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});});
+</script>

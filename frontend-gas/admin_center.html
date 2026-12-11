@@ -51,7 +51,14 @@ body.tc-admin-mode .modal :is(.question-option-row,.evaluation-options-grid,.que
 body.tc-admin-mode #appShell .badge-soft{background:#edf3f8;color:#42617d;border-color:#d8e3ee}
 </style>
 <script>
-function setAdminInterface(){document.body.classList.toggle('tc-admin-mode',canManageCourses());}
+function setAdminInterface(){
+ const active=canManageCourses();
+ document.body.classList.toggle('tc-admin-mode',active);
+ const logo=document.querySelector('#sidebar .brand-logo');
+ const source=active?'/assets/techcenter-logo-dark.png':'/assets/techcenter-logo.png';
+ if(logo&&logo.getAttribute('src')!==source)logo.src=source;
+ if(active&&typeof hydrateAdminIcons==='function')hydrateAdminIcons();
+}
 function adminCourses(){showView('cursos');closeCourseEditor();}
 function adminCreateCourse(){adminCourses();openCreateCourseModal();}
 async function adminEvaluations(create=false,courseId=null){

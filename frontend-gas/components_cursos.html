@@ -1,30 +1,29 @@
-<section id="view-cursos" class="view" data-title="Administracion LMS">
+<section id="view-cursos" class="view" data-title="Cursos">
   <div id="coursesListPanel">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div class="d-flex align-items-center gap-3">
-        <img class="brand-logo section-logo" src="/assets/techcenter-logo.png" alt="Techcenter+" onerror="this.style.display='none'">
-        <div>
+    <div class="admin-course-heading">
+      <div>
         <span class="eyebrow">ADMINISTRACION ACADEMICA</span>
-        <h1 class="h3 mb-1">Gestion de Cursos</h1>
-        <p class="text-secondary mb-0">Diseña experiencias, rutas y contenidos de aprendizaje potenciados por IA.</p>
+        <h1 class="h3 mb-1">Cursos</h1>
+        <p class="text-secondary mb-0">Organiza los cursos, contenidos y publicaciones de tu plataforma.</p>
+      </div>
+      <button id="openCourseModal" class="btn btn-gold" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#ui-plus"></use></svg>Crear curso</button>
+    </div>
+
+    <div class="data-panel admin-courses-panel">
+      <div class="admin-courses-toolbar">
+        <div><h2>Catálogo de cursos</h2><span id="coursesResultCount" role="status">Cargando cursos…</span></div>
+        <div class="admin-courses-filters">
+          <label class="admin-course-search"><svg class="ui-icon" aria-hidden="true"><use href="#ui-search"></use></svg><input id="courseSearch" class="form-control" type="search" placeholder="Buscar curso" aria-label="Buscar curso"></label>
+          <select id="courseStatusFilter" class="form-select" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option>Borrador</option><option>Publicado</option><option>Inactivo</option></select>
+          <select id="courseCategoryFilter" class="form-select" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+          <select id="courseSort" class="form-select" aria-label="Ordenar cursos"><option value="newest">Más recientes</option><option value="oldest">Más antiguos</option><option value="name">Nombre A–Z</option></select>
+          <button id="clearCourseFilters" class="btn btn-outline-light" type="button">Limpiar</button>
         </div>
       </div>
-      <button id="openCourseModal" class="btn btn-gold" type="button"><i class="fa-solid fa-plus me-2"></i>Crear curso</button>
-    </div>
-
-    <div class="data-panel mb-4">
-      <div class="row g-3">
-        <div class="col-lg-6"><input id="courseSearch" class="form-control" placeholder="Buscar curso"></div>
-        <div class="col-md-3"><select id="courseStatusFilter" class="form-select"><option value="">Todos los estados</option><option>Borrador</option><option>Publicado</option><option>Inactivo</option></select></div>
-        <div class="col-md-3"><input id="courseCategoryFilter" class="form-control" placeholder="Categoria"></div>
-      </div>
-    </div>
-
-    <div class="data-panel table-responsive">
-      <table class="table align-middle mb-0">
-        <thead><tr><th>Curso</th><th>Categoria</th><th>Modulos</th><th>Estado</th><th>Creacion</th><th class="text-end">Acciones</th></tr></thead>
-        <tbody id="coursesTableBody"></tbody>
-      </table>
+      <div class="admin-courses-table-wrap"><table class="table align-middle mb-0">
+        <thead><tr><th>Curso</th><th>Categoría</th><th>Módulos</th><th>Estado</th><th>Creación</th><th class="text-end">Acciones</th></tr></thead>
+        <tbody id="coursesTableBody"><tr><td colspan="6">Cargando cursos…</td></tr></tbody>
+      </table></div>
     </div>
   </div>
 
