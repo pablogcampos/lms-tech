@@ -1110,9 +1110,10 @@ function renderMenu() {
   const nav = document.getElementById('sideNav');
 
   const groups = rol === 'Estudiante' ? {dashboard:'Aprendizaje', 'student-progress':'Progreso y logros', 'student-assistant':'Soporte'} : {};
+  const studentIcons={dashboard:'house',plan:'route','student-courses':'book-open',evaluaciones:'clipboard-check','student-progress':'chart-no-axes-combined','student-coins':'coins',certificados:'award','student-assistant':'sparkles'};
   nav.innerHTML = items.map(([view, icon, label]) => `${groups[view] ? `<div class="side-nav-group" aria-hidden="true">${groups[view]}</div>` : ''}` + `
     <button class="side-link" type="button" data-view="${view}">
-      <i class="fa-solid ${icon}" aria-hidden="true"></i>
+      ${rol==='Estudiante'?uiIcon(studentIcons[view],'side-icon'):`<i class="fa-solid ${icon}" aria-hidden="true"></i>`}
       <span class="nav-label">${label}</span>
     </button>
   `).join('');

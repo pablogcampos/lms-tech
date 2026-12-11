@@ -19,6 +19,7 @@
     <?!= include('design_home_reference'); ?>
   </head>
   <body>
+    <?!= include('ui_icons'); ?>
     <?!= include('components_public_catalog'); ?>
     <?!= include('candidate_welcome'); ?>
     <?!= include('components_login'); ?>
@@ -41,11 +42,11 @@
     </main>
 
     <input id="aiAssistantToggle" class="ai-assistant-toggle" type="checkbox" hidden>
-    <label class="ai-assistant-launcher" for="aiAssistantToggle" title="Abrir Asistente IA Learning"><i class="fa-solid fa-brain"></i><span>Asistente IA</span></label>
+    <label class="ai-assistant-launcher" for="aiAssistantToggle" title="Abrir Asistente IA Learning"><svg class="ui-icon" aria-hidden="true"><use href="#ui-sparkles"></use></svg><span>Asistente IA</span></label>
     <aside class="ai-assistant-panel" aria-label="Asistente IA Learning">
-      <div class="ai-assistant-header"><div class="ai-assistant-avatar"><i class="fa-solid fa-brain"></i></div><div><strong>Asistente IA Learning</strong><small><span></span> Disponible para ayudarte</small></div><label for="aiAssistantToggle"><i class="fa-solid fa-xmark"></i></label></div>
-      <div id="aiAssistantBody" class="ai-assistant-body"><div class="ai-message ai-message-bot">Hola. Soy tu copiloto de aprendizaje. ¿En que te gustaria profundizar hoy?</div><div class="ai-suggestions"><button type="button" data-ai-prompt="Tengo una duda sobre mi curso."><i class="fa-regular fa-circle-question"></i> Resolver una duda</button><button type="button" data-ai-prompt="Hazme preguntas de practica sobre el contenido del curso."><i class="fa-solid fa-list-check"></i> Practicar preguntas</button><button type="button" data-ai-prompt="Explicame un concepto importante del curso de forma simple."><i class="fa-solid fa-wand-magic-sparkles"></i> Explicar un concepto</button><button type="button" data-ai-prompt="Recomiendame una ruta de aprendizaje para seguir avanzando."><i class="fa-solid fa-route"></i> Recomendar una ruta</button></div></div>
-      <form id="aiAssistantForm" class="ai-assistant-input"><input id="aiAssistantInput" type="text" placeholder="Escribe tu consulta..."><button id="aiAssistantSend" type="submit"><i class="fa-solid fa-paper-plane"></i></button></form>
+      <div class="ai-assistant-header"><div class="ai-assistant-avatar"><svg class="ui-icon" aria-hidden="true"><use href="#ui-sparkles"></use></svg></div><div><strong>Asistente IA Learning</strong><small><span></span> Disponible para ayudarte</small></div><label for="aiAssistantToggle" aria-label="Cerrar asistente"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></label></div>
+      <div id="aiAssistantBody" class="ai-assistant-body"><div class="ai-message ai-message-bot">Hola. Soy tu copiloto de aprendizaje. ¿En que te gustaria profundizar hoy?</div><div class="ai-suggestions"><button type="button" data-ai-prompt="Tengo una duda sobre mi curso."><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-question-mark"></use></svg> Resolver una duda</button><button type="button" data-ai-prompt="Hazme preguntas de practica sobre el contenido del curso."><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-list"></use></svg> Practicar preguntas</button><button type="button" data-ai-prompt="Explicame un concepto importante del curso de forma simple."><svg class="ui-icon" aria-hidden="true"><use href="#ui-sparkles"></use></svg> Explicar un concepto</button><button type="button" data-ai-prompt="Recomiendame una ruta de aprendizaje para seguir avanzando."><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg> Recomendar una ruta</button></div></div>
+      <form id="aiAssistantForm" class="ai-assistant-input"><input id="aiAssistantInput" type="text" placeholder="Escribe tu consulta..."><button id="aiAssistantSend" type="submit"><svg class="ui-icon" aria-hidden="true"><use href="#ui-send"></use></svg></button></form>
     </aside>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

@@ -1,6 +1,10 @@
 <style>
 /* Shared Learning design system. Loaded last to keep legacy views functional. */
 :root{--ux-navy:#0B2035;--ux-navy-2:#15344F;--ux-orange:#FF7900;--ux-orange-dark:#A94600;--ux-canvas:#F5F7FA;--ux-paper:#FFF;--ux-ink:#0F172A;--ux-muted:#526278;--ux-line:#E2E8F0;--ux-success:#16743A;--ux-warning:#925300;--ux-error:#B4232C;--ux-radius:12px;--ux-shadow:0 6px 20px rgba(11,32,53,.06);--sans:'Plus Jakarta Sans',Inter,system-ui,sans-serif;--display:var(--sans);--mono:var(--sans);--bs-body-font-family:var(--sans)}
+.ui-icon{display:inline-block;width:20px;height:20px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ai-assistant-launcher .ui-icon,.ai-assistant-avatar .ui-icon,.ai-assistant-header>label .ui-icon{width:20px;height:20px}
+.ai-suggestions button .ui-icon{width:20px;height:20px;margin-right:6px}
+.ai-assistant-input button .ui-icon{width:18px;height:18px}
 #appShell,#appShell *{font-family:var(--sans)}
 #appShell{color:var(--ux-ink);background:var(--ux-canvas)}
 #appShell .workspace{background:var(--ux-canvas);color:var(--ux-ink)}
@@ -11,6 +15,11 @@
 #appShell .content-wrap{max-width:1440px}
 #appShell .sidebar{background:var(--ux-navy);border-right:1px solid #294158;color:#fff}
 #appShell .side-nav-group{padding:18px 14px 6px;color:#9EB5CC;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+#appShell.tc-student .side-nav{gap:2px;padding-top:12px!important}
+#appShell.tc-student .side-nav-group{padding-top:11px;padding-bottom:3px}
+#appShell.tc-student .side-link{min-height:41px;padding:9px 12px;gap:11px}
+#appShell.tc-student .side-link .ui-icon{width:20px;height:20px;color:#AFC5D9}
+#appShell.tc-student .side-link.active .ui-icon{color:var(--ux-orange)}
 #appShell.tc-student .side-nav::before{display:none}
 #appShell .side-link{min-height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:#C9D8E8;font-size:13px;font-weight:600;transition:background .18s ease,color .18s ease,border-color .18s ease}
 #appShell .side-link:hover{background:#1C3A55;color:#fff}
@@ -31,16 +40,29 @@
 #appShell.tc-student .sw-dark h2,#appShell.tc-student .sw-dark .sw-kicker{color:white}
 #appShell.tc-student .sw-dark p{color:#D6E1EC}
 #appShell.tc-student .sw-hero{min-height:208px;background:var(--ux-navy);padding:28px 32px}
+#appShell.tc-student .sw-hero{background:radial-gradient(circle at 86% 32%,#214B69 0%,transparent 34%),linear-gradient(125deg,#0B2035,#15344F)}
 #appShell.tc-student .sw-hero>div{max-width:720px}
+#appShell.tc-student .sw-hero-mark{width:142px;height:142px;display:grid;place-items:center;border:1px solid #86A9C65C;border-radius:50%;background:#ffffff0b;box-shadow:0 0 0 18px #ffffff08!important;color:#FFB56F}
+#appShell.tc-student .sw-hero-mark .ui-icon{width:76px;height:76px;stroke-width:1.75}
 #appShell.tc-student .sw-hero h2{font-size:clamp(22px,2vw,28px)}
 #appShell.tc-student .sw-btn{border-radius:9px!important;background:var(--ux-orange);color:var(--ux-navy);font-weight:700;min-height:44px;transition:background .18s ease,transform .18s ease}
 #appShell.tc-student .sw-btn:hover{background:#FF9A33;transform:translateY(-1px);color:var(--ux-navy)}
 #appShell.tc-student .sw-btn.secondary{background:white;color:var(--ux-navy-2);border:1px solid #A7B9CA}
 #appShell.tc-student .sw-btn.secondary:hover{background:#F1F5F9}
+#appShell.tc-student .sw-btn .ui-icon{width:17px;height:17px;stroke-width:2}
 #appShell.tc-student .sw-metric{padding:18px;gap:12px}
 #appShell.tc-student .sw-metric strong{font-size:25px;color:var(--ux-ink)}
 #appShell.tc-student .sw-metric small,#appShell.tc-student .sw-row small{color:var(--ux-muted)}
 #appShell.tc-student .sw-icon{width:42px;height:42px;border-radius:10px;color:var(--ux-orange-dark)}
+#appShell.tc-student .sw-icon .ui-icon{width:24px;height:24px}
+#appShell.tc-student .sw-icon.neutral{background:#EEF2F6;color:#445A70}
+#appShell.tc-student .sw-icon.gold{background:#FFF1DA;color:#9A5700}
+#appShell.tc-student .sw-icon.green{color:#16743A}
+#appShell.tc-student .sw-icon.blue{color:#175887}
+#appShell.tc-student .sw-empty-state{display:grid;justify-items:start;gap:8px;padding:18px 4px;color:var(--ux-muted)}
+#appShell.tc-student .sw-empty-state h3{margin:0;color:var(--ux-navy)}
+#appShell.tc-student .sw-empty-state p{margin:0}
+#appShell.tc-student .sw-empty-state .empty-icon,#appShell.tc-student .sw-empty>.empty-icon{width:44px;height:44px;color:#16743A}
 #appShell.tc-student .sw-pill{color:var(--ux-orange-dark);background:#FFF2E7}
 #appShell.tc-student .sw-pill.green{color:var(--ux-success);background:#EAF7EE}
 #appShell.tc-student .sw-pill.blue{color:#175887;background:#EAF3FB}
@@ -69,5 +91,6 @@ body:has(#appShell:not(.d-none)) .modal-title,body:has(#appShell:not(.d-none)) .
 @media(min-width:901px){#appShell.tc-student .sidebar.collapsed{width:76px;padding:18px 8px}#appShell.tc-student .sidebar.collapsed .nav-label,#appShell.tc-student .sidebar.collapsed .side-nav-group,#appShell.tc-student .sidebar.collapsed .brand-copy,#appShell.tc-student .sidebar.collapsed .sidebar-learning-card{display:none!important}#appShell.tc-student .sidebar.collapsed .side-link{justify-content:center;padding:10px}#appShell.tc-student:has(.sidebar.collapsed) .workspace{margin-left:76px;width:calc(100% - 76px)}#appShell.tc-student #toggleSidebar{display:inline-flex}}
 @media(max-width:900px){#appShell.tc-student .sidebar{width:min(300px,85vw)}#appShell.tc-student .workspace{width:100%;margin-left:0}#appShell.tc-student .sw-grid.sw-four{grid-template-columns:repeat(2,minmax(0,1fr))}#appShell.tc-student .sw-grid.sw-two{grid-template-columns:1fr}}
 @media(max-width:600px){#appShell.tc-student .content-wrap{padding:20px 14px}#appShell.tc-student .sw-grid.sw-four{gap:10px}#appShell.tc-student .sw-panel{padding:18px}#appShell.tc-student .sw-hero{padding:24px;min-height:0}#appShell.tc-student .sw-metric{padding:12px;align-items:flex-start;flex-direction:column}#appShell.tc-student .sw-metric strong{font-size:22px}.sw-route li{flex-wrap:wrap}.sw-route li .sw-btn{margin-left:40px}#appShell.tc-student .sw-table-wrap table{min-width:620px}#appShell.tc-student .sw-chat form{flex-wrap:wrap}#appShell.tc-student .sw-chat form input{flex:1 0 100%}}
+@media(max-width:600px){#appShell.tc-student .sw-hero-mark{width:68px;height:68px;box-shadow:none!important}#appShell.tc-student .sw-hero-mark .ui-icon{width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){#appShell .side-link,#appShell .sw-btn{transition:none!important}#appShell .sw-btn:hover{transform:none}}
 </style>

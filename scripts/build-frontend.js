@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+require('./generate-lucide-icons.cjs');
 
 const root = path.resolve(__dirname, '..');
 const sourceDir = path.join(root, 'frontend-gas');
