@@ -5,6 +5,7 @@
   "main": "src/server.js",
   "scripts": {
     "test:viewer": "node scripts/test-resource-previews.cjs && node scripts/test-html-viewer.cjs && node scripts/test-resource-viewer-browser.cjs",
+    "test:ui": "node scripts/test-learning-redesign-browser.cjs",
     "test:learning": "node scripts/test-learning-workspace.cjs && node scripts/test-local-learning-flow.cjs && node scripts/test-learning-http.cjs",
     "build": "node scripts/build-frontend.js",
     "start": "npm run build && node src/server.js",

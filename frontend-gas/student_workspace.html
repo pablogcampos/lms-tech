@@ -46,7 +46,7 @@ function restoreStudentSidebar(){
  document.querySelector('.sidebar-learning-card strong').textContent=s.title;
  const help=document.querySelector('.sidebar-ai-button');help.textContent=s.help;help.setAttribute('for','aiAssistantToggle');help.removeAttribute('role');help.removeAttribute('tabindex');help.onclick=null;help.onkeydown=null;
 }
-const swLabels = {dashboard:'Inicio',plan:'Mi plan','student-courses':'Mis cursos',evaluaciones:'Mis evaluaciones','student-coins':'Mis monedas','student-progress':'Mi progreso',certificados:'Mis certificados','student-assistant':'Asistente IA'};
+const swLabels = {dashboard:'Inicio',plan:'Mi ruta de aprendizaje','student-courses':'Mis cursos',evaluaciones:'Mis evaluaciones','student-coins':'Mis monedas','student-progress':'Mi progreso',certificados:'Mis certificados','student-assistant':'Asistente IA'};
 const swArt = name => `/assets/learning/${name}-3d.webp`;
 const swSafe = value => escapeHtml(String(value ?? ''));
 const swNum = value => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -62,9 +62,26 @@ function swHeading(kicker,title,subtitle,extra=''){return `<div class="sw-headin
 function swNotice(title,text){showBrandAlert({icon:'info',title,text,confirmButtonText:'Entendido'});}
 function swHelp(){swNotice('Ayuda con tu formación','Solicita a tu formador o al responsable de capacitación que revise tu asignación. El canal de contacto todavía no está configurado.');}
 function swTabs(items,current,field){return `<div class="sw-tabs" role="tablist">${items.map(([id,label])=>`<button type="button" role="tab" aria-selected="${current===id}" onclick="StudentWorkspace.${field}='${id}';renderStudentWorkspace()">${label}</button>`).join('')}</div>`;}
-function swStages(){return `<div class="sw-stages">${[['ready','Apto','Acceso habilitado'],['preparation','Preparación','Antes del inicio'],['training','Capacitación','Formación'],['accreditation','Acreditación','Resultados']].map(([img,title,sub])=>`<div class="sw-stage"><img src="${swArt('stage-'+img)}" alt=""><strong>${title}</strong><small>${sub}</small></div>`).join('')}</div>`;}
 function swEmpty(){return `<div class="sw-grid sw-two"><article class="sw-panel sw-empty"><img src="${swArt('content')}" alt=""><div><span class="sw-kicker">AÚN SIN CURSOS ASIGNADOS</span><h2>Tu ruta todavía no está disponible</h2><p>Cuando se habilite tu programa, verás aquí tus cursos, actividades y fecha de inicio. No necesitas volver a registrarte.</p>${swButton('Solicitar información','swHelp()',true)}</div></article>${swPanel('¿Qué sigue?','Conoce el estado general del proceso.',swRow('Acceso verificado','Ya puedes entrar a tu cuenta','check','','green')+swRow('Asignación pendiente','Esperando una ruta asignada','clock')+swRow('Curso habilitado','Te mostraremos la actividad inicial cuando esté disponible','book','','blue'))}</div>${swNote('No se muestran métricas vacías ni cursos ficticios. Tu información se actualizará cuando esté disponible.')}`;}
 function swContinue(){const c=(AppState.dashboardData?.cursos||[]).find(c=>swNum(c.avance)<100);if(c)openStudentCourse(Number(c.id));else showView('student-courses');}
+function swLearningRoute(courses,plan){
+ const dates=Array.isArray(plan?.dates)?plan.dates:[];
+ if(dates.length)return `<ol class="sw-route">${dates.map((date,index)=>`<li><span class="sw-route-index">${index+1}</span><div><strong>Jornada ${index+1}</strong><small>${swSafe(date)}</small></div>${swPill((StudentWorkspace.live?.attendance||[]).find(a=>a.date===date)?.academic||'Pendiente')}</li>`).join('')}</ol>`;
+ if(courses.length)return `<ol class="sw-route">${courses.map((course,index)=>`<li><span class="sw-route-index">${index+1}</span><div><strong>${swSafe(course.nombre)}</strong><small>${swNum(course.avance)} % de avance</small></div>${swPill(swNum(course.avance)>=100?'Completado':swNum(course.avance)>0?'En curso':'Pendiente',swNum(course.avance)>=100?'green':'blue')}${swButton('Abrir',`openStudentCourse(${Number(course.id)})`,true)}</li>`).join('')}</ol>`;
+ return '<p>Tu ruta aparecerá cuando se asignen cursos o jornadas.</p>';
+}
+function swDashboard(data,courses){
+ const live=StudentWorkspace.live||{},evaluations=AppState.evaluaciones||[],pending=evaluations.filter(item=>['Pendiente','EnProgreso','Desaprobado'].includes(item.estado_estudiante)),tasks=(live.tasks||[]).filter(task=>!task.submission||task.submission.status==='Devuelto');
+ const current=courses.find(course=>swNum(course.avance)>0&&swNum(course.avance)<100)||courses.find(course=>swNum(course.avance)<100),name=String(AppState.usuario?.Nombres||AppState.usuario?.usuario||'').trim().split(/\s+/)[0];
+ const heading=swHeading('TU APRENDIZAJE',`Hola${name?', '+swSafe(name):''}`,courses.length?swSafe(live.plan?.title||'Retoma tu formación desde el último avance registrado.'):'Tu ruta aparecerá cuando se asignen cursos.',swPill(courses.length?'Formación asignada':'Asignación pendiente'));
+ const hero=`<article class="sw-panel sw-dark sw-banner sw-hero"><div><span class="sw-kicker">${current?'CONTINUAR APRENDIZAJE':courses.length?'RUTA COMPLETADA':'PRÓXIMO PASO'}</span><h2>${current?swSafe(current.nombre):courses.length?'Completaste los cursos asignados':'Tu formación está por comenzar'}</h2><p>${current?`${swNum(current.avance)} % completado. Continúa desde tu progreso guardado.`:courses.length?'Consulta tus resultados y certificados disponibles.':'Verás aquí tu primer curso cuando sea asignado.'}</p>${current?swBar(current.avance):''}${swButton(current?'Continuar curso':courses.length?'Ver mis logros':'Ver mis cursos',current?`openStudentCourse(${Number(current.id)})`:courses.length?"showView('certificados')":"showView('student-courses')")}</div></article>`;
+ if(!courses.length)return heading+hero+swEmpty();
+ const metrics=`<div class="sw-grid sw-four">${swMetric(swNum(data.avanceGeneral)+' %','Avance general','Cursos asignados','chart-line','blue')}${swMetric(swNum(data.cursosCompletados),'Cursos completados',`${courses.length} asignados`,'check','green')}${swMetric(pending.length+tasks.length,'Actividades pendientes','Evaluaciones y entregables','clipboard-check')}${swMetric(swNum(live.balance),'Monedas académicas','Saldo registrado','coins')}</div>`;
+ const route=swPanel('Tu ruta de aprendizaje',live.plan?.title||'Cursos asignados',swLearningRoute(courses,live.plan));
+ const work=swPanel('Actividades pendientes','Lo que puedes resolver ahora',pending.map(item=>swRow(item.titulo,item.fecha_limite?`Hasta ${formatDate(item.fecha_limite)}`:'Sin fecha límite','clipboard-check',swButton('Abrir',`takeEvaluation(${Number(item.id)})`,true))).join('')+(tasks.length?learningTasks(tasks):'')||'<p>No tienes actividades pendientes registradas.</p>');
+ const coins=swPanel('Monedas y recompensas','Saldo académico, separado de los pagos de capacitación',`<div class="sw-split"><strong>${swNum(live.balance)} monedas</strong>${live.plan?.target?`<span>Meta: ${swNum(live.plan.target)}</span>`:''}</div>${live.plan?.target?swBar(swNum(live.balance)/swNum(live.plan.target)*100):''}<p>${(live.rewards||[]).length} movimientos registrados</p>${swButton('Ver historial',"showView('student-coins')",true)}`);
+ return heading+hero+metrics+`<div class="sw-grid sw-two">${route}${work}</div>`+coins;
+}
 function showStudentWorkspace(view){
   if(!swLabels[view])return false;
   StudentWorkspace.view=view;
@@ -86,14 +103,14 @@ async function refreshStudentWorkspace(){
   const ticket=++StudentWorkspace.request,view=StudentWorkspace.view;
   try{
     const requests=[DashboardService.general(),ApiService.request('/api/learning/me')];
-    if(view==='evaluaciones')requests.push(EstudianteService.evaluaciones());
+    if(view==='evaluaciones'||view==='dashboard')requests.push(EstudianteService.evaluaciones());
     if(view==='certificados')requests.push(EstudianteService.certificados());
     const [data,workspace,items]=await Promise.all(requests);
     if(ticket!==StudentWorkspace.request)return;
     AppState.dashboardData=data;
     StudentWorkspace.live=workspace.data;
     if (!StudentWorkspace.sending) StudentWorkspace.messages=workspace.data.messages||[];
-    if(view==='evaluaciones')AppState.evaluaciones=items;
+    if(view==='evaluaciones'||view==='dashboard')AppState.evaluaciones=items;
     if(view==='certificados')AppState.studentCertificates=items;
     renderStudentWorkspace();
   }catch(error){if(ticket===StudentWorkspace.request)document.getElementById('view-student-workspace').innerHTML=swPanel('No se pudo cargar tu información',error.message,swButton('Reintentar','refreshStudentWorkspace()'));}
@@ -102,12 +119,7 @@ function renderStudentWorkspace(){
  const page=document.getElementById('view-student-workspace');if(!page)return;
  const d=AppState.dashboardData||{},courses=d.cursos||[],has=courses.length>0,advance=swNum(d.avanceGeneral),resumeCourse=courses.find(c=>swNum(c.avance)<100)||null,v=StudentWorkspace.view;
  let html='';
- if(v==='dashboard'){
-  html=swHeading('MI ESPACIO DE APRENDIZAJE','¡Hola! Tu capacitación ya tiene un camino.','Continúa desde donde te quedaste y completa tus próximas misiones.',swPill(has?'Formación activa':'Asignación pendiente'));
-  html+=`<article class="sw-panel sw-dark sw-banner sw-hero"><div><span class="sw-kicker">TU PRÓXIMO PASO</span><h2>${resumeCourse?'Continúa con '+swSafe(resumeCourse.nombre):has?'Tus cursos están completados':'Tu espacio personal está listo'}</h2><p>${resumeCourse?'Retoma el curso donde te quedaste. Llevas '+swNum(resumeCourse.avance)+' % de avance.':has?'Ya completaste los cursos asignados. Revisa tu progreso y certificados.':'Tu contenido aparecerá cuando tu ruta sea asignada o se habilite.'}</p>${swButton(resumeCourse?'Continuar curso':'Ver mis cursos','swContinue()')}</div></article>`;
-  if(has)html+=`<div class="sw-grid sw-four">${swMetric(d.cursosAsignados,'Cursos asignados','Tu formación','book','blue')}${swMetric(`${d.pasosCompletados} de ${d.pasosTotales}`,'Pasos completados','Actividades de tu ruta','bullseye')}${swMetric(advance+' %','Avance de la ruta','Progreso registrado','chart-column','green')}${swMetric(d.certificadosObtenidos,'Certificados','Logros académicos','award','purple')}</div><div class="sw-grid sw-two">${swPanel('Tu ruta asignada','Cursos disponibles para tu aprendizaje',`<div class="sw-split"><strong>Preparación y formación</strong><b>${advance} %</b></div>${swBar(advance)}${courses.slice(0,2).map(c=>swRow(c.nombre,'Continúa desde tu último progreso','circle-play',swButton('Abrir',`openStudentCourse(${Number(c.id)})`))).join('')}`)}${swPanel('Mi progreso','Resumen de esta etapa',swRow('Cursos disponibles','Asignados a tu cuenta','book',`<b>${courses.length}</b>`,'blue')+swRow('Cursos terminados','Formación completada','check',`<b>${swNum(d.cursosCompletados)}</b>`,'green')+swRow('Certificados obtenidos','Reconocimientos emitidos','award',`<b>${swNum(d.certificadosObtenidos)}</b>`,'purple'))}</div>`;
-  else html+=swEmpty();
- }
+ if(v==='dashboard')html=swDashboard(d,courses);
  if(v==='student-courses'){
   html=swHeading(has?'BIBLIOTECA PERSONAL':'ESTADO DE MATRÍCULA',has?'Mis cursos':'Tu espacio personal está listo',has?'Accede a los cursos de tu generación y retoma tu aprendizaje.':'El contenido aparecerá cuando tu ruta sea asignada o se habilite.',has?swTabs([['all','Todos'],['in-progress','En curso'],['completed','Finalizados']],StudentWorkspace.filter,'filter'):swPill('Asignación pendiente'));
   if(!has)html+=swEmpty();
@@ -117,11 +129,8 @@ function renderStudentWorkspace(){
   }
  }
  if(v==='plan'){
-  html=swHeading('PLAN DE APRENDIZAJE','Mi ruta de capacitación','Conoce tus etapas, las actividades requeridas y el próximo paso.',swPill(has?'Ruta asignada':'Asignación pendiente','blue'));
-  html+=swPanel(has?'Tu programa de aprendizaje':'Tu ruta se habilitará próximamente','Preparación previa → Capacitación inicial → Evaluación final',swStages());
-  const stages=swTabs([['preparation','Preparación previa'],['training','Capacitación inicial'],['final','Evaluación final']],StudentWorkspace.stage,'stage');
-  const activities=StudentWorkspace.stage==='final'?`<p>Consulta las evaluaciones habilitadas para tus cursos.</p>${swButton('Ver evaluaciones',"showView('evaluaciones')")}`:has?courses.map(c=>swRow(c.nombre,`${swNum(c.avance)} % completado`,'book',swButton('Ver contenido',`openStudentCourse(${Number(c.id)})`),'blue')).join(''):'<p>Todavía no hay actividades asignadas a esta etapa.</p>';
-  html+=`<div class="sw-grid sw-two" style="margin-top:20px">${swPanel('Tus actividades por etapa','Contenidos asignados a tu cuenta',stages+activities)}<div class="sw-grid">${swPanel('Próxima fecha','Inicio de capacitación','<h3>Por confirmar</h3><p>Tu formador te informará cuando se habilite el calendario.</p>','sw-soft')}${swPanel('Avance de tu formación',has?advance+' %':'Pendiente de asignación',has?swBar(advance)+swButton('Continuar ruta','swContinue()'):'<p>Tu progreso aparecerá al comenzar tu ruta.</p>')}</div></div>`;
+  html=swHeading('RUTA DE APRENDIZAJE','Mi ruta de aprendizaje','Tus jornadas y cursos asignados, según lo registrado por tu formador.',swPill(StudentWorkspace.live?.plan?'Programa configurado':has?'Cursos asignados':'Asignación pendiente'));
+  html+=swPanel(StudentWorkspace.live?.plan?.title||'Tu formación',StudentWorkspace.live?.plan?.start?'Inicio: '+StudentWorkspace.live.plan.start:'Consulta tus actividades disponibles',swLearningRoute(courses,StudentWorkspace.live?.plan));
  }
  if(v==='evaluaciones'){
   const items=AppState.evaluaciones||[];
@@ -130,10 +139,7 @@ function renderStudentWorkspace(){
   html+=swPanel('Actividades de tu capacitación','Información de tu ruta',items.length?`<div class="sw-table-wrap"><table><thead><tr><th>ACTIVIDAD</th><th>FECHA LÍMITE</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody>${items.map(i=>{const a=i.ultimo_intento,finished=a&&['Aprobado','Desaprobado','PendienteCalificacion'].includes(a.estado);return `<tr><td><strong>${swSafe(i.titulo)}</strong><small>${swSafe(i.curso?.nombre)}</small></td><td>${i.fecha_limite?swSafe(formatDate(i.fecha_limite)):'Sin fecha límite'}</td><td>${swPill(i.estado_estudiante||'Pendiente',i.estado_estudiante==='Aprobado'?'green':'')}</td><td>${i.estado_estudiante==='Vencida'&&!a?'<span>Vencida</span>':swButton(finished?'Ver resultado':'Abrir actividad',`${finished?'viewEvaluationResult':'takeEvaluation'}(${Number(i.id)})`,true)}</td></tr>`;}).join('')}</tbody></table></div>`:'<p>Aún no tienes evaluaciones ni entregables asignados.</p>');
   html+=swNote('Los trabajos sujetos a revisión mostrarán su resultado cuando sean validados por el formador.');
  }
- if(v==='student-coins'){
-  html=swHeading('GAMIFICACIÓN','Mis monedas e insignias','Reconoce tu esfuerzo y consulta lo que te falta para tu próxima meta.',swPill('Pendiente de configuración'));
-  html+=`<article class="sw-panel sw-dark sw-banner"><div><span class="sw-kicker">TU RECOMPENSA ACUMULADA</span><h2>Tu esfuerzo cuenta</h2><p>Las monedas aparecerán cuando se habiliten las recompensas de tu ruta.</p><small>Aún no hay un saldo académico registrado.</small></div><img src="${swArt('coins')}" alt="Monedas académicas"></article><div class="sw-grid sw-half">${swPanel('Cómo obtener más monedas','Las reglas serán definidas para tu ruta',swRow('Completar una microlección','Contenido y comprobación','book')+swRow('Aprobar un cuestionario','Resultado verificable','clipboard-check','','blue')+swRow('Entregar un caso práctico','Validación del formador','bullseye','','purple'))}${swPanel('Mis insignias','Se desbloquean al cumplir logros',`<div class="sw-grid sw-three">${[['badge','Primeros pasos'],['stage-training','Conocimiento de campaña'],['stage-accreditation','Dominio comercial']].map(([img,title])=>`<div class="sw-badge"><img src="${swArt(img)}" alt=""><h3>${title}</h3>${swPill('No disponible','gray')}</div>`).join('')}</div>`)}</div>`;
- }
+ if(v==='student-coins')html=swHeading('RECOMPENSAS','Mis monedas','Consulta tus recompensas académicas registradas.');
  if(v==='student-progress'){
   html=swHeading('SEGUIMIENTO ACADÉMICO','Mi progreso y mis jornadas','Consulta por separado tu preparación, las metas académicas y la información económica.',swTabs([['preparation','Preparación previa'],['formal','Capacitación formal']],StudentWorkspace.period,'period'));
   html+=swPanel(StudentWorkspace.period==='formal'?'Acreditación académica por jornada':'Progreso de preparación',StudentWorkspace.period==='formal'?'Seguimiento de jornadas formales':'Avance registrado en tus cursos',StudentWorkspace.period==='formal'?'<p>No hay jornadas formalmente acreditadas registradas. Se mostrarán cuando tu organización habilite esta información.</p>':has?courses.map(c=>`<div class="sw-row"><div style="flex:1"><div class="sw-split"><strong>${swSafe(c.nombre)}</strong><b>${swNum(c.avance)} %</b></div>${swBar(c.avance)}</div></div>`).join(''):'<p>Tu progreso estará disponible cuando tengas cursos asignados.</p>');

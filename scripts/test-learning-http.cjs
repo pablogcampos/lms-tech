@@ -5,7 +5,8 @@ const db=require('../src/config/local-database');
 let server;
 (async()=>{
  await db.from('usuarios').insert([{id:2,usuario:'learner',Nombres:'Test',Estado:'Activo',rol_id:3},{id:3,usuario:'other',Nombres:'Other',Estado:'Activo',rol_id:3}]);
- server=spawn(process.execPath,['src/server.js'],{env:{...process.env,PORT:String(port),DATA_MODE:'offline',JWT_SECRET:secret,LEARNING_WORKSPACE_FILE:path.join(dir,'workspace.json'),GROQ_API_KEY:''},stdio:'ignore',windowsHide:true});
+ server=spawn(process.execPath,['src/server.js'],{env:{...process.env,PORT:String(port),DATA_MODE:'offline',JWT_SECRET:secret,LEARNING_WORKSPACE_FILE:path.join(dir,'workspace.json'),GROQ_API_KEY:''},stdio:['ignore','pipe','pipe'],windowsHide:true});
+ let serverOutput='';server.stdout.on('data',chunk=>serverOutput+=chunk);server.stderr.on('data',chunk=>serverOutput+=chunk);
  const root='http://127.0.0.1:'+port;
  for(let i=0;i<50;i++){try{if((await fetch(root+'/api/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  const token=user=>jwt.sign({id:user},secret,{expiresIn:'2m'});
@@ -45,4 +46,4 @@ let server;
  assert.equal((await request('/api/learning/manage',2)).status,403);
  assert.equal((await fetch(root+'/api/learning/me')).status,401);
  console.log('PASS HTTP: assignment, private file upload/download, submission, staff approval, persistent rewards, support replies, local practice history and role restrictions.');
-})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(server){server.kill();await new Promise(resolve=>server.once('exit',resolve));}fs.rmSync(dir,{recursive:true,force:true});});
+})().catch(e=>{console.error(e,server?.exitCode!==null?serverOutput:'');process.exitCode=1;}).finally(async()=>{if(server){server.kill();if(server.exitCode===null)await new Promise(resolve=>server.once('exit',resolve));}fs.rmSync(dir,{recursive:true,force:true});});

@@ -116,11 +116,11 @@ const MENUS = {
   ],
   Estudiante: [
     ['dashboard', 'fa-house', 'Inicio'],
-    ['plan', 'fa-calendar', 'Mi plan'],
+    ['plan', 'fa-route', 'Mi ruta de aprendizaje'],
     ['student-courses', 'fa-graduation-cap', 'Mis cursos'],
     ['evaluaciones', 'fa-clipboard-check', 'Mis evaluaciones'],
-    ['student-coins', 'fa-coins', 'Mis monedas'],
     ['student-progress', 'fa-chart-column', 'Mi progreso'],
+    ['student-coins', 'fa-coins', 'Mis monedas'],
     ['certificados', 'fa-award', 'Mis certificados'],
     ['student-assistant', 'fa-wand-magic-sparkles', 'Asistente IA'],
   ],
@@ -174,13 +174,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('publicHeroSearch').addEventListener('input', syncPublicHeroSearch);
   document.getElementById('publicCategoryFilter').addEventListener('change', renderPublicCatalog);
   document.getElementById('logoutButton').addEventListener('click', handleLogout);
+  document.getElementById('toggleSidebar').setAttribute('aria-expanded',String(!window.matchMedia('(max-width: 900px)').matches));
   document.getElementById('toggleSidebar').addEventListener('click', () => {
     const sidebar = document.getElementById('sidebar');
     if (window.matchMedia('(max-width: 900px)').matches) sidebar.classList.toggle('mobile-open');
     else sidebar.classList.toggle('collapsed');
+    document.getElementById('toggleSidebar').setAttribute('aria-expanded',String(window.matchMedia('(max-width: 900px)').matches?sidebar.classList.contains('mobile-open'):!sidebar.classList.contains('collapsed')));
   });
   document.getElementById('sideNav').addEventListener('click', (event) => {
-    if (event.target.closest('button')) document.getElementById('sidebar').classList.remove('mobile-open');
+    if (event.target.closest('button')) {document.getElementById('sidebar').classList.remove('mobile-open');if(window.matchMedia('(max-width: 900px)').matches)document.getElementById('toggleSidebar').setAttribute('aria-expanded','false');}
   });
   document.getElementById('openUserImport').addEventListener('click', openUserImportModal);
   document.getElementById('userImportFile').addEventListener('change', handleUserImportFileChange);
@@ -1107,9 +1109,10 @@ function renderMenu() {
   const items = MENUS[rol] || MENUS.Estudiante;
   const nav = document.getElementById('sideNav');
 
-  nav.innerHTML = items.map(([view, icon, label]) => `
+  const groups = rol === 'Estudiante' ? {dashboard:'Aprendizaje', 'student-progress':'Progreso y logros', 'student-assistant':'Soporte'} : {};
+  nav.innerHTML = items.map(([view, icon, label]) => `${groups[view] ? `<div class="side-nav-group" aria-hidden="true">${groups[view]}</div>` : ''}` + `
     <button class="side-link" type="button" data-view="${view}">
-      <i class="fa-solid ${icon}"></i>
+      <i class="fa-solid ${icon}" aria-hidden="true"></i>
       <span class="nav-label">${label}</span>
     </button>
   `).join('');
