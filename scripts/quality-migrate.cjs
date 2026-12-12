@@ -1,6 +1,7 @@
 // Railway pre-deploy gate. Credentials stay inside Railway; logs contain no data.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sql=['20261204_quality_center.sql','20261205_quality_intake.sql'].map(file=>fs.readFileSync(path.join(__dirname,'../migrations',file),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'')).join('\n');
+const certificateSql=fs.readFileSync(path.join(__dirname,'../database/014_certificate_studio.sql'),'utf8');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -51,7 +52,11 @@ async function migrate(client){
   await client.query("set local lock_timeout='15s';set local statement_timeout='90s'");
   await client.query("select pg_advisory_xact_lock(20261204,1)");
   await client.query(sql);
+  await client.query(certificateSql);
   await inspect(client,'public');
+  const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
+  const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");
+  if(!certificate.rows[0]?.rls||bucket.rows[0]?.public!==false)throw Object.assign(Error('Private certificate storage required'),{code:'CERTIFICATE_STORAGE'});
   await client.query("notify pgrst, 'reload schema'");
   await client.query('commit');
  }catch(error){await client.query('rollback');throw error;}
@@ -61,6 +66,8 @@ async function restCheck(){
  if(db.isLocalDatabase)throw Object.assign(Error('Supabase mode required'),{code:'QUALITY_MODE'});
  for(let attempt=0;attempt<15;attempt++){
   const outcomes=await Promise.all(tables.map(t=>db.from('quality_'+t).select(t==='alerts'?'intake_metrics':'*',{head:true,count:'exact'}).limit(0)));
+  outcomes.push(await db.from('certificado_firmantes').select('id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('cursos').select('certificacion_habilitada',{head:true,count:'exact'}).limit(0));
   if(outcomes.every(r=>!r.error))return;
   await new Promise(resolve=>setTimeout(resolve,2000));
  }
