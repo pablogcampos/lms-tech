@@ -27,6 +27,7 @@ let server;
  await api('/api/cursos/'+course.id,1,'PUT',{...course,estado:'Publicado'});
  const published=await api('/api/cursos/'+course.id+'/aprender',2);
  assert.equal(published.modulos[0].lecciones.length,3);assert.equal(published.actividades.length,1);
+ assert.equal((await request('/api/lecciones/'+lesson.id+'/completar',1,'PATCH')).status,403,'Administrators must not record lesson progress');
  assert.equal((await request('/api/cursos',2,'POST',{nombre:'No permitido',estado:'Publicado'})).status,403);
  console.log('PASS HTTP authoring: course, module, text/HTML/URL, attachment storage, evaluation, publishing and student assignment.');
  const task=await api('/api/learning/tasks/2',1,'POST',{title:'HTTP task',instructions:'Write a response',reward:40});

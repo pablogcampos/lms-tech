@@ -16,7 +16,7 @@ const upload = multer({
 });
 
 router.use(requireAuth);
-router.patch('/:id/completar', asyncHandler(controller.completarLeccion));
+router.patch('/:id/completar', authorizeRoles('Estudiante'), asyncHandler(controller.completarLeccion));
 router.get('/', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.listarLecciones));
 router.post('/', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.crearLeccion));
 router.post('/:id/archivo', authorizeRoles('Administrador', 'Instructor'), upload.single('archivo'), asyncHandler(controller.subirArchivo));

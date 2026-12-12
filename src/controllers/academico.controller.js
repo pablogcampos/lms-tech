@@ -104,6 +104,7 @@ const subirArchivo = async (req, res) => {
 };
 
 const completarLeccion = async (req, res) => {
+  if (req.user.rol?.nombre !== 'Estudiante') throw new AppError('Solo estudiantes pueden registrar avance', 403);
   if (req.user.rol && req.user.rol.nombre === 'Estudiante' && !(await estudianteService.isLessonAssigned(req.user.id, req.params.id))) {
     throw new AppError('Esta leccion no pertenece a un curso asignado', 403);
   }
