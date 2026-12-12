@@ -1742,7 +1742,7 @@ async function loadStudentCertificates() {
     const items = await EstudianteService.certificados();
     AppState.studentCertificates = items;
     container.className = items.length ? 'student-resource-list' : 'empty-state';
-    container.innerHTML = items.length ? items.map((item) => `<article><div class="certificate-icon"><i class="fa-solid fa-award"></i></div><div><span class="eyebrow">${item.estado === 'Error' ? 'EMISIÓN PENDIENTE' : 'CERTIFICADO LOGRADO'}</span><h3>${escapeHtml(item.curso.nombre)}</h3><p>Finalizado: ${escapeHtml(formatDate(item.finalizado_at || item.emitido_at))} · ${escapeHtml(item.estado || 'Emitido')}</p></div>${item.pdf_disponible ? `<button class="btn btn-outline-info btn-sm ms-auto" type="button" onclick="openStudentCertificate(${Number(item.id)})">Ver certificado</button><button class="btn btn-gold btn-sm" type="button" onclick="downloadCertificatePdf(${Number(item.id)})">Descargar PDF</button>` : ''}</article>`).join('') : '<i class="fa-solid fa-award fa-2x mb-3"></i><div class="fw-semibold">Aun no tienes certificados</div><small>Completa un curso al 100 % para obtenerlo.</small>';
+    container.innerHTML = items.length ? items.map((item) => `<article><div class="certificate-icon"><i class="fa-solid fa-award"></i></div><div><span class="eyebrow">${item.pdf_disponible ? 'CERTIFICADO LOGRADO' : 'DOCUMENTO EN PREPARACIÓN'}</span><h3>${escapeHtml(item.curso.nombre)}</h3><p>Finalizado: ${escapeHtml(formatDate(item.finalizado_at || item.emitido_at))}</p></div>${item.pdf_disponible ? `<button class="btn btn-outline-info btn-sm ms-auto" type="button" onclick="openStudentCertificate(${Number(item.id)})">Ver certificado</button><button class="btn btn-gold btn-sm" type="button" onclick="downloadCertificatePdf(${Number(item.id)})">Descargar PDF</button>` : ''}</article>`).join('') : '<i class="fa-solid fa-award fa-2x mb-3"></i><div class="fw-semibold">Aun no tienes certificados</div><small>Completa un curso al 100 % para obtenerlo.</small>';
   } catch (error) { container.innerHTML = `<div class="text-warning">${escapeHtml(error.message)}</div>`; }
 }
 
@@ -1775,53 +1775,26 @@ async function downloadCertificatePdf(id) {
 async function openStudentCertificate(id) {
   const certificate = (AppState.studentCertificates || []).find((item) => Number(item.id) === Number(id));
   if (!certificate) return;
-  AppState.currentCertificate = certificate;
-  if (certificate.pdf_disponible) {
-    const body = document.getElementById('certificateViewBody');
-    body.innerHTML = '<div class="text-center py-4">Cargando certificado…</div>';
-    AppState.certificateViewModal.show();
-    try {
-      const blob = await certificatePdfBlob(id);
-      if (AppState.currentCertificate !== certificate) return;
-      if (AppState.certificatePdfUrl) URL.revokeObjectURL(AppState.certificatePdfUrl);
-      AppState.certificatePdfUrl = URL.createObjectURL(blob);
-      body.innerHTML = `<iframe title="Certificado institucional" src="${AppState.certificatePdfUrl}" style="width:100%;height:min(70dvh,760px);border:0;background:white"></iframe>`;
-    } catch (error) { body.textContent = error.message; }
+  if (!certificate.pdf_disponible) {
+    Swal.fire('Documento en preparación', 'Tu certificado está registrado, pero el PDF institucional aún no está disponible. Solicita a un administrador que revise la configuración del curso.', 'info');
     return;
   }
-  const template = certificate.plantilla || {};
-  const background = template.fondo_url || '/assets/certificates/ials-finalizacion-2026.png';
-  document.getElementById('certificateViewBody').innerHTML = `
-    <div class="issued-certificate" style="--certificate-bg:url('${cssUrl(background)}'); --certificate-accent:${escapeHtml(template.color_principal || '#384ce3')}">
-      <div class="issued-certificate-course">${escapeHtml(template.curso_finalizado || template.subtitulo_render || certificate.curso.nombre)}</div>
-      <div class="issued-certificate-participant">${escapeHtml(template.participante || 'Participante')}</div>
-      <div class="issued-certificate-date">${escapeHtml(template.fecha_emision || formatDate(certificate.emitido_at))}</div>
-    </div>
-  `;
+  AppState.currentCertificate = certificate;
+  const body = document.getElementById('certificateViewBody');
+  body.innerHTML = '<div class="text-center py-4">Cargando certificado…</div>';
   AppState.certificateViewModal.show();
+  try {
+    const blob = await certificatePdfBlob(id);
+    if (AppState.currentCertificate !== certificate) return;
+    if (AppState.certificatePdfUrl) URL.revokeObjectURL(AppState.certificatePdfUrl);
+    AppState.certificatePdfUrl = URL.createObjectURL(blob);
+    body.innerHTML = `<iframe title="Certificado institucional" src="${AppState.certificatePdfUrl}" style="width:100%;height:min(70dvh,760px);border:0;background:white"></iframe>`;
+  } catch (error) { body.textContent = error.message; }
 }
 
 async function downloadCurrentCertificatePdf() {
   if (AppState.currentCertificate?.pdf_disponible) return downloadCertificatePdf(AppState.currentCertificate.id);
-  const certificateNode = document.querySelector('#certificateViewBody .issued-certificate');
-  if (!certificateNode) return;
-  if (!window.html2canvas || !window.jspdf) {
-    Swal.fire('PDF no disponible', 'No se pudo cargar el generador de PDF. Intenta nuevamente.', 'warning');
-    return;
-  }
-  const certificate = AppState.currentCertificate || {};
-  const courseName = certificate.curso?.nombre || 'certificado';
-  const fileName = `certificado-${courseName}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '.pdf';
-  try {
-    const canvas = await html2canvas(certificateNode, { scale: 2, useCORS: true, backgroundColor: null });
-    const imgData = canvas.toDataURL('image/png');
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [canvas.width, canvas.height] });
-    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-    pdf.save(fileName);
-  } catch (error) {
-    Swal.fire('No se pudo descargar', error.message || 'Intenta nuevamente.', 'error');
-  }
+  Swal.fire('PDF no disponible', 'El documento institucional aún está en preparación.', 'info');
 }
 async function loadCertificateTemplates() {
   const container = document.getElementById('certificateTemplatesContent');

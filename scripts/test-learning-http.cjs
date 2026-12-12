@@ -8,7 +8,9 @@ let server;
  server=spawn(process.execPath,['src/server.js'],{env:{...process.env,PORT:String(port),DATA_MODE:'offline',JWT_SECRET:secret,LEARNING_WORKSPACE_FILE:path.join(dir,'workspace.json'),GROQ_API_KEY:''},stdio:['ignore','pipe','pipe'],windowsHide:true});
  let serverOutput='';server.stdout.on('data',chunk=>serverOutput+=chunk);server.stderr.on('data',chunk=>serverOutput+=chunk);
  const root='http://127.0.0.1:'+port;
- for(let i=0;i<50;i++){try{if((await fetch(root+'/api/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ let ready=false;
+ for(let i=0;i<150;i++){try{if((await fetch(root+'/api/health')).ok){ready=true;break;}}catch{}if(server.exitCode!==null)break;await new Promise(r=>setTimeout(r,100));}
+ assert(ready,'HTTP test server did not start: '+serverOutput);
  const token=user=>jwt.sign({id:user},secret,{expiresIn:'2m'});
  async function request(url,user=1,method='GET',body){return fetch(root+url,{method,headers:{Authorization:'Bearer '+token(user),...(body&&!(body instanceof FormData)?{'Content-Type':'application/json'}:{})},body:body instanceof FormData?body:body?JSON.stringify(body):undefined});}
  async function api(url,user,method,body){const response=await request(url,user,method,body),json=await response.json();assert(response.ok,JSON.stringify(json));return json.data;}

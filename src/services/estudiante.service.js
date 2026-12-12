@@ -126,6 +126,13 @@ const syncCertificatesForUser = async (usuarioId, courses) => {
     await issuer.issueCertificate(usuarioId, course);
     await supabase.from('curso_asignaciones').update({ estado: 'Completado' }).eq('usuario_id', usuarioId).eq('curso_id', course.id);
   }
+  const { data: legacy, error } = await supabase.from('certificados').select('curso_id').eq('usuario_id', usuarioId).eq('estado', 'Emitido').is('pdf_path', null);
+  throwSupabaseError(error);
+  const completedIds = new Set(completed.map(course => Number(course.id)));
+  for (const certificate of legacy || []) {
+    if (completedIds.has(Number(certificate.curso_id))) continue;
+    await issuer.issueCertificate(usuarioId, courses.find(course => Number(course.id) === Number(certificate.curso_id)) || { id: certificate.curso_id, total_lecciones: 0, avance: 0 });
+  }
 };
 
 const getDashboard = async (usuarioId) => {
@@ -204,6 +211,7 @@ const finishCourse = async (usuarioId, cursoId) => {
   const certificates = await getCertificates(usuarioId);
   const certificate = certificates.find((item) => Number(item.curso?.id || item.curso_id) === courseId);
   if (!certificate) throw new AppError('El certificado aún no está disponible. Comprueba la configuración de certificación del curso.', 422);
+  if (!certificate.pdf_disponible) throw new AppError('El curso está completado, pero el PDF institucional aún no está disponible. Solicita a un administrador que revise la configuración de certificados.', 422);
   return certificate;
 };
 

@@ -51,13 +51,15 @@ async function completionDate(userId, courseId) {
 }
 
 async function issueCertificate(userId, progressCourse) {
-  if (progressCourse.total_lecciones <= 0 || progressCourse.avance !== 100) return null;
   const { data: course, error: courseError } = await supabase.from('cursos').select('*').eq('id', progressCourse.id).maybeSingle();
   fail(courseError, 'No se pudo consultar el curso');
-  if (!course || course.certificacion_habilitada === false || course.emision_automatica === false) return null;
+  if (!course) return null;
   const { data: previous, error: previousError } = await supabase.from('certificados').select('*').eq('usuario_id', userId).eq('curso_id', course.id).maybeSingle();
   fail(previousError, 'No se pudo consultar el certificado existente');
-  if (previous?.estado === 'Emitido') return previous;
+  if (previous?.estado === 'Emitido' && previous.pdf_path) return previous;
+  const legacy = previous?.estado === 'Emitido' && !previous.pdf_path;
+  if (!legacy && (progressCourse.total_lecciones <= 0 || progressCourse.avance !== 100)) return null;
+  if (!legacy && (course.certificacion_habilitada === false || course.emision_automatica === false)) return null;
   let record = previous;
   if (!record) {
     const created = await supabase.from('certificados').insert({ usuario_id: userId, curso_id: course.id, codigo: certificateCode(userId, course.id), estado: 'Pendiente', emitido_at: new Date().toISOString() }).select('*').maybeSingle();
@@ -73,7 +75,10 @@ async function issueCertificate(userId, progressCourse) {
     if (!name || !String(course.nombre || '').trim()) throw new AppError('Faltan el nombre del participante o el nombre del curso', 422);
     const minutes = Number(course.duracion_estimada_min);
     if (!Number.isFinite(minutes) || minutes <= 0) throw new AppError('Configura la duración oficial del curso antes de emitir', 422);
-    const completedAt = await completionDate(userId, course.id);
+    // Historical certificates predate stored PDFs. Preserve their original
+    // issuance date instead of changing the date shown to the student.
+    const completedAt = legacy ? (previous.finalizado_at || previous.emitido_at) : await completionDate(userId, course.id);
+    if (!completedAt || !Number.isFinite(new Date(completedAt).getTime())) throw new AppError('Falta la fecha del certificado histórico', 422);
     const signerId = course.certificado_firmante_id || template.firmante_id;
     const signature = signerId ? await studio.signatureForIssuance(signerId) : null;
     if (template.requiere_firma && !signature?.bytes) throw new AppError('La plantilla requiere una firma autorizada', 422);
@@ -95,7 +100,7 @@ async function issueCertificate(userId, progressCourse) {
     fail(error, 'No se pudo confirmar el certificado emitido');
     return issued;
   } catch (error) {
-    await supabase.from('certificados').update({ estado: 'Error', error_emision: String(error.message || 'Error de emisión').slice(0, 500) }).eq('id', record.id);
+    await supabase.from('certificados').update({ estado: legacy ? 'Emitido' : 'Error', error_emision: String(error.message || 'Error de emisión').slice(0, 500) }).eq('id', record.id);
     return null;
   }
 }
