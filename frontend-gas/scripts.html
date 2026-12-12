@@ -140,6 +140,11 @@ document.addEventListener('DOMContentLoaded', () => {
   AppState.courseAssignmentModal = new bootstrap.Modal(document.getElementById('courseAssignmentModal'));
   AppState.certificateTemplateModal = new bootstrap.Modal(document.getElementById('certificateTemplateModal'));
   AppState.certificateViewModal = new bootstrap.Modal(document.getElementById('certificateViewModal'));
+  document.getElementById('certificateViewModal').addEventListener('hidden.bs.modal', () => {
+    document.getElementById('certificateViewBody').replaceChildren();
+    if (AppState.certificatePdfUrl) URL.revokeObjectURL(AppState.certificatePdfUrl);
+    AppState.certificatePdfUrl = null;
+  });
   AppState.passwordChangeModal = new bootstrap.Modal(document.getElementById('passwordChangeModal'));
   AppState.evaluationModal = new bootstrap.Modal(document.getElementById('evaluationModal'));
   AppState.takeEvaluationModal = new bootstrap.Modal(document.getElementById('takeEvaluationModal'));
@@ -1174,7 +1179,10 @@ function showView(viewName) {
   if (isStudent() && viewName === 'student-courses') loadStudentCourses();
   if (viewName === 'evaluaciones') loadEvaluations();
   if (isStudent() && viewName === 'certificados') loadStudentCertificates();
-  if (!isStudent() && viewName === 'certificados') loadCertificateTemplates();
+  if (!isStudent() && viewName === 'certificados') {
+    if (typeof loadCertificateStudio === 'function') loadCertificateStudio();
+    else loadCertificateTemplates();
+  }
 }
 
 function showCoursesHome() {
@@ -1734,14 +1742,53 @@ async function loadStudentCertificates() {
     const items = await EstudianteService.certificados();
     AppState.studentCertificates = items;
     container.className = items.length ? 'student-resource-list' : 'empty-state';
-    container.innerHTML = items.length ? items.map((item) => `<article><div class="certificate-icon"><i class="fa-solid fa-award"></i></div><div><span class="eyebrow">CERTIFICADO LOGRADO</span><h3>${escapeHtml(item.curso.nombre)}</h3><p>Codigo: ${escapeHtml(item.codigo)} - Emitido: ${escapeHtml(item.plantilla?.fecha_emision || formatDate(item.emitido_at))}</p></div><button class="btn btn-outline-info btn-sm ms-auto" type="button" onclick="openStudentCertificate(${Number(item.id)})"><i class="fa-solid fa-eye me-2"></i>Ver certificado</button></article>`).join('') : '<i class="fa-solid fa-award fa-2x mb-3"></i><div class="fw-semibold">Aun no tienes certificados</div><small>Completa un curso al 100 % para obtenerlo.</small>';
+    container.innerHTML = items.length ? items.map((item) => `<article><div class="certificate-icon"><i class="fa-solid fa-award"></i></div><div><span class="eyebrow">${item.estado === 'Error' ? 'EMISIÓN PENDIENTE' : 'CERTIFICADO LOGRADO'}</span><h3>${escapeHtml(item.curso.nombre)}</h3><p>Finalizado: ${escapeHtml(formatDate(item.finalizado_at || item.emitido_at))} · ${escapeHtml(item.estado || 'Emitido')}</p></div>${item.pdf_disponible ? `<button class="btn btn-outline-info btn-sm ms-auto" type="button" onclick="openStudentCertificate(${Number(item.id)})">Ver certificado</button><button class="btn btn-gold btn-sm" type="button" onclick="downloadCertificatePdf(${Number(item.id)})">Descargar PDF</button>` : ''}</article>`).join('') : '<i class="fa-solid fa-award fa-2x mb-3"></i><div class="fw-semibold">Aun no tienes certificados</div><small>Completa un curso al 100 % para obtenerlo.</small>';
   } catch (error) { container.innerHTML = `<div class="text-warning">${escapeHtml(error.message)}</div>`; }
 }
 
-function openStudentCertificate(id) {
+async function certificatePdfBlob(id) {
+  const response = await fetch(API_URL + '/api/certificados/' + Number(id) + '/pdf', { headers: { Authorization: 'Bearer ' + ApiService.getToken() }, cache: 'no-store' });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.message || 'No se pudo cargar el certificado.');
+  }
+  return response.blob();
+}
+
+async function downloadCertificatePdf(id) {
+  const certificate = (AppState.studentCertificates || []).find(item => Number(item.id) === Number(id));
+  if (!certificate?.pdf_disponible) return;
+  try {
+    const blob = await certificatePdfBlob(id);
+    const url = URL.createObjectURL(blob);
+    const name = `Certificado_${certificate.curso?.nombre || 'curso'}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) { Swal.fire('No se pudo descargar', error.message, 'error'); }
+}
+
+async function openStudentCertificate(id) {
   const certificate = (AppState.studentCertificates || []).find((item) => Number(item.id) === Number(id));
   if (!certificate) return;
   AppState.currentCertificate = certificate;
+  if (certificate.pdf_disponible) {
+    const body = document.getElementById('certificateViewBody');
+    body.innerHTML = '<div class="text-center py-4">Cargando certificado…</div>';
+    AppState.certificateViewModal.show();
+    try {
+      const blob = await certificatePdfBlob(id);
+      if (AppState.currentCertificate !== certificate) return;
+      if (AppState.certificatePdfUrl) URL.revokeObjectURL(AppState.certificatePdfUrl);
+      AppState.certificatePdfUrl = URL.createObjectURL(blob);
+      body.innerHTML = `<iframe title="Certificado institucional" src="${AppState.certificatePdfUrl}" style="width:100%;height:min(70dvh,760px);border:0;background:white"></iframe>`;
+    } catch (error) { body.textContent = error.message; }
+    return;
+  }
   const template = certificate.plantilla || {};
   const background = template.fondo_url || '/assets/certificates/ials-finalizacion-2026.png';
   document.getElementById('certificateViewBody').innerHTML = `
@@ -1755,6 +1802,7 @@ function openStudentCertificate(id) {
 }
 
 async function downloadCurrentCertificatePdf() {
+  if (AppState.currentCertificate?.pdf_disponible) return downloadCertificatePdf(AppState.currentCertificate.id);
   const certificateNode = document.querySelector('#certificateViewBody .issued-certificate');
   if (!certificateNode) return;
   if (!window.html2canvas || !window.jspdf) {
@@ -2728,6 +2776,7 @@ async function openCourseEditor(id) {
       </div>`;
     renderModulesEditor();
     if(typeof renderAdminCourseTools==='function')renderAdminCourseTools();
+    if(typeof csLoadCourseCertification==='function')csLoadCourseCertification();
   } catch (error) { Swal.fire('No se pudo cargar el curso', error.message, 'error'); }
 }
 
@@ -3159,6 +3208,9 @@ function studentNextActionHint(current, next, isLast) {
 
 function renderStudentNextAction() {
   if (canFinishCurrentCourse()) {
+    if (AppState.cursoActual?.certificacion_habilitada === false || AppState.cursoActual?.emision_automatica === false) {
+      return `<div class="student-next-action is-complete"><span class="student-next-action-hint" role="status">Completaste todos los pasos del curso. La emisión del certificado está desactivada para este curso.</span></div>`;
+    }
     return `<div class="student-next-action is-complete"><button class="btn btn-gold" type="button" onclick="finishStudentCourseAndDownloadCertificate()">${uiIcon('award')} Finalizar curso y obtener certificado</button><span class="student-next-action-hint" role="status">Completaste todos los pasos. Descarga tu certificado para cerrar el curso.</span></div>`;
   }
   const current = AppState.studentLessons[AppState.studentLessonIndex];
@@ -3453,6 +3505,7 @@ async function finishStudentCourseAndDownloadCertificate() {
     ];
     await loadStudentCourses();
     Swal.close();
+    toastSuccess('¡Felicitaciones! Tu certificado de finalización ya está disponible.');
     openStudentCertificate(certificate.id);
     setTimeout(downloadCurrentCertificatePdf, 600);
   } catch (error) {

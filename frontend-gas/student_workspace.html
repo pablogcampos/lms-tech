@@ -1,4 +1,5 @@
 <style>
+.sw-certificate-preview{width:100%;aspect-ratio:297/210;overflow:hidden;background:#fff;border:1px solid #dce5ef;border-radius:9px;display:grid;place-items:center;color:#607694;font-size:12px}.sw-certificate-preview iframe{width:100%;height:100%;border:0;pointer-events:none;background:white}.sw-badge:has(.sw-certificate-preview){padding:12px;text-align:left}.sw-badge:has(.sw-certificate-preview) h3{margin:14px 0 5px}
 /* Student workspace only: administration and public landing retain their theme. */
 #appShell.tc-student{--sw-navy:#081e35;--sw-ink:#102d50;--sw-muted:#607694;--sw-line:#e0e7f0;--sw-orange:#ff7900;display:flex;background:#f5f7fa;color:var(--sw-ink);min-height:100vh;font-family:Arial,sans-serif}
 #appShell.tc-student h1,#appShell.tc-student h2,#appShell.tc-student h3{font-family:Arial,sans-serif!important;color:inherit;letter-spacing:-.035em}
@@ -150,15 +151,31 @@ function renderStudentWorkspace(){
   const items=AppState.studentCertificates||[];
   html=swHeading('RECONOCIMIENTOS','Mis certificados e insignias','Consulta tus logros académicos y descarga constancias cuando estén emitidas.');
   html+=`<div class="sw-grid sw-two"><article class="sw-panel sw-dark sw-banner"><div><span class="sw-kicker">TU PRÓXIMO LOGRO</span><h2>Certifica lo que has aprendido</h2><p>Completa tu ruta y las evaluaciones requeridas para acceder a los certificados disponibles.</p>${swButton('Ver requisitos',"swNotice('Requisitos de certificación','Completa los contenidos y evaluaciones requeridos de tu curso. La emisión depende de las condiciones configuradas por tu organización.')")}</div><img src="${swArt('badge')}" alt="Insignia de aprendizaje"></article>${swPanel('Resumen','Reconocimientos registrados',swMetric(items.length,'Certificados emitidos','Disponibles en tu cuenta','file-lines','blue')+swRow('Insignias','Sin insignias registradas','award','','purple'))}</div>`;
-  html+=swPanel('Rutas y certificaciones','Se emitirán cuando completes los requisitos de cada programa',items.length?`<div class="sw-grid sw-three">${items.map(c=>`<article class="sw-badge"><img src="${swArt('badge')}" alt=""><h3>${swSafe(c.curso?.nombre)}</h3><p>${swSafe(c.codigo)}</p>${swButton('Ver certificado',`openStudentCertificate(${Number(c.id)})`,true)}</article>`).join('')}</div>`:swEmptyState('award','Sin certificados todavía','Tus constancias aparecerán aquí cuando completes los requisitos configurados.'));
+  html+=swPanel('Rutas y certificaciones','Documentos emitidos para tus cursos finalizados',items.length?`<div class="sw-grid sw-three">${items.map(c=>`<article class="sw-badge"><div class="sw-certificate-preview" data-certificate-id="${Number(c.id)}">${c.pdf_disponible?'Cargando documento…':'Documento anterior'}</div><h3>${swSafe(c.curso?.nombre)}</h3><p>Finalizado: ${swSafe(formatDate(c.finalizado_at||c.emitido_at))}</p><p>${swSafe(c.estado||'Emitido')}</p>${swButton('Visualizar',`openStudentCertificate(${Number(c.id)})`,true)} ${c.pdf_disponible?swButton('Descargar PDF',`downloadCertificatePdf(${Number(c.id)})`,true):''}</article>`).join('')}</div>`:swEmptyState('award','Sin certificados todavía','Tus constancias aparecerán aquí cuando completes los requisitos configurados.'));
  }
  if(v==='student-assistant'){
   html=swHeading('APRENDIZAJE ASISTIDO','Asistente IA y espacio de práctica','Practica tus habilidades y consulta materiales sin afectar tus notas.',swPill('Entorno de práctica','blue'));
   html+=`<div class="sw-grid sw-half"><article class="sw-panel sw-chat"><div class="sw-chat-header sw-row">${swIcon('wand-magic-sparkles')}<div><h3>Asistente de aprendizaje</h3><small>Explicaciones, ejercicios y orientación sobre tus cursos</small></div></div><div class="sw-chat-body" id="swChatMessages" aria-live="polite"></div><form onsubmit="swSend(event)"><input id="swChatInput" required maxlength="2000" aria-label="Mensaje para el asistente" placeholder="Escribe una respuesta para practicar…"><button class="sw-btn" id="swChatSend" type="submit">Enviar →</button></form></article><div><article class="sw-panel"><h2>Elige una práctica</h2><p>Ejercicios para reforzar tus competencias</p>${[['headphones','Simular una llamada','Escucha, analiza y responde'],['bullseye','Practicar objeciones','Resuelve situaciones de venta'],['book','Repasar conocimientos','Preguntas de comprobación']].map(([icon,title,sub],i)=>`<button class="sw-choice sw-row" type="button" onclick="swPractice(${i})">${swIcon(icon,['','blue','purple'][i])}<div><strong>${title}</strong><small>${sub}</small></div><span>›</span></button>`).join('')}</article><article class="sw-panel sw-soft sw-split" style="margin-top:20px"><div><span class="sw-kicker">RECUERDA</span><h3>Practicar no modifica tus calificaciones</h3><p>Las actividades evaluadas estarán indicadas en tu ruta de aprendizaje.</p></div><img src="${swArt('mission')}" width="95" alt=""></article></div></div>`;
  }
  page.innerHTML=html;
+ if(v==='certificados')swLoadCertificatePreviews();
  if(typeof renderLearningOperations==='function')renderLearningOperations(page,v);
  if(v==='student-assistant')swRenderChat();
+}
+const swCertificateUrls=new Map();
+async function swLoadCertificatePreviews(){
+  const previews=[...document.querySelectorAll('.sw-certificate-preview[data-certificate-id]')];
+  const visible=new Set(previews.map(node=>Number(node.dataset.certificateId)));
+  for(const [id,url] of swCertificateUrls){if(!visible.has(id)){URL.revokeObjectURL(url);swCertificateUrls.delete(id);}}
+  for(const node of previews){
+    const id=Number(node.dataset.certificateId);
+    const certificate=(AppState.studentCertificates||[]).find(item=>Number(item.id)===id);
+    if(!certificate?.pdf_disponible)continue;
+    try{
+      if(!swCertificateUrls.has(id))swCertificateUrls.set(id,URL.createObjectURL(await certificatePdfBlob(id)));
+      if(node.isConnected)node.innerHTML=`<iframe title="Vista previa del certificado" loading="lazy" tabindex="-1" src="${swCertificateUrls.get(id)}#toolbar=0&navpanes=0&scrollbar=0"></iframe>`;
+    }catch{if(node.isConnected)node.textContent='Vista previa no disponible';}
+  }
 }
 function swSearch(value){const input=document.getElementById('swCourseSearch'),pos=input?.selectionStart;StudentWorkspace.query=value;renderStudentWorkspace();const next=document.getElementById('swCourseSearch');next?.focus();if(pos!=null&&next?.type!=='search')next.setSelectionRange(pos,pos);}
 function swRenderChat(){const el=document.getElementById('swChatMessages');if(!el)return;el.innerHTML=StudentWorkspace.messages.length?StudentWorkspace.messages.map(m=>`<div class="sw-message ${m.role==='user'?'user':''}">${swSafe(m.text)}</div>`).join(''):'<div class="sw-message">Hola. Puedo ayudarte a repasar tus cursos y practicar. Elige una práctica o escribe tu consulta.</div>';el.scrollTop=el.scrollHeight;}

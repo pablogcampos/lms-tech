@@ -1,0 +1,9 @@
+{
+  "student": { "x": 0.145, "y": 0.405, "w": 0.71, "h": 0.065, "size": 45, "minSize": 25, "font": "Montserrat", "weight": 600, "align": "center", "color": "#0B2035", "lineHeight": 1.12 },
+  "course": { "x": 0.145, "y": 0.545, "w": 0.71, "h": 0.06, "size": 34, "minSize": 20, "font": "Montserrat", "weight": 500, "align": "center", "color": "#0B2035", "lineHeight": 1.12 },
+  "duration": { "x": 0.278, "y": 0.645, "w": 0.12, "h": 0.04, "size": 23, "minSize": 16, "font": "Montserrat", "weight": 400, "align": "center", "color": "#0B2035", "lineHeight": 1.1 },
+  "date": { "x": 0.685, "y": 0.645, "w": 0.16, "h": 0.04, "size": 18, "minSize": 14, "font": "Montserrat", "weight": 400, "align": "center", "color": "#0B2035", "lineHeight": 1.1 },
+  "signature": { "x": 0.135, "y": 0.74, "w": 0.24, "h": 0.083 },
+  "signer": { "x": 0.135, "y": 0.835, "w": 0.24, "h": 0.04, "size": 23, "minSize": 16, "font": "Montserrat", "weight": 600, "align": "center", "color": "#0B2035", "lineHeight": 1.1 },
+  "role": { "x": 0.135, "y": 0.875, "w": 0.24, "h": 0.035, "size": 19, "minSize": 14, "font": "Montserrat", "weight": 400, "align": "center", "color": "#0B2035", "lineHeight": 1.1 }
+}

@@ -19,7 +19,7 @@ const DEFAULT_CERTIFICATE_TEMPLATE = {
   firma_nombre: 'Pablo Gutierrez Campos',
   firma_cargo: 'Director General',
   color_principal: '#00d8ff',
-  fondo_url: '/assets/certificates/ials-finalizacion-2026.png',
+  fondo_url: '/assets/certificates/ials-diploma-template.png',
 };
 
 const formatCertificateDate = (value) => {
@@ -121,19 +121,9 @@ const syncCertificates = async (usuarioId, courses) => {
 };
 const syncCertificatesForUser = async (usuarioId, courses) => {
   const completed = courses.filter((course) => course.total_lecciones > 0 && course.avance === 100);
+  const issuer = require('./certificate-issuance.service');
   for (const course of completed) {
-    const codigo = buildCertificateCode(usuarioId, course.id);
-    const existing = await supabase.from('certificados').select('id').eq('usuario_id', usuarioId).eq('curso_id', course.id).maybeSingle();
-    if (existing.error && !isCertificateSchemaError(existing.error)) throwSupabaseError(existing.error);
-    if (!existing.data) {
-      const { error } = await supabase.from('certificados').insert({ usuario_id: usuarioId, curso_id: course.id, codigo, emitido_at: new Date().toISOString() });
-      if (error && isCertificateSchemaError(error)) {
-        const fallback = await supabase.from('certificados').insert({ usuario_id: usuarioId, curso_id: course.id });
-        if (fallback.error) throwSupabaseError(fallback.error);
-      } else {
-        throwSupabaseError(error);
-      }
-    }
+    await issuer.issueCertificate(usuarioId, course);
     await supabase.from('curso_asignaciones').update({ estado: 'Completado' }).eq('usuario_id', usuarioId).eq('curso_id', course.id);
   }
 };
@@ -142,6 +132,8 @@ const getDashboard = async (usuarioId) => {
   const courses = await getAssignedCoursesProgress(usuarioId);
   await syncCertificates(usuarioId, courses);
   const completed = courses.filter((course) => course.total_lecciones > 0 && course.avance === 100);
+  const { data: issued, error: issuedError } = await supabase.from('certificados').select('id').eq('usuario_id', usuarioId).eq('estado', 'Emitido');
+  throwSupabaseError(issuedError);
   const totalMinutes = courses.reduce((sum, course) => sum + course.minutos_completados, 0);
   const totalLessons = courses.reduce((sum, course) => sum + course.total_lecciones, 0);
   const completedLessons = courses.reduce((sum, course) => sum + course.lecciones_completadas, 0);
@@ -151,7 +143,7 @@ const getDashboard = async (usuarioId) => {
     cursosCompletados: completed.length,
     cursosPendientes: courses.length - completed.length,
     horasCapacitacion: Math.round((totalMinutes / 60) * 10) / 10,
-    certificadosObtenidos: completed.length,
+    certificadosObtenidos: issued.length,
     notaPromedio: 0,
     rankingPersonal: 0,
     avanceGeneral: totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0,
@@ -170,14 +162,15 @@ const getEvaluations = async (usuarioId) => {
 const getCertificates = async (usuarioId) => {
   const courses = await getAssignedCoursesProgress(usuarioId);
   await syncCertificates(usuarioId, courses);
-  const { data, error } = await supabase.from('certificados').select('id,codigo,emitido_at,curso:cursos(id,nombre,categoria)').eq('usuario_id', usuarioId).order('emitido_at', { ascending: false });
+  const { data, error } = await supabase.from('certificados').select('id,codigo,emitido_at,finalizado_at,estado,pdf_path,plantilla_snapshot,curso:cursos(id,nombre,categoria)').eq('usuario_id', usuarioId).eq('estado', 'Emitido').order('emitido_at', { ascending: false });
   const { data: user } = await supabase.from('usuarios').select('id,"Nombres",usuario').eq('id', usuarioId).maybeSingle();
   const enrich = async (certificates) => {
     if (!certificates.length) return [];
-    return certificates.map((certificate) => {
+    return certificates.map(({ pdf_path, plantilla_snapshot, ...certificate }) => {
       return {
         ...certificate,
-        plantilla: applyCertificateTemplate(DEFAULT_CERTIFICATE_TEMPLATE, certificate, user),
+        pdf_disponible: Boolean(pdf_path),
+        plantilla: plantilla_snapshot ? { ...plantilla_snapshot.fields, fondo_url: plantilla_snapshot.image_url, fecha_emision: plantilla_snapshot.fields.date } : applyCertificateTemplate(DEFAULT_CERTIFICATE_TEMPLATE, certificate, user),
       };
     });
   };
@@ -210,7 +203,7 @@ const finishCourse = async (usuarioId, cursoId) => {
   await syncCertificates(usuarioId, courses);
   const certificates = await getCertificates(usuarioId);
   const certificate = certificates.find((item) => Number(item.curso?.id || item.curso_id) === courseId);
-  if (!certificate) throw new AppError('No se pudo generar el certificado del curso', 500);
+  if (!certificate) throw new AppError('El certificado aún no está disponible. Comprueba la configuración de certificación del curso.', 422);
   return certificate;
 };
 

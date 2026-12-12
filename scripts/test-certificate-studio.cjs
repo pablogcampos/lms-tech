@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const sharp = require('sharp');
+const { PDFDocument } = require('pdf-lib');
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'techcenter-certificate-studio-'));
+process.env.DATA_MODE = 'offline';
+process.env.LOCAL_DATABASE_FILE = path.join(temp, 'database.json');
+const db = require('../src/config/local-database');
+const studio = require('../src/services/certificate-studio.service');
+const issuer = require('../src/services/certificate-issuance.service');
+const student = require('../src/services/estudiante.service');
+const academic = require('../src/services/academico.service');
+const { DEFAULT_LAYOUT, IMAGE_FILE, layoutLines, renderCertificatePdf } = require('../src/services/certificate-renderer');
+
+(async () => {
+  const image = fs.readFileSync(IMAGE_FILE);
+  assert.equal((await sharp(image).metadata()).width, 1491);
+  const sample = await renderCertificatePdf({ imageBytes: image, layout: DEFAULT_LAYOUT, sample: true, fields: { student: 'María Fernanda Rojas Cáceres', course: 'Portabilidad Movistar – De 0 a experto', duration: '36 minutos', date: '12 de diciembre de 2026' } });
+  const document = await PDFDocument.load(sample);
+  assert.equal(document.getPageCount(), 1);
+  assert(Math.abs(document.getPage(0).getWidth() - 841.89) < .01);
+  assert(Math.abs(document.getPage(0).getHeight() - 595.28) < .01);
+  const narrowFont = await document.embedFont('Helvetica');
+  assert.throws(() => layoutLines(narrowFont, 'Un nombre extraordinariamente extenso imposible de ajustar en un cuadro diminuto', 15, 10, 28, 20, 1.1), /no cabe/);
+
+  await db.from('usuarios').insert({ id: 2, usuario: 'estudiante-certificado', Nombres: 'María Fernanda Rojas Cáceres', Estado: 'Activo', rol_id: 3 });
+  await db.from('usuarios').insert({ id: 3, usuario: 'otro-admin', Nombres: 'Otro administrador', Estado: 'Activo', rol_id: 1 });
+  const signer = await studio.createSigner({ nombre: 'Pablo Campos', cargo: 'Director académico' }, 1);
+  await assert.rejects(() => studio.signerForOwner(signer.id, 3), /sin autorización/);
+  const signature = await sharp({ create: { width: 300, height: 100, channels: 4, background: '#00000000' } }).composite([{ input: Buffer.from('<svg width="300" height="100"><path d="M20 70 Q90 0 150 65 T280 30" stroke="#102d50" stroke-width="5" fill="none"/></svg>') }]).png().toBuffer();
+  await studio.saveSignature(signer.id, signature, 1);
+  assert.deepEqual((await db.from('certificado_firmas_auditoria').select('accion')).data.map(row => row.accion), ['crear']);
+  await assert.rejects(() => studio.signatureForOwner(signer.id, 3), /sin autorización/);
+
+  await db.from('cursos').update({ duracion_estimada_min: 36, certificado_firmante_id: signer.id }).eq('id', 1);
+  await db.from('modulos').update({ estado: 'Publicado' }).eq('id', 1);
+  await db.from('lecciones').update({ estado: 'Publicado' }).eq('id', 1);
+  await db.from('certificado_plantillas').insert({ nombre: 'Institucional', activo: true, predeterminada: true, requiere_firma: true, fondo_url: '/assets/certificates/techcenter-institutional.png', layout: DEFAULT_LAYOUT });
+  await student.setAssignments(2, [1], 1);
+  await academic.completeLeccion(2, 1);
+  const dashboard = await student.getDashboard(2);
+  assert.equal(dashboard.certificadosObtenidos, 1);
+  const certificates = await student.getCertificates(2);
+  assert.equal(certificates.length, 1);
+  assert.equal(certificates[0].pdf_disponible, true);
+  const viewer = { id: 2, rol: { nombre: 'Estudiante' } };
+  const issued = await issuer.certificatePdf(certificates[0].id, viewer);
+  assert(issued.bytes.subarray(0, 4).toString() === '%PDF');
+  await assert.rejects(() => issuer.certificatePdf(certificates[0].id, { id: 3, rol: { nombre: 'Estudiante' } }), /no disponible/);
+  const before = Buffer.from(issued.bytes);
+  await studio.deleteSignature(signer.id, 1);
+  await db.from('cursos').update({ nombre: 'Nombre cambiado' }).eq('id', 1);
+  await student.getDashboard(2);
+  assert.deepEqual((await issuer.certificatePdf(certificates[0].id, viewer)).bytes, before);
+  assert.equal((await db.from('certificados').select('*')).data.length, 1);
+  assert.deepEqual((await db.from('certificado_firmas_auditoria').select('accion')).data.map(row => row.accion), ['crear', 'eliminar']);
+  console.log('PASS certificate studio: official image, A4 PDF, text fit, private signature, owner permissions, automatic issue, deduplication and immutable historical PDF.');
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => fs.rmSync(temp, { recursive: true, force: true }));

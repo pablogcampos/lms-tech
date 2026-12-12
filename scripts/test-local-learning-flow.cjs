@@ -4,6 +4,8 @@ process.env.DATA_MODE='offline';process.env.LOCAL_DATABASE_FILE=path.join(dir,'d
 const db=require('../src/config/local-database'),student=require('../src/services/estudiante.service'),academic=require('../src/services/academico.service');
 (async()=>{
  await db.from('usuarios').insert({id:2,usuario:'test-learner',Nombres:'Test',Estado:'Activo',rol_id:3});
+ await db.from('cursos').update({duracion_estimada_min:5}).eq('id',1);
+ await db.from('certificado_plantillas').insert({nombre:'Certificado institucional Techcenter+',activo:true,predeterminada:true,fondo_url:'/assets/certificates/techcenter-institutional.png',layout:require('../src/config/certificate-layout.json')});
  await db.from('modulos').update({estado:'Publicado'}).eq('id',1);
  await db.from('lecciones').update({estado:'Publicado',tiempo_estimado_min:5}).eq('id',1);
  await student.setAssignments(2,[1],1);

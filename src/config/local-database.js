@@ -19,7 +19,7 @@ const seed = () => ({
   modulos: [{ id: 1, curso_id: 1, nombre: 'Bienvenida', orden: 1 }],
   lecciones: [{ id: 1, modulo_id: 1, titulo: 'Conoce la plataforma', contenido: 'Esta es una instalacion local con datos simulados.', orden: 1 }],
   recursos: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [],
-  foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], certificados: [], certificado_plantillas: [],
+  foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], certificados: [], certificado_plantillas: [], certificado_firmantes: [], certificado_firmas_auditoria: [],
   home_page_config: [],
 });
 
@@ -55,6 +55,7 @@ class LocalQuery {
   upsert(payload, options = {}) { this.action = 'upsert'; this.payload = payload; this.conflict = options.onConflict ? options.onConflict.split(',').map(s=>s.trim()) : ['id']; return this; }
   delete() { this.action = 'delete'; return this; }
   eq(field, value) { this.filters.push((row) => valueEquals(row[field], value)); return this; }
+  is(field, value) { this.filters.push((row) => row[field] === value || (value === null && row[field] == null)); return this; }
   neq(field, value) { this.filters.push((row) => !valueEquals(row[field], value)); return this; }
   in(field, values) { this.filters.push((row) => values.some((value) => valueEquals(row[field], value))); return this; }
   ilike(field, value) { const needle = String(value).replace(/%/g, '').toLowerCase(); this.filters.push((row) => String(row[field] || '').toLowerCase().includes(needle)); return this; }
