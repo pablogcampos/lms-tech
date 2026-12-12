@@ -32,7 +32,7 @@ async function visibleMaterial(page,kind,immersive=true){
  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
  const browser=await chromium.launch({headless:true,executablePath});
  try{
-  for(const viewport of [{width:1366,height:768},{width:390,height:844}]){
+  for(const viewport of [{width:1366,height:768},{width:1440,height:900},{width:1920,height:1080},{width:390,height:844}]){
    const page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    const officeResponse={contentType:'text/html; charset=utf-8',body:'<body style="background:#00a9e0;color:white"><h1>Presentación de prueba</h1></body>'};
    await page.route('https://view.officeapps.live.com/**',async route=>{if(officeStalls){pendingOffice=route;return;}await route.fulfill(officeResponse);});
@@ -43,10 +43,10 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.addScriptTag({content:'const ApiService={request:async()=>({data:{balance:0,rewards:[]}})};'});
    for(const name of ['course_focus','html_viewer','tutor_lite','lesson_studio','resource_viewer'])await page.addScriptTag({content:blocks(read(name),'script')});
    await page.evaluate(()=>{
-    AppState.usuario={id:2,rol:{nombre:'Estudiante'}};AppState.cursoActual={id:1,nombre:'Curso de prueba'};AppState.studentOutlineOpen=false;
+    AppState.usuario={id:2,rol:{nombre:'Estudiante'}};AppState.cursoActual={id:1,nombre:'Curso de prueba'};AppState.studentOutlineOpen=innerWidth>900;
     const ppt={nombre_original:'Movistar.pptx',url:'https://example.supabase.co/storage/v1/object/public/lms-recursos/a.pptx'},image={nombre_original:'Movistar.png',url:'/sample.png'};
     AppState.studentLessons=[
-     {titulo:'HTML',tipo_contenido:'HTML',contenido_html:'<h1>HTML de prueba</h1>'},
+     {titulo:'HTML interactivo',tipo_contenido:'HTML',contenido_html:'<div style="width:100%"><div style="position:relative;padding-bottom:56.25%;height:0"><iframe width="1200" height="675" style="position:absolute;width:100%;height:100%" srcdoc="<h1>Contenido interactivo</h1>" title="Contenido interactivo"></iframe></div></div>'},
      {titulo:'Presentación',tipo_contenido:'Archivo',recursos:[ppt]},
      {titulo:'Imagen',tipo_contenido:'Archivo',recursos:[image]},
      {titulo:'Enlace PPT',tipo_contenido:'URL',url_externa:ppt.url},
@@ -56,6 +56,13 @@ async function visibleMaterial(page,kind,immersive=true){
     ].map((lesson,index)=>({...lesson,id:index+1,progreso:{completado:true}}));
     AppState.studentLessonIndex=0;renderStudentCoursePlayer();
    });
+   const layout=await page.evaluate(()=>{const box=s=>document.querySelector(s)?.getBoundingClientRect(),frame=box('.html-embed-original iframe'),embed=box('.html-embed-original'),content=box('.lesson-content'),workspace=box('.workspace'),next=box('.student-next-action .btn'),back=box('.student-player-actions>.btn'),sidebar=box('.student-player-sidebar'),actions=box('.student-player-actions');return{workspaceX:workspace.x,workspaceWidth:workspace.width,contentWidth:content.width,embedWidth:embed.width,embedHeight:embed.height,frameWidth:frame.width,frameHeight:frame.height,sidebarWidth:sidebar.width,sidebarVisible:getComputedStyle(document.querySelector('.student-player-sidebar')).display!=='none',headerVisible:getComputedStyle(document.querySelector('.focus-header')).display!=='none',nextWidth:next.width,nextRight:next.right,backX:back.x,backWidth:back.width,actionsRight:actions.right};});
+   assert(Math.abs(layout.workspaceX)<1&&Math.abs(layout.workspaceWidth-viewport.width)<2,'Learning workspace must fill the browser');
+   assert(!layout.headerVisible,'Course progress belongs in the outline, without a second header');
+   assert(layout.embedWidth>=layout.contentWidth*.95&&layout.frameWidth>=layout.embedWidth*.95,'Authored iframe must use the available content width');
+   assert(Math.abs(layout.frameHeight-layout.embedHeight)<3,'Authored iframe must retain its own ratio without clipping');
+   if(viewport.width>900){assert(layout.sidebarVisible&&Math.abs(layout.sidebarWidth-280)<3,'Desktop outline must be approximately 280px');assert(layout.embedHeight>=500,'Interactive material must remain large on desktop');}
+   assert(layout.nextWidth<240&&layout.backWidth<150&&layout.backX<layout.nextRight&&layout.nextRight<=layout.actionsRight+1&&layout.actionsRight-layout.nextRight<16,'Navigation controls must remain compact and at opposite ends of the footer');
    if(process.env.VIEWER_SCREENSHOTS){fs.mkdirSync(process.env.VIEWER_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-html-'+viewport.width+'.png'),fullPage:true});}
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Course player must fit the viewport');
    await page.waitForFunction(()=>document.getElementById('focusTopBalance')?.textContent==='0');
@@ -65,11 +72,15 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.waitForTimeout(250);
    const tutorLayout=await page.evaluate(()=>{const player=document.querySelector('.student-course-player'),tutor=document.querySelector('#tutorLite'),actions=document.querySelector('.student-player-actions');return{playerRight:player.getBoundingClientRect().right,tutorLeft:tutor.getBoundingClientRect().left,tutorBottom:tutor.getBoundingClientRect().bottom,actionsTop:actions.getBoundingClientRect().top};});
    if(viewport.width>=1200)assert(tutorLayout.playerRight<=tutorLayout.tutorLeft+1,'Desktop tutor must sit beside the material');
+   if(viewport.width<600)assert(tutorLayout.tutorBottom<=tutorLayout.actionsTop+6,'Mobile tutor must leave navigation available');
    if(process.env.VIEWER_SCREENSHOTS)await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-tutor-'+viewport.width+'.png')});
    await page.evaluate(()=>setTutorOpen(false,false));
+   assert(await page.locator('#tutorLite').evaluate(el=>getComputedStyle(el).display==='none'),'Closed tutor must not cover the material');
    await page.evaluate(()=>toggleStudentOutline(true));
    assert(await page.locator('#focusOutlinePanel .focus-module').count()>0,'Course modules must remain available');
    assert(await page.locator('#focusOutlinePanel .focus-type-icon use').count()>0,'Course outline must use SVG icons');
+   assert(await page.locator('#focusOutlinePanel [role="progressbar"]').count()===1,'Course progress must remain in the outline');
+   assert(await page.locator('#focusOutlinePanel .focus-step-copy').first().evaluate(el=>el.getBoundingClientRect().width>130&&getComputedStyle(el).textAlign==='left'),'Outline titles must have a left-aligned text column');
    if(process.env.VIEWER_SCREENSHOTS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-outline-'+viewport.width+'.png')});}
    await page.evaluate(()=>toggleStudentOutline(false));
    await page.evaluate(()=>toggleHtmlImmersive(true));
@@ -110,8 +121,16 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.getByRole('button',{name:'Reintentar carga',exact:true}).click();await page.clock.resume();await visibleMaterial(page,'office');
    // No stale callbacks from the previous file may cover the next lesson.
    await page.evaluate(()=>{selectStudentLesson(1);selectStudentLesson(2);});await visibleMaterial(page,'image');
+   await page.evaluate(()=>{AppState.studentLessons[0].contenido_html='<iframe width="960" height="540" srcdoc="<h1>Marco directo</h1>" title="Marco directo"></iframe>';selectStudentLesson(0);toggleHtmlImmersive(false);});
+   assert(await page.evaluate(()=>{const content=document.querySelector('.lesson-content').getBoundingClientRect(),frame=document.querySelector('.html-embed-original>iframe').getBoundingClientRect();return frame.width>=content.width*.95&&Math.abs(frame.height-frame.width*540/960)<3;}),'Direct authored iframe must use full width and its own ratio');
+   await page.evaluate(()=>toggleHtmlImmersive(true));
+   assert(await page.evaluate(()=>{const frame=document.querySelector('.html-embed-original>iframe').getBoundingClientRect();return frame.width>100&&frame.height>100&&frame.x>=0&&frame.right<=innerWidth+1&&frame.y>=0&&frame.bottom<=innerHeight+1;}),'Direct iframe must also fit in immersive mode');
+   await page.evaluate(()=>toggleHtmlImmersive(false));
+   await page.evaluate(()=>{AppState.studentLessons[0].contenido_html='<h1>HTML simple</h1>';selectStudentLesson(0);});
+   assert(await page.evaluate(()=>{const content=document.querySelector('.lesson-content').getBoundingClientRect(),frame=document.querySelector('.html-document').getBoundingClientRect();return frame.width>=content.width*.95&&frame.height>=(innerWidth>900?500:320);}), 'Standalone HTML must have a useful viewport');
    await page.evaluate(()=>{AppState.studentLessons[0].progreso={completado:false};selectStudentLesson(0);});
    assert(await page.locator('.student-next-action [onclick="navigateStudentLesson(1)"]').isDisabled(),'An incomplete step must block Next');
+   assert(await page.locator('.student-player-actions [onclick="completeHtmlLesson()"]').isVisible(),'An incomplete HTML step must keep its completion control');
    assert.deepEqual(errors,[]);
    if(process.env.VIEWER_SCREENSHOTS){fs.mkdirSync(process.env.VIEWER_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'resource-'+viewport.width+'.png')});}
    console.log('PASS resource viewer '+viewport.width+'px: navigation, URL formats, immersive/fullscreen, preserved iframe, multiple files, load failure/retry and timeout.');
