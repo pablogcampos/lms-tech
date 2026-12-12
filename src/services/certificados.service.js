@@ -45,13 +45,24 @@ const prepareTemplatePayload = (payload = {}, userId) => {
   };
 };
 
+// Courses also point back to their selected template. Loading the course as an
+// implicit PostgREST relation is ambiguous once both foreign keys exist.
+const attachCourses = async (templates) => {
+  const ids = [...new Set(templates.map(item => Number(item.curso_id)).filter(Boolean))];
+  if (!ids.length) return templates.map(item => ({ ...item, curso: null }));
+  const { data, error } = await supabase.from('cursos').select('id,nombre,categoria').in('id', ids);
+  throwSupabaseError(error, 'No se pudieron consultar los cursos de las plantillas');
+  const courses = new Map((data || []).map(course => [Number(course.id), course]));
+  return templates.map(item => ({ ...item, curso: courses.get(Number(item.curso_id)) || null }));
+};
+
 const listTemplates = async () => {
   const { data, error } = await supabase
     .from('certificado_plantillas')
-    .select('*, curso:cursos(id,nombre,categoria)')
+    .select('*')
     .order('created_at', { ascending: false });
   throwSupabaseError(error);
-  return data || [];
+  return attachCourses(data || []);
 };
 
 const createTemplate = async (payload, userId) => {
@@ -68,10 +79,10 @@ const createTemplate = async (payload, userId) => {
   const { data, error } = await supabase
     .from('certificado_plantillas')
     .insert(clean)
-    .select('*, curso:cursos(id,nombre,categoria)')
+    .select('*')
     .single();
   throwSupabaseError(error, 'No se pudo crear la plantilla de certificado');
-  return data;
+  return (await attachCourses([data]))[0];
 };
 
 const updateTemplate = async (id, payload, userId) => {
@@ -90,11 +101,11 @@ const updateTemplate = async (id, payload, userId) => {
     .from('certificado_plantillas')
     .update({ ...clean, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .select('*, curso:cursos(id,nombre,categoria)')
+    .select('*')
     .maybeSingle();
   throwSupabaseError(error, 'No se pudo actualizar la plantilla de certificado');
   if (!data) throw new AppError('Plantilla de certificado no encontrada', 404);
-  return data;
+  return (await attachCourses([data]))[0];
 };
 
 const deleteTemplate = async (id) => {
