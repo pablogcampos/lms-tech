@@ -80,5 +80,7 @@ async function main(){
  }catch(error){console.error('Quality deployment stopped: '+stage+' ['+(error.code||'VALIDATION_FAILED')+']');process.exitCode=1;}
  finally{if(client)await client.end().catch(()=>{});}
 }
-if(require.main===module)main();
+// Supabase's HTTP client can leave idle sockets open after the checks complete.
+// The migration gate is a one-shot command; return its result to Railway now.
+if(require.main===module)main().then(()=>process.exit(process.exitCode??0));
 module.exports={validate,migrate,inspect,sameProject,clientConfig,verifyClientTls};
