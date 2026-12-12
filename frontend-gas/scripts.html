@@ -1606,7 +1606,7 @@ async function openForumModal(id=null, context=null) {
 async function saveForum(event) { event.preventDefault(); const id=document.getElementById('forumId').value; const context=AppState.forumContext; const payload={titulo:document.getElementById('forumTitle').value.trim(),curso_id:Number(document.getElementById('forumCourse').value),modulo_id:document.getElementById('forumModuleId').value||null,descripcion:document.getElementById('forumDescription').value.trim(),instrucciones:document.getElementById('forumInstructions').value.trim(),estado:document.getElementById('forumStatus').value,ubicacion:document.getElementById('forumModuleId').value?'FinModulo':'FinCurso',archivo_url:document.getElementById('forumFileUrl').value.trim()||null,archivo_nombre:document.getElementById('forumFileName').value.trim()||null,obligatorio:document.getElementById('forumRequired').checked,bloquea_avance:document.getElementById('forumBlocks').checked,condicion_desbloqueo:document.getElementById('forumUnlock').value,minimo_estrellas:Number(document.getElementById('forumStars').value||1),mensaje_bloqueo:document.getElementById('forumBlockMessage').value.trim()||null}; try{const saved=id?await EvaluacionesService.actualizarForo(id,payload):await EvaluacionesService.crearForo(payload);const file=document.getElementById('forumFile').files[0];if(file)await EvaluacionesService.subirArchivoForo(saved.id,file);AppState.forumModal.hide();if(context)await openCourseEditor(context.courseId);else await loadEvaluations();toastSuccess('Foro guardado');}catch(error){Swal.fire('No se pudo guardar',error.message,'error');} }
 async function deleteForum(id){if(!(await confirmAction('Eliminar foro','Se eliminaran sus respuestas y calificaciones.')))return;try{await EvaluacionesService.eliminarForo(id);await loadEvaluations();}catch(error){Swal.fire('No se pudo eliminar',error.message,'error');}}
 function forumStars(value = 0) {
-  return Array.from({ length: 5 }, (_, index) => `<i class="fa-${index < Number(value || 0) ? 'solid' : 'regular'} fa-star"></i>`).join('');
+  return Array.from({ length: 5 }, (_, index) => `<span class="forum-star ${index < Number(value || 0) ? 'is-filled' : ''}">${uiIcon('star')}</span>`).join('');
 }
 
 function forumStarPicker(response) {
@@ -1628,10 +1628,10 @@ function renderForumWorkspace(data, targetId, options = {}) {
     </article>`).join('') : '<div class="empty-state">Todavia no hay participaciones. Se el primero en responder.</div>';
   target.classList.remove('d-none');
   target.innerHTML = `
-    <div class="forum-workspace-header"><div><span class="eyebrow">FORO EVALUABLE</span><h2>${escapeHtml(data.foro.titulo)}</h2><p>${escapeHtml(data.foro.descripcion)}</p></div>${targetId === 'forumWorkspace' ? '<button class="btn btn-outline-light btn-sm" onclick="document.getElementById(\'forumWorkspace\').classList.add(\'d-none\')"><i class="fa-solid fa-xmark"></i></button>' : ''}</div>
+    <div class="forum-workspace-header"><div><span class="eyebrow">FORO EVALUABLE</span><h2>${escapeHtml(data.foro.titulo)}</h2><p>${escapeHtml(data.foro.descripcion)}</p></div>${targetId === 'forumWorkspace' ? '<button class="btn btn-outline-light btn-sm" onclick="document.getElementById(\'forumWorkspace\').classList.add(\'d-none\')">'+uiIcon('x')+'</button>' : ''}</div>
     ${data.foro.instrucciones ? `<div class="forum-instructions"><strong>Instrucciones</strong><span>${escapeHtml(data.foro.instrucciones)}</span></div>` : ''}
-    ${data.foro.archivo_url ? `<a class="btn btn-outline-info btn-sm mt-3" href="${escapeHtml(data.foro.archivo_url)}" target="_blank" rel="noopener"><i class="fa-solid fa-paperclip me-2"></i>${escapeHtml(data.foro.archivo_nombre || 'Ver recurso')}</a>` : ''}
-    ${isStudent() ? `<div class="forum-response-editor"><label class="form-label fw-bold" for="forum-inline-response-${data.foro.id}">${own ? 'Actualiza tu respuesta' : 'Escribe tu participación'}</label><textarea id="forum-inline-response-${data.foro.id}" class="form-control" placeholder="Comparte tu análisis y aporta a la conversación">${escapeHtml(own ? own.texto : '')}</textarea><div class="d-flex justify-content-end mt-3"><button class="btn btn-gold" type="button" onclick="submitInlineForumResponse(${data.foro.id},'${targetId}')"><i class="fa-solid fa-paper-plane me-2"></i>${own ? 'Actualizar respuesta' : 'Publicar respuesta'}</button></div></div>` : ''}
+    ${data.foro.archivo_url ? `<a class="btn btn-outline-info btn-sm mt-3" href="${escapeHtml(data.foro.archivo_url)}" target="_blank" rel="noopener">${uiIcon('paperclip')} ${escapeHtml(data.foro.archivo_nombre || 'Ver recurso')}</a>` : ''}
+    ${isStudent() ? `<div class="forum-response-editor"><label class="form-label fw-bold" for="forum-inline-response-${data.foro.id}">${own ? 'Actualiza tu respuesta' : 'Escribe tu participación'}</label><textarea id="forum-inline-response-${data.foro.id}" class="form-control" placeholder="Comparte tu análisis y aporta a la conversación">${escapeHtml(own ? own.texto : '')}</textarea><div class="d-flex justify-content-end mt-3"><button class="btn btn-gold" type="button" onclick="submitInlineForumResponse(${data.foro.id},'${targetId}')">${uiIcon('send')} ${own ? 'Actualizar respuesta' : 'Publicar respuesta'}</button></div></div>` : ''}
     ${readOnly ? '<div class="alert alert-info mt-3 mb-0">Vista previa del foro. Aqui se mostraran las instrucciones, participaciones y calificaciones cuando el estudiante ingrese al curso.</div>' : ''}
     <div class="d-flex align-items-center justify-content-between mt-4"><h3 class="h5 mb-0">Conversacion del curso</h3><span class="badge badge-soft">${responses.length} participaciones</span></div>
     <div class="forum-conversation">${comments}</div>`;
@@ -1642,7 +1642,7 @@ async function loadForumWorkspace(id, targetId = 'forumWorkspace', options = {})
   const target = document.getElementById(targetId);
   if (!target) return;
   target.classList.remove('d-none');
-  target.innerHTML = '<div class="empty-state"><span class="spinner-border spinner-border-sm me-2"></span>Cargando conversacion...</div>';
+  target.innerHTML = '<div class="course-activity-loading" role="status"><span class="course-loading-mark">'+uiIcon('messages-square')+'</span><strong>Preparando el foro…</strong><span class="course-loading-bar"></span><span class="course-loading-bar is-short"></span></div>';
   try {
     renderForumWorkspace(await EvaluacionesService.resultadosForo(id), targetId, options);
   } catch (error) {
@@ -1656,7 +1656,7 @@ async function loadForumWorkspace(id, targetId = 'forumWorkspace', options = {})
         return;
       }
     }
-    target.innerHTML = `<div class="alert alert-warning mb-0">${escapeHtml(error.message)}</div>`;
+    target.innerHTML = `<div class="alert alert-warning mb-0" role="alert"><strong>No se pudo cargar el foro.</strong><br>${escapeHtml(error.message)}<br><button class="btn btn-outline-light mt-2" type="button" onclick="loadForumWorkspace(${id},'${targetId}')">${uiIcon('rotate-cw')} Reintentar</button></div>`;
   }
 }
 
@@ -2961,7 +2961,7 @@ function renderLessonPreview(leccion) {
   if (leccion.tipo_contenido === 'URL' && leccion.url_externa) {
     const resource={url:leccion.url_externa,nombre_original:''};
     if(resourcePreviewType(resource)!=='download')return renderFileResource(resource);
-    return `<div class="responsive-embed"><iframe src="${escapeHtml(leccion.url_externa)}" loading="eager" title="${escapeHtml(leccion.titulo||'Material del curso')}" allowfullscreen></iframe></div><a class="btn btn-outline-light btn-sm mt-3" href="${escapeHtml(leccion.url_externa)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-2"></i>Abrir recurso en otra pestana</a>`;
+    return `<div class="responsive-embed"><iframe src="${escapeHtml(leccion.url_externa)}" loading="eager" title="${escapeHtml(leccion.titulo||'Material del curso')}" allowfullscreen></iframe></div><a class="btn btn-outline-light btn-sm mt-3" href="${escapeHtml(leccion.url_externa)}" target="_blank" rel="noopener">${uiIcon('external-link')} Abrir recurso en otra pestaña</a>`;
   }
   if (leccion.recursos && leccion.recursos.length) return leccion.recursos.map(renderFileResource).join('');
   return '<span class="text-secondary">Contenido pendiente.</span>';
@@ -3067,22 +3067,22 @@ function canFinishCurrentCourse() {
 }
 
 function renderStudentCurrentAction(leccion) {
-  if (AppState.previewMode) return '<span class="preview-mode-label"><i class="fa-solid fa-eye"></i> Navegacion de prueba</span>';
-  if (canFinishCurrentCourse()) return '<span class="preview-mode-label text-success"><i class="fa-solid fa-circle-check"></i> Curso completado</span>';
+  if (AppState.previewMode) return `<span class="preview-mode-label">${uiIcon('eye')} Navegación de prueba</span>`;
+  if (canFinishCurrentCourse()) return `<span class="preview-mode-label text-success">${uiIcon('circle-check')} Curso completado</span>`;
   if (leccion.es_actividad && leccion.tipo_actividad === 'Foro') {
     const state = journeyActivityState(leccion);
     const completed = isJourneyItemComplete(leccion);
     const label = completed ? 'Participación registrada' : (leccion.respuesta ? state.label : 'Participa en el foro');
     const needsReview = Boolean(leccion.respuesta && (leccion.condicion_desbloqueo || 'Responder') !== 'Responder');
     const detail = state.message || (completed ? 'Tu avance está guardado. Ya puedes continuar.' : needsReview ? 'Tu respuesta fue enviada y espera revisión del formador.' : 'Publica tu respuesta para continuar.');
-    return '<span class="student-current-status ' + (state.className || '') + '" role="status"><i class="fa-solid ' + (completed ? 'fa-circle-check' : state.icon || 'fa-comments') + '" aria-hidden="true"></i><span><strong>' + escapeHtml(label) + '</strong><small>' + escapeHtml(detail) + '</small></span></span>';
+    return '<span class="student-current-status ' + (state.className || '') + '" role="status">' + uiIcon(completed?'circle-check':state.icon==='fa-clock'?'clock-3':state.icon==='fa-lock'?'lock':'messages-square') + '<span><strong>' + escapeHtml(label) + '</strong><small>' + escapeHtml(detail) + '</small></span></span>';
   }
-  if (leccion.es_actividad && leccion.tipo_actividad === 'Evaluacion') return '<span class="preview-mode-label"><i class="fa-solid fa-clipboard-check"></i> Responde la evaluacion en esta seccion</span>';
-  if (leccion.es_actividad) return `<button class="btn btn-outline-info" onclick="openJourneyActivity(${AppState.studentLessonIndex})"><i class="fa-solid fa-list-check me-2"></i>${leccion.completada ? 'Ver actividad' : 'Completar actividad'}</button>`;
+  if (leccion.es_actividad && leccion.tipo_actividad === 'Evaluacion') return `<span class="preview-mode-label">${uiIcon('clipboard-check')} Responde la evaluación en esta sección</span>`;
+  if (leccion.es_actividad) return `<button class="btn btn-outline-info" onclick="openJourneyActivity(${AppState.studentLessonIndex})">${uiIcon('list-checks')} ${leccion.completada ? 'Ver actividad' : 'Completar actividad'}</button>`;
   const completed = isJourneyItemComplete(leccion);
   const isGenially = leccion.tipo_contenido === 'HTML' && /(genially\.com|genial\.ly)/i.test(String(leccion.contenido_html || ''));
   const actionLabel = isGenially ? 'Terminé el material' : 'Marcar como completado';
-  return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()"><i class="fa-solid fa-check me-2"></i>${completed ? 'Paso completado' : actionLabel}</button>`;
+  return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()">${uiIcon('circle-check')} ${completed ? 'Paso completado' : actionLabel}</button>`;
 }
 function studentNextActionHint(current, next, isLast) {
   if (!current) return '';
@@ -3119,19 +3119,19 @@ function studentNextActionHint(current, next, isLast) {
 
 function renderStudentNextAction() {
   if (canFinishCurrentCourse()) {
-    return '<div class="student-next-action is-complete"><button class="btn btn-gold" type="button" onclick="finishStudentCourseAndDownloadCertificate()"><i class="fa-solid fa-award me-2"></i>Finalizar curso y obtener certificado</button><span class="student-next-action-hint" role="status">Completaste todos los pasos. Descarga tu certificado para cerrar el curso.</span></div>';
+    return `<div class="student-next-action is-complete"><button class="btn btn-gold" type="button" onclick="finishStudentCourseAndDownloadCertificate()">${uiIcon('award')} Finalizar curso y obtener certificado</button><span class="student-next-action-hint" role="status">Completaste todos los pasos. Descarga tu certificado para cerrar el curso.</span></div>`;
   }
   const current = AppState.studentLessons[AppState.studentLessonIndex];
   const next = AppState.studentLessons[AppState.studentLessonIndex + 1];
   const isLast = AppState.studentLessonIndex >= AppState.studentLessons.length - 1;
   if (AppState.previewMode) {
     const previewDisabled = isLast || (next && next.bloqueado) ? 'disabled' : '';
-    return '<button class="btn btn-gold" type="button" ' + previewDisabled + ' onclick="navigateStudentLesson(1)">Siguiente<i class="fa-solid fa-arrow-right ms-2"></i></button>';
+    return '<button class="btn btn-gold" type="button" ' + previewDisabled + ' onclick="navigateStudentLesson(1)">Siguiente' + uiIcon('arrow-right') + '</button>';
   }
   const blocked = isLast || !isJourneyItemComplete(current) || Boolean(next && next.bloqueado);
   const disabled = blocked ? 'disabled aria-disabled="true"' : '';
   const hint = studentNextActionHint(current, next, isLast);
-  return '<div class="student-next-action ' + (blocked ? 'is-blocked' : 'is-available') + '"><button class="btn btn-gold" type="button" ' + disabled + ' onclick="navigateStudentLesson(1)">Siguiente<i class="fa-solid fa-arrow-right ms-2"></i></button><span class="student-next-action-hint" role="status">' + escapeHtml(hint) + '</span></div>';
+  return '<div class="student-next-action ' + (blocked ? 'is-blocked' : 'is-available') + '"><button class="btn btn-gold" type="button" ' + disabled + ' onclick="navigateStudentLesson(1)">Siguiente' + uiIcon('arrow-right') + '</button><span class="student-next-action-hint" role="status">' + escapeHtml(hint) + '</span></div>';
 }
 
 function renderStudentCoursePlayer() {
@@ -3155,13 +3155,13 @@ function renderStudentCoursePlayer() {
       <header class="student-player-cover" ${cover}><div><span class="eyebrow">${AppState.previewMode ? 'VISTA PREVIA' : 'MI CURSO'}</span><h2>${escapeHtml(curso.nombre)}</h2><p>${escapeHtml(curso.descripcion_corta || '')}</p></div><div class="student-player-progress"><strong>${AppState.studentLessonIndex + 1}/${AppState.studentLessons.length}</strong><span>pasos</span></div></header>
       <div class="student-player-layout ${outlineOpen}">
         <aside class="student-player-sidebar">
-          <div class="student-player-sidebar-title"><span>Contenido del curso</span><button type="button" onclick="toggleStudentOutline(false)" aria-label="Ocultar modulos"><i class="fa-solid fa-xmark"></i></button></div>
+          <div class="student-player-sidebar-title"><span>Contenido del curso</span><button type="button" onclick="toggleStudentOutline(false)" aria-label="Ocultar módulos">${uiIcon('x')}</button></div>
           ${renderStudentJourneyOutline()}
         </aside>
         <main class="student-player-content">
-          ${isOutlineOpen ? '' : '<button class="student-outline-toggle" type="button" onclick="toggleStudentOutline(true)"><i class="fa-solid fa-list-check me-2"></i>Mostrar contenido del curso</button>'}
+          ${isOutlineOpen ? '' : '<button class="student-outline-toggle" type="button" onclick="toggleStudentOutline(true)">' + uiIcon('list-checks') + ' Mostrar contenido del curso</button>'}
           ${activityContent}
-          <div class="student-player-actions"><button class="btn btn-outline-light" ${AppState.studentLessonIndex === 0 ? 'disabled' : ''} onclick="navigateStudentLesson(-1)"><i class="fa-solid fa-arrow-left me-2"></i>Anterior</button>${currentAction}${nextAction}</div>
+          <div class="student-player-actions"><button class="btn btn-outline-light" ${AppState.studentLessonIndex === 0 ? 'disabled' : ''} onclick="navigateStudentLesson(-1)">${uiIcon('arrow-left')} Anterior</button>${currentAction}${nextAction}</div>
         </main>
       </div>
     </div>`;
@@ -3183,7 +3183,7 @@ function toggleStudentOutline(open) {
 }
 
 function journeyActivityState(activity) { const record=activity.tipo_actividad==='Foro'?activity.respuesta:activity.intento;if(activity.completada)return{label:activity.tipo_actividad==='Evaluacion'&&record&&record.estado==='Aprobado'?'Aprobada':'Completado',className:'text-success',icon:'fa-circle-check',message:''};if(record&&((activity.tipo_actividad==='Evaluacion'&&record.estado==='PendienteCalificacion')||(activity.tipo_actividad==='Foro'&&record.estado!=='Calificado'&&activity.condicion_desbloqueo!=='Responder')))return{label:'Pendiente de calificacion',className:'text-warning',icon:'fa-clock',message:activity.tipo_actividad==='Foro'?'Tu respuesta esta pendiente de revision por el instructor.':'Tu evaluacion esta pendiente de revision por el instructor.'};if(activity.tipo_actividad==='Evaluacion'&&record&&record.estado==='Desaprobado')return{label:'Desaprobada',className:'text-danger',icon:'fa-circle-xmark',message:activity.bloquea_avance?'Debes aprobar esta evaluacion para continuar.':''};return{label:activity.bloqueado?'Bloqueado':'Disponible',className:activity.bloqueado?'text-warning':'text-info',icon:activity.bloqueado?'fa-lock':'fa-circle-play',message:activity.bloquea_avance?(activity.mensaje_bloqueo||(activity.tipo_actividad==='Foro'?'Debes completar este foro para continuar.':'Debes completar esta evaluacion para continuar.')):''}; }
-function renderJourneyActivity(activity) { const state=journeyActivityState(activity);if(activity.tipo_actividad==='Foro')return `<div id="integratedForum-${activity.id}" class="integrated-forum"><div class="empty-state"><span class="spinner-border spinner-border-sm me-2"></span>Cargando foro...</div></div>`;return `<section id="integratedEvaluation-${activity.id}" class="student-integrated-evaluation"><div class="journey-activity ${activity.completada ? 'completed' : ''}"><div class="journey-activity-icon"><i class="fa-solid fa-clipboard-check"></i></div><div><span class="eyebrow">EVALUACION${activity.obligatoria ? ' / OBLIGATORIA' : ''}</span><h2>${escapeHtml(activity.titulo)}</h2><p>${escapeHtml(activity.descripcion || activity.instrucciones || '')}</p><span class="${state.className}"><i class="fa-solid ${state.icon} me-2"></i>${state.label}</span>${state.message?`<p class="mt-2 mb-0 ${state.className}">${escapeHtml(state.message)}</p>`:''}</div></div><div class="empty-state"><span class="spinner-border spinner-border-sm me-2"></span>Cargando evaluacion...</div></section>`; }
+function renderJourneyActivity(activity) { const state=journeyActivityState(activity),loading=label=>`<div class="course-activity-loading" role="status" aria-label="Cargando ${label}"><span class="course-loading-mark">${uiIcon(activity.tipo_actividad==='Foro'?'messages-square':'clipboard-check')}</span><strong>Preparando ${label}…</strong><span class="course-loading-bar"></span><span class="course-loading-bar is-short"></span></div>`;if(activity.tipo_actividad==='Foro')return `<div id="integratedForum-${activity.id}" class="integrated-forum">${loading('el foro')}</div>`;return `<section id="integratedEvaluation-${activity.id}" class="student-integrated-evaluation"><div class="journey-activity ${activity.completada ? 'completed' : ''}"><div class="journey-activity-icon">${uiIcon('clipboard-check')}</div><div><span class="eyebrow">EVALUACIÓN${activity.obligatoria ? ' / OBLIGATORIA' : ''}</span><h2>${escapeHtml(activity.titulo)}</h2><p>${escapeHtml(activity.descripcion || activity.instrucciones || '')}</p><span class="${state.className}">${uiIcon(state.icon==='fa-circle-check'?'circle-check':state.icon==='fa-clock'?'clock-3':state.icon==='fa-lock'?'lock':state.icon==='fa-circle-xmark'?'circle-x':'circle-play')} ${state.label}</span>${state.message?`<p class="mt-2 mb-0 ${state.className}">${escapeHtml(state.message)}</p>`:''}</div></div>${loading('la evaluación')}</section>`; }
 function openJourneyActivity(index) { const activity = AppState.studentLessons[index]; if (!activity || !activity.es_actividad) return; if (activity.tipo_actividad === 'Foro') { loadForumWorkspace(activity.id, `integratedForum-${activity.id}`); } else loadIntegratedEvaluation(activity.id); }
 
 function answerForQuestion(answers = [], questionId) {
@@ -3219,7 +3219,7 @@ async function loadIntegratedEvaluation(id) {
   const target = document.getElementById(`integratedEvaluation-${id}`);
   if (!target) return;
   if (AppState.previewMode) {
-    target.innerHTML = `<div class="journey-activity"><div class="journey-activity-icon"><i class="fa-solid fa-clipboard-check"></i></div><div><span class="eyebrow">EVALUACION / VISTA PREVIA</span><h2>Evaluacion disponible</h2><p>En modo estudiante, las preguntas apareceran aqui para responder sin abrir otra ventana.</p><span class="text-info"><i class="fa-solid fa-eye me-2"></i>Navegacion de prueba</span></div></div>`;
+    target.innerHTML = `<div class="journey-activity"><div class="journey-activity-icon">${uiIcon('clipboard-check')}</div><div><span class="eyebrow">EVALUACIÓN / VISTA PREVIA</span><h2>Evaluación disponible</h2><p>En modo estudiante, las preguntas aparecerán aquí para responder sin abrir otra ventana.</p><span class="text-info">${uiIcon('eye')} Navegación de prueba</span></div></div>`;
     return;
   }
   try {
@@ -3237,18 +3237,18 @@ async function loadIntegratedEvaluation(id) {
         : `Tu resultado fue ${Number(attempt.porcentaje || 0)}%.`;
     target.innerHTML = `
       <div class="journey-activity ${isFinished ? 'completed' : ''}">
-        <div class="journey-activity-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+        <div class="journey-activity-icon">${uiIcon('clipboard-check')}</div>
         <div>
-          <span class="eyebrow">EVALUACION${evaluation.obligatoria ? ' / OBLIGATORIA' : ''}</span>
+          <span class="eyebrow">EVALUACIÓN${evaluation.obligatoria ? ' / OBLIGATORIA' : ''}</span>
           <h2>${escapeHtml(evaluation.titulo)}</h2>
           <p>${escapeHtml(evaluation.descripcion || 'Responde las preguntas para completar esta actividad.')}</p>
-          <span class="${isFinished ? 'text-success' : 'text-info'}"><i class="fa-solid ${isFinished ? 'fa-circle-check' : 'fa-circle-play'} me-2"></i>${isFinished ? 'Evaluacion enviada' : 'Lista para responder'}</span>
+          <span class="${isFinished ? 'text-success' : 'text-info'}">${uiIcon(isFinished?'circle-check':'circle-play')} ${isFinished ? 'Evaluación enviada' : 'Lista para responder'}</span>
           ${status}
         </div>
       </div>
-      ${isFinished ? `<div class="alert alert-info">${escapeHtml(finishedMessage)}</div><div class="student-integrated-evaluation-form readonly">${renderIntegratedEvaluationQuestions(evaluation, answers, true)}</div>` : `<form class="student-integrated-evaluation-form" onsubmit="submitIntegratedEvaluationAttempt(event, ${id})">${renderIntegratedEvaluationQuestions(evaluation)}<div class="student-integrated-evaluation-actions"><small>Intento ${attempt.numero_intento} de ${evaluation.intentos_permitidos}</small><button class="btn btn-gold" type="submit"><i class="fa-solid fa-paper-plane me-2"></i>Enviar evaluacion</button></div></form>`}`;
+      ${isFinished ? `<div class="alert alert-info">${escapeHtml(finishedMessage)}</div><div class="student-integrated-evaluation-form readonly">${renderIntegratedEvaluationQuestions(evaluation, answers, true)}</div>` : `<form class="student-integrated-evaluation-form" onsubmit="submitIntegratedEvaluationAttempt(event, ${id})">${renderIntegratedEvaluationQuestions(evaluation)}<div class="student-integrated-evaluation-actions"><small>Intento ${attempt.numero_intento} de ${evaluation.intentos_permitidos}</small><button class="btn btn-gold" type="submit">${uiIcon('send')} Enviar evaluación</button></div></form>`}`;
   } catch(error) {
-    target.innerHTML = `<div class="alert alert-warning mb-0"><strong>No se pudo cargar la evaluacion.</strong><br>${escapeHtml(error.message || 'Intenta nuevamente en unos segundos.')}</div>`;
+    target.innerHTML = `<div class="alert alert-warning mb-0" role="alert"><strong>No se pudo cargar la evaluación.</strong><br>${escapeHtml(error.message || 'Intenta nuevamente en unos segundos.')}<br><button class="btn btn-outline-light mt-2" type="button" onclick="loadIntegratedEvaluation(${id})">${uiIcon('rotate-cw')} Reintentar</button></div>`;
   }
 }
 

@@ -7,7 +7,8 @@ const blocks=(text,tag)=>[...text.matchAll(new RegExp('<'+tag+'[^>]*>([\\s\\S]*?
 const styles=[...read('index').matchAll(/include\('([^']+)'\)/g)].map(m=>blocks(read(m[1]),'style')).join('\n');
 const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const executablePath=process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||(fs.existsSync(edge)?edge:undefined);
-const fixture='<body class="course-focus"><main id="appShell" class="tc-student"><section class="workspace"><div class="content-wrap"><section id="view-student-course-player" class="view active"><div id="studentCoursePlayerBody"></div></section></div></section></main><input id="aiAssistantToggle" type="checkbox" hidden>';
+const sprite=read('ui_icons').match(/<svg class="ui-icon-defs"[\s\S]*?<\/svg>/)[0];
+const fixture='<body class="course-focus">'+sprite+'<main id="appShell" class="tc-student"><section class="workspace"><div class="content-wrap"><section id="view-student-course-player" class="view active"><div id="studentCoursePlayerBody"></div></section></div></section></main><input id="aiAssistantToggle" type="checkbox" hidden>';
 
 async function visibleMaterial(page,kind,immersive=true){
  await page.waitForFunction(k=>{
@@ -37,6 +38,7 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.route('https://view.officeapps.live.com/**',async route=>{if(officeStalls){pendingOffice=route;return;}await route.fulfill(officeResponse);});
    await page.goto('http://127.0.0.1:'+server.address().port);
    // Load after DOMContentLoaded: exercise the real renderer without booting/authenticating the application.
+   await page.addScriptTag({content:blocks(read('ui_icons'),'script')});
    await page.addScriptTag({content:blocks(read('scripts'),'script')});
    await page.addScriptTag({content:'const ApiService={request:async()=>({data:{balance:0,rewards:[]}})};'});
    for(const name of ['course_focus','html_viewer','tutor_lite','lesson_studio','resource_viewer'])await page.addScriptTag({content:blocks(read(name),'script')});
@@ -52,8 +54,25 @@ async function visibleMaterial(page,kind,immersive=true){
      {titulo:'Varios archivos',tipo_contenido:'Archivo',recursos:[ppt,image]},
      {titulo:'Imagen temporalmente inaccesible',tipo_contenido:'Archivo',recursos:[{...image,url:'/retry.png'}]}
     ].map((lesson,index)=>({...lesson,id:index+1,progreso:{completado:true}}));
-    AppState.studentLessonIndex=0;renderStudentCoursePlayer();toggleHtmlImmersive(true);
+    AppState.studentLessonIndex=0;renderStudentCoursePlayer();
    });
+   if(process.env.VIEWER_SCREENSHOTS){fs.mkdirSync(process.env.VIEWER_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-html-'+viewport.width+'.png'),fullPage:true});}
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Course player must fit the viewport');
+   await page.waitForFunction(()=>document.getElementById('focusTopBalance')?.textContent==='0');
+   assert(await page.evaluate(()=>{const next=document.querySelector('.student-next-action');return !next||next.getBoundingClientRect().right<=innerWidth+1;}),'Next action must stay inside the viewport');
+   assert(await page.evaluate(()=>{const activity={id:10,titulo:'Prueba',tipo_actividad:'Evaluacion',es_actividad:true};return renderJourneyActivity(activity).includes('course-activity-loading')&&renderJourneyActivity(activity).includes('#ui-clipboard-check')&&renderJourneyActivity({...activity,tipo_actividad:'Foro'}).includes('#ui-messages-square');}),'Activity loading states must use contextual SVG and skeletons');
+   await page.evaluate(()=>setTutorOpen(true,false));
+   await page.waitForTimeout(250);
+   const tutorLayout=await page.evaluate(()=>{const player=document.querySelector('.student-course-player'),tutor=document.querySelector('#tutorLite'),actions=document.querySelector('.student-player-actions');return{playerRight:player.getBoundingClientRect().right,tutorLeft:tutor.getBoundingClientRect().left,tutorBottom:tutor.getBoundingClientRect().bottom,actionsTop:actions.getBoundingClientRect().top};});
+   if(viewport.width>=1200)assert(tutorLayout.playerRight<=tutorLayout.tutorLeft+1,'Desktop tutor must sit beside the material');
+   if(process.env.VIEWER_SCREENSHOTS)await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-tutor-'+viewport.width+'.png')});
+   await page.evaluate(()=>setTutorOpen(false,false));
+   await page.evaluate(()=>toggleStudentOutline(true));
+   assert(await page.locator('#focusOutlinePanel .focus-module').count()>0,'Course modules must remain available');
+   assert(await page.locator('#focusOutlinePanel .focus-type-icon use').count()>0,'Course outline must use SVG icons');
+   if(process.env.VIEWER_SCREENSHOTS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-outline-'+viewport.width+'.png')});}
+   await page.evaluate(()=>toggleStudentOutline(false));
+   await page.evaluate(()=>toggleHtmlImmersive(true));
    // Actual Next button: HTML -> PPT -> image -> PPT URL -> image URL, preserving immersion.
    for(const kind of ['office','image','office','image']){
     await page.getByRole('button',{name:'Lección siguiente',exact:true}).click();
@@ -63,6 +82,8 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.evaluate(()=>selectStudentLesson(1));await visibleMaterial(page,'office');
    await page.evaluate(()=>{window.originalMedia=document.querySelector('.lesson-content iframe');window.originalFrame=originalMedia.contentWindow;toggleHtmlImmersive(false);});
    await visibleMaterial(page,'office',false);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Office player must fit the viewport');
+   if(process.env.VIEWER_SCREENSHOTS)await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-office-'+viewport.width+'.png')});
    await page.evaluate(()=>toggleHtmlImmersive(true));await visibleMaterial(page,'office');
    assert(await page.evaluate(()=>originalMedia===document.querySelector('.lesson-content iframe')&&originalFrame===originalMedia.contentWindow),'Mode switches must preserve the resource browsing context');
    await page.locator('[data-immersive-fullscreen]').click();
@@ -89,6 +110,8 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.getByRole('button',{name:'Reintentar carga',exact:true}).click();await page.clock.resume();await visibleMaterial(page,'office');
    // No stale callbacks from the previous file may cover the next lesson.
    await page.evaluate(()=>{selectStudentLesson(1);selectStudentLesson(2);});await visibleMaterial(page,'image');
+   await page.evaluate(()=>{AppState.studentLessons[0].progreso={completado:false};selectStudentLesson(0);});
+   assert(await page.locator('.student-next-action [onclick="navigateStudentLesson(1)"]').isDisabled(),'An incomplete step must block Next');
    assert.deepEqual(errors,[]);
    if(process.env.VIEWER_SCREENSHOTS){fs.mkdirSync(process.env.VIEWER_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'resource-'+viewport.width+'.png')});}
    console.log('PASS resource viewer '+viewport.width+'px: navigation, URL formats, immersive/fullscreen, preserved iframe, multiple files, load failure/retry and timeout.');

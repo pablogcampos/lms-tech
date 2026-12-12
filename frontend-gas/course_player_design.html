@@ -1,0 +1,127 @@
+<style>
+/* Student course player. Kept after the legacy layers so each screen has one clear hierarchy. */
+body.course-focus #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive){background:#f4f7fb;color:#142e4b}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .studio-topbar{height:58px;min-height:58px;padding:0 clamp(14px,2.5vw,34px);background:#08223f;gap:16px;box-shadow:0 2px 12px #0d2d4b14}
+.student-course-player:not(.html-immersive) .studio-topbar button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:38px;padding:8px 11px;border-radius:9px;color:#eaf2fa;font-size:12px;white-space:nowrap}
+.student-course-player:not(.html-immersive) .studio-topbar button:hover{background:#ffffff1c}
+.student-course-player:not(.html-immersive) .studio-topbar .studio-brand{display:flex!important;align-items:center;gap:13px;min-width:0}
+.student-course-player:not(.html-immersive) .studio-topbar .studio-brand img{width:128px;height:34px;object-fit:contain}
+.student-course-player:not(.html-immersive) .studio-topbar .studio-brand span{border-left:1px solid #ffffff55;padding-left:13px;color:#eef5fc;font-size:15px;font-weight:700;letter-spacing:.02em}
+.student-course-player:not(.html-immersive) .studio-topbar .studio-account{background:#143958;color:#fff}
+.student-course-player:not(.html-immersive) .studio-topbar .studio-account strong{font-size:12px;font-weight:800;color:#ffd3aa}
+.student-course-player:not(.html-immersive) .studio-topbar .studio-account .ui-icon{color:#ff923e}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .focus-header{position:relative;display:grid!important;grid-template-columns:auto minmax(170px,1fr) minmax(225px,320px)!important;align-items:center;gap:18px;margin:0!important;padding:11px clamp(16px,2.5vw,34px)!important;border:0;border-bottom:1px solid #dbe5ef;border-radius:0!important;background:#fff;min-height:70px}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .focus-header>div:nth-child(2){display:block!important;min-width:0}
+.student-course-player:not(.html-immersive) .focus-header h2{overflow:hidden!important;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal!important;font-size:15px!important;font-weight:750;margin:0 0 2px!important}
+.student-course-player:not(.html-immersive) .focus-header small{font-size:11px;color:#60758d}
+.student-course-player:not(.html-immersive) .focus-header-progress{display:block!important;grid-column:auto!important;min-width:0;text-align:right}
+.student-course-player:not(.html-immersive) .focus-header-progress>.focus-progress{width:100%!important;margin:5px 0!important;height:6px}
+.student-course-player:not(.html-immersive) .focus-progress span{background:#f47b20}
+.student-course-player:not(.html-immersive) .focus-progress.is-complete span{background:#17815d}
+.student-course-player:not(.html-immersive) #focusCoins{display:none!important}
+.student-course-player:not(.html-immersive) #focusGoal{display:none}
+.student-course-player:not(.html-immersive) #focusRewardStatus:not(:empty){display:block;position:absolute;right:24px;top:calc(100% + 8px);z-index:15;padding:8px 12px;border-radius:8px;background:#e7f6ed;box-shadow:0 4px 12px #102d5020;color:#146647;font-weight:700}
+.student-course-player:not(.html-immersive) .focus-button{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border-color:#d2deea;border-radius:9px!important}
+.student-course-player:not(.html-immersive) .focus-button .ui-icon,.student-course-player:not(.html-immersive) .studio-topbar .ui-icon{width:17px;height:17px;flex:none}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-layout{grid-template-columns:276px minmax(0,1fr);background:#f4f7fb;min-width:0}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-layout.outline-collapsed{grid-template-columns:minmax(0,1fr)}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-sidebar{top:0;max-height:calc(100dvh - 128px);padding:14px 12px;background:#fff;border-right:1px solid #dbe5ef}
+.student-course-player:not(.html-immersive) .student-player-sidebar-title{display:flex;align-items:center;justify-content:space-between;padding:4px 7px 12px!important;font-weight:700}
+.student-course-player:not(.html-immersive) .student-player-sidebar-title button{display:grid;place-items:center;border-radius:8px}
+.student-course-player:not(.html-immersive) .student-player-sidebar-title .ui-icon{width:16px;height:16px}
+.student-course-player:not(.html-immersive) .focus-module{padding:7px 0;border-color:#e6edf4}
+.student-course-player:not(.html-immersive) .focus-module summary{display:flex;align-items:center;gap:7px;padding:10px 7px;list-style:none}
+.student-course-player:not(.html-immersive) .focus-module summary::-webkit-details-marker{display:none}
+.student-course-player:not(.html-immersive) .focus-module summary>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.student-course-player:not(.html-immersive) .focus-module summary small{font-size:10px;font-weight:500;color:#60758d;white-space:nowrap}
+.student-course-player:not(.html-immersive) .focus-module summary .ui-icon{width:15px;height:15px;transition:transform .16s}
+.student-course-player:not(.html-immersive) .focus-module[open] summary .ui-icon{transform:rotate(180deg)}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-outline-step{align-items:center;gap:10px;min-height:54px;padding:8px 9px;margin:2px 0;border-radius:9px!important}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-type-icon{flex:none;display:grid;place-items:center;width:30px;height:30px;min-width:30px;border-radius:8px;background:#edf3f9;color:#496581}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-type-icon .ui-icon{width:16px;height:16px}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-step-copy{flex:1;min-width:0;color:#19334f}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-step-copy strong{font-size:12px!important;line-height:1.3}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-step-copy small{font-size:10px;line-height:1.35;margin-top:3px}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-step-state{flex:none;min-width:16px;width:16px;color:#8ba1b6}
+.student-course-player:not(.html-immersive) .student-outline-step .focus-step-state .ui-icon{width:15px;height:15px}
+.student-course-player:not(.html-immersive) .student-outline-step.active{background:#fff0e3!important;border-color:#ffd3b1!important;border-left:3px solid #ed7318!important}
+.student-course-player:not(.html-immersive) .student-outline-step.active .focus-type-icon{background:#ffe0c8;color:#b94e08}
+.student-course-player:not(.html-immersive) .student-outline-step.completed .focus-step-state{color:#16825d}
+.student-course-player:not(.html-immersive) .student-outline-step.locked{opacity:.72!important}
+#view-student-course-player #studentCoursePlayerBody .learning-studio:not(.html-immersive) .student-player-content{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:none;margin:0!important;padding:20px clamp(16px,2.3vw,36px) 22px!important;background:transparent;border:0;border-radius:0;overflow:visible}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive):not(.learning-studio) .student-player-content{padding:20px clamp(16px,2.3vw,36px) 22px}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-lesson-heading{max-width:none;margin:0}
+.student-course-player:not(.html-immersive) .focus-position{display:flex!important;align-items:center;gap:6px;margin-bottom:7px;color:#ad5213!important;font-size:11px!important;letter-spacing:.03em}
+.student-course-player:not(.html-immersive) .focus-position .ui-icon{width:13px;height:13px}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-lesson-heading h2{display:block;font-size:clamp(21px,2vw,27px);line-height:1.25;margin:0 0 5px}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-lesson-heading p{margin:0;padding:0;background:none;border:0;font-size:13px;line-height:1.5;color:#5b7087}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-step-guide{align-items:center;gap:9px;margin:10px 0 0;padding:9px 12px;border:1px solid #f1d4b8;border-radius:9px;background:#fff8f0}
+.student-course-player:not(.html-immersive) .student-step-guide>.ui-icon{width:17px;height:17px;flex:none;color:#ba5b15}
+.student-course-player:not(.html-immersive) .student-step-guide.is-complete{background:#eaf7f0;border-color:#b7dfc9!important}
+.student-course-player:not(.html-immersive) .student-step-guide.is-complete>.ui-icon{color:#12805c}
+.student-course-player:not(.html-immersive) .student-step-guide strong{font-size:12px}
+.student-course-player:not(.html-immersive) .student-step-guide p{margin:1px 0 0;font-size:11px;line-height:1.4}
+#view-student-course-player #studentCoursePlayerBody .learning-studio:not(.html-immersive) .lesson-content{width:100%;max-width:none;min-height:300px;margin:0;padding:0;border:1px solid #dbe5ef;border-radius:12px;background:#fff;overflow:auto}
+#view-student-course-player #studentCoursePlayerBody .learning-studio:not(.html-immersive):not(.html-player) .lesson-content{height:auto;min-height:clamp(340px,55dvh,720px);padding:18px}
+#view-student-course-player #studentCoursePlayerBody .learning-studio.html-player:not(.html-immersive) .lesson-content{flex:1;min-height:180px;padding:0;overflow:visible;background:transparent;border:0}
+#view-student-course-player #studentCoursePlayerBody .learning-studio:not(.html-immersive) .html-viewer-tools{position:static!important;justify-content:flex-end;gap:7px;margin:0}
+.student-course-player:not(.html-immersive) .html-viewer-tools button{display:inline-flex;align-items:center;gap:7px}
+.student-course-player:not(.html-immersive) .html-viewer-tools .ui-icon{width:15px;height:15px}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .studio-details{width:100%;min-width:0;margin-top:4px}
+.student-course-player:not(.html-immersive) .studio-tabs{gap:22px;margin-bottom:12px}
+.student-course-player:not(.html-immersive) .studio-tabs button{padding:9px 0;font-size:12px}
+.student-course-player:not(.html-immersive) .studio-details section{font-size:13px}
+.student-course-player:not(.html-immersive) .studio-details section p{margin:0;color:#5b7087}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;width:100%;max-width:none;min-height:64px;margin:4px 0 0;padding:10px 12px;border:1px solid #dbe5ef;border-radius:11px;background:#fff;box-shadow:0 4px 16px #102d500b}
+.student-course-player:not(.html-immersive) .student-player-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 13px;font-size:12px}
+.student-course-player:not(.html-immersive) .student-player-actions .btn .ui-icon,.student-course-player:not(.html-immersive) .student-player-actions .preview-mode-label .ui-icon,.student-course-player:not(.html-immersive) .student-current-status .ui-icon{width:16px;height:16px;flex:none}
+.student-course-player:not(.html-immersive) .student-player-actions .btn:disabled{opacity:.58;cursor:not-allowed}
+.student-course-player:not(.html-immersive) .student-player-actions .btn-gold{background:#f47b20!important;color:#112942!important;border-color:#f47b20!important;font-weight:750}
+.student-course-player:not(.html-immersive) .student-next-action{max-width:330px}
+.student-course-player:not(.html-immersive) .student-next-action-hint{font-size:10px}
+.student-course-player:not(.html-immersive) .course-activity-loading{display:flex;flex-direction:column;align-items:flex-start;gap:11px;min-height:190px;padding:24px;border:1px solid #dbe5ef;border-radius:12px;background:#fff;color:#395773;font-size:13px}
+.student-course-player:not(.html-immersive) .course-loading-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#fff0e3;color:#b75711}
+.student-course-player:not(.html-immersive) .course-loading-mark .ui-icon{width:18px;height:18px}
+.student-course-player:not(.html-immersive) .course-loading-bar{display:block;width:min(100%,520px);height:12px;border-radius:7px;background:linear-gradient(90deg,#e9eff5 20%,#f6f9fc 45%,#e9eff5 70%);background-size:220% 100%;animation:course-skeleton 1.5s linear infinite}
+.student-course-player:not(.html-immersive) .course-loading-bar.is-short{width:min(65%,320px)}
+.student-course-player:not(.html-immersive) .journey-activity .ui-icon,.student-course-player:not(.html-immersive) .student-integrated-evaluation .ui-icon{width:17px;height:17px;vertical-align:middle}
+.student-course-player:not(.html-immersive) .forum-stars .ui-icon,.student-course-player:not(.html-immersive) .forum-star-picker .ui-icon{width:17px;height:17px}
+.student-course-player:not(.html-immersive) .forum-stars .forum-star.is-filled .ui-icon{fill:currentColor}
+.student-course-player:not(.html-immersive) .forum-response-editor .ui-icon,.student-course-player:not(.html-immersive) .integrated-forum .btn .ui-icon{width:16px;height:16px;vertical-align:middle}
+.student-course-player:not(.html-immersive) .lesson-resource-preview[aria-busy="true"] .lesson-resource-state:before{content:"";display:block;width:min(80%,520px);height:clamp(90px,25dvh,180px);border:1px solid #e1e9f1;border-radius:10px;background:linear-gradient(105deg,#e5edf5 20%,#f6f9fc 45%,#e5edf5 70%);background-size:220% 100%;animation:course-skeleton 1.5s linear infinite}
+@keyframes course-skeleton{to{background-position-x:-220%}}
+body.course-focus #tutorLite:not(.is-open){width:154px}
+body.course-focus #tutorLite .tutor-toggle>.ui-icon:first-child{width:18px;height:18px;color:#ff8a2b}
+body.course-focus #tutorLite .tutor-arrow{width:15px;height:15px;margin-left:auto}
+body.course-focus #tutorLite form button .ui-icon{width:16px;height:16px}
+body.course-focus #tutorLite.is-open{width:min(360px,calc(100vw - 32px));height:min(390px,calc(100dvh - var(--focus-actions-height,100px) - 120px))}
+@media(min-width:1200px){
+ body.course-focus:has(#tutorLite.is-open) #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive){width:calc(100% - 350px)}
+ body.course-focus #tutorLite.is-open{top:58px;right:0;bottom:0;width:350px;max-width:none;height:calc(100dvh - 58px);border-left:1px solid #dbe5ef;border-radius:0;box-shadow:-10px 0 25px #102d5014}
+ body.course-focus #tutorLite.is-open .tutor-lite-panel{padding:15px}
+}
+@media(max-width:900px){
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-layout{grid-template-columns:minmax(0,1fr)}
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-sidebar{position:fixed;top:0;bottom:0;left:0;z-index:1060;width:min(84vw,320px);height:100dvh;max-height:100dvh}
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .focus-header{grid-template-columns:auto minmax(0,1fr)!important;gap:8px;padding:9px 14px!important}
+ .student-course-player:not(.html-immersive) .focus-header-progress{grid-column:1/-1!important;display:flex!important;align-items:center;gap:10px;text-align:left}
+ .student-course-player:not(.html-immersive) .focus-header-progress>small{white-space:nowrap}
+ .student-course-player:not(.html-immersive) .focus-header-progress>.focus-progress{flex:1}
+ #view-student-course-player #studentCoursePlayerBody .learning-studio:not(.html-immersive) .student-player-content{padding:15px 14px 20px!important}
+}
+@media(max-width:600px){
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .studio-topbar{height:52px;min-height:52px;padding:0 10px;gap:4px}
+ .student-course-player:not(.html-immersive) .studio-topbar .studio-brand img{width:83px;height:28px}
+ .student-course-player:not(.html-immersive) .studio-topbar .studio-brand span{font-size:12px;padding-left:7px}
+ .student-course-player:not(.html-immersive) .studio-topbar button{min-height:36px;padding:7px}
+ .student-course-player:not(.html-immersive) .studio-topbar .studio-back span,.student-course-player:not(.html-immersive) .studio-topbar .studio-account span{display:none}
+ .student-course-player:not(.html-immersive) .focus-header h2{font-size:13px!important}
+ .student-course-player:not(.html-immersive) .focus-header-progress>small{font-size:10px}
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-actions{flex-direction:row;align-items:stretch;padding:9px}
+ .student-course-player:not(.html-immersive) .student-player-actions>.btn{flex:1 1 36%}
+ .student-course-player:not(.html-immersive) .student-player-actions .student-current-status{flex:1 1 100%}
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-next-action{flex:1 1 100%;width:100%;min-width:0;max-width:none}
+ body.course-focus #tutorLite.is-open{right:8px;width:calc(100vw - 16px);max-width:none;height:min(350px,calc(100dvh - var(--focus-actions-height,100px) - 84px))}
+}
+@media(prefers-reduced-motion:reduce){.student-course-player:not(.html-immersive) .focus-module summary .ui-icon{transition:none}.student-course-player:not(.html-immersive) .course-loading-bar,.student-course-player:not(.html-immersive) .lesson-resource-state:before{animation:none}}
+</style>

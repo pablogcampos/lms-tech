@@ -12,6 +12,7 @@ const names=[
  'lightbulb','list-checks','medal','paperclip','pen','play','plus','rotate-cw','shield-half','star',
  'trash','triangle-exclamation-point','user-check','user-plus','users','settings','layout-dashboard',
  'palette','sliders-horizontal','crown','book-copy','chart-column','house-plus','wallet',
+ 'code-xml','gamepad-2','messages-square','monitor-play','maximize','panel-left-close','circle-x',
 ];
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 for(const name of names)if(!icons[name])throw Error(`Lucide icon missing: ${name}`);
