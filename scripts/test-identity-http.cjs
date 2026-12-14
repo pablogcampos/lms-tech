@@ -52,11 +52,15 @@ async function request(url,method='GET',body,id=1){
   const student=users.find((user)=>user.id===userId);
   assert.equal(users.filter((user)=>user.DNI==='12345678').length,1);
   assert.deepEqual(student.roles.map((role)=>role.nombre).sort(),['Estudiante','Trainer']);
-  assert.equal(student.dni_access_enabled,false);
+  assert.equal(student.dni_access_enabled,true);
   const preserved=JSON.parse(fs.readFileSync(databasePath,'utf8'));
   assert(preserved.progreso_lecciones.some((item)=>item.usuario_id===userId&&item.completado));
   assert(preserved.certificados.some((item)=>item.usuario_id===userId&&item.codigo==='CERT-PRESERVADO'));
-  assert.equal((await request('/api/auth/dni','POST',{dni:'12345678'},null)).status,403);
+  const dniSession=await request('/api/auth/dni','POST',{dni:'12345678'},null);
+  assert.equal(dniSession.status,200,JSON.stringify(dniSession.body));
+  assert.equal(dniSession.body.usuario.rol.nombre,'Estudiante');
+  const deniedAdmin=await fetch(`http://127.0.0.1:${port}/api/usuarios`,{headers:{Authorization:`Bearer ${dniSession.body.token}`}});
+  assert.equal(deniedAdmin.status,403);
   assert.equal((await request('/api/usuarios','POST',{DNI:'22222222',Nombres:'Beatriz',Campaña:'Movistar',grupo:'B',perfil_laboral_id:1})).status,201);
   const scopes=await request(`/api/identity/users/${userId}/scopes`,'PUT',{scopes:[{tipo:'campana',valor:'Movistar'},{tipo:'grupo',valor:'A'}]});
   assert.equal(scopes.status,200);
@@ -78,7 +82,7 @@ async function request(url,method='GET',body,id=1){
   assert.equal((await request(`/api/cursos/${courseId}`,'PUT',{nombre:'Edición asignada'},userId)).status,200);
   assert.equal((await request('/api/identity/users/1/roles','PUT',{primary_role_id:3,role_ids:[3]})).status,503);
   assert.equal((await request('/api/usuarios/1','PUT',{Estado:'Inactivo'})).status,409);
-  console.log('PASS HTTP identity: one account per DNI, import confirmation, multi-role, DNI revocation, scoped users and courses, denied privilege escalation and last-admin safeguards.');
+  console.log('PASS HTTP identity: one account per DNI, import confirmation, multi-role, student-only DNI session, scoped users and courses, denied privilege escalation and last-admin safeguards.');
 })().catch((error)=>{console.error(error,serverError);process.exitCode=1;}).finally(()=>{
   server.kill();server.once('exit',()=>fs.rmSync(directory,{recursive:true,force:true}));
 });

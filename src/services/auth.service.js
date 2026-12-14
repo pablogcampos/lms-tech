@@ -8,7 +8,7 @@ const usuariosService = require('./usuarios.service');
 const AppError = require('../utils/AppError');
 const rbac = require('./rbac.service');
 
-const USER_SELECT = '*, rol:roles(id,nombre,descripcion)';
+const USER_SELECT = '*, rol:roles!usuarios_rol_id_fkey(id,nombre,descripcion)';
 const CAMPAIGN_COLUMN = 'Campa\u00f1a';
 const PUBLIC_USERNAME_DOMAIN = process.env.PUBLIC_USERNAME_DOMAIN || 'ialearningsolutions.net';
 const PUBLIC_TEMPORARY_PASSWORD = process.env.PUBLIC_TEMPORARY_PASSWORD || '123456';

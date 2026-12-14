@@ -28,14 +28,14 @@ async function login(req) {
   const role = await db.from('roles').select('*').eq('nombre', 'Estudiante').maybeSingle();
   if (role.error || !role.data) throw new AppError('Rol de estudiante no disponible', 503);
   const username = 'local_candidate_preview';
-  let result = await db.from('usuarios').select('*, rol:roles(id,nombre,descripcion)').eq('usuario', username).maybeSingle();
+  let result = await db.from('usuarios').select('*, rol:roles!usuarios_rol_id_fkey(id,nombre,descripcion)').eq('usuario', username).maybeSingle();
   if (result.error) throw new AppError('No se pudo consultar el acceso local', 503);
   if (!result.data) {
     result = await db.from('usuarios').insert({
       usuario: username, Nombres: 'Estudiante de prueba local', Estado: 'Activo',
       rol_id: role.data.id, tipo_plan: 'Gratuito', requiere_cambio_password: false,
       password_hash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10)
-    }).select('*, rol:roles(id,nombre,descripcion)').single();
+    }).select('*, rol:roles!usuarios_rol_id_fkey(id,nombre,descripcion)').single();
   }
   if (result.error || !result.data || result.data.rol_id !== role.data.id || result.data.Estado !== 'Activo') {
     throw new AppError('Perfil local no disponible', 403);

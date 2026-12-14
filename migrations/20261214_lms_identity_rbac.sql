@@ -133,7 +133,6 @@ begin
     requiere_cambio_password=case when exists(select 1 from roles where id=any(p_roles) and nombre in ('Administrador','Trainer','Moderador','Instructor','Analista'))
       then true else requiere_cambio_password end,
     dni_access_enabled=case when exists(select 1 from roles where id=any(p_roles) and nombre='Estudiante')
-      and not exists(select 1 from roles where id=any(p_roles) and nombre in ('Administrador','Trainer','Moderador','Instructor','Analista'))
       then dni_access_enabled else false end
     where id=p_user;
   insert into lms_acceso_auditoria(actor_id,usuario_id,accion,detalle)

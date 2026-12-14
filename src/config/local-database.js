@@ -86,9 +86,9 @@ class LocalQuery {
     return clone(target.find((item) => valueEquals(item.id, id)) || null);
   }
   _decorate(database, row) {
-    const rootFields=this.selection.replace(/(?:\w+:)?\w+\([^)]*\)/g,'').split(',').map(s=>s.trim()).filter(Boolean).join(',');
+    const rootFields=this.selection.replace(/(?:\w+:)?\w+(?:!\w+)?\([^)]*\)/g,'').split(',').map(s=>s.trim()).filter(Boolean).join(',');
     const item = rootFields.split(',').includes('*') ? clone(row) : projection(row,rootFields);
-    for (const match of this.selection.matchAll(/(?:(\w+):)?(\w+)\(([^)]*)\)/g)) {
+    for (const match of this.selection.matchAll(/(?:(\w+):)?(\w+)(?:!\w+)?\(([^)]*)\)/g)) {
       const [,alias,table,fields]=match,key=alias||table,target=database[table]||[];
       const forwardKey=`${alias||table.replace(/s$/,'')}_id`;
       const fk=forwardKey in row?forwardKey:foreignKeys[table];
@@ -144,7 +144,7 @@ module.exports = {
     data.usuario_roles=data.usuario_roles.filter((assignment)=>assignment.usuario_id!==user.id);
     for(const roleId of roles)data.usuario_roles.push({usuario_id:user.id,rol_id:roleId,assigned_by:actor.id,assigned_at:new Date().toISOString()});
     user.rol_id=args.p_primary;
-    if(roles.some((id)=>data.roles.find((role)=>role.id===id)?.nombre!=='Estudiante'))user.dni_access_enabled=false;
+    if(!roles.some((id)=>data.roles.find((role)=>role.id===id)?.nombre==='Estudiante'))user.dni_access_enabled=false;
     data.lms_acceso_auditoria.push({id:data.lms_acceso_auditoria.length+1,actor_id:actor.id,usuario_id:user.id,accion:'roles.update',detalle:{roles},created_at:new Date().toISOString()});
     write(data);return {data:null,error:null};
   },

@@ -6,7 +6,7 @@
 - `perfiles_laborales` describe el puesto de trabajo y no concede permisos. Campaña y grupo describen la población académica. `lms_usuario_alcances` limita recursos por campaña, grupo y curso.
 - `lms_permisos` y `lms_rol_permisos` forman la matriz RBAC. El servidor vuelve a cargar roles y permisos en cada solicitud y comprueba también la propiedad o asignación del curso.
 - `lms_acceso_auditoria` registra cambios de roles, alcances, catálogos y permisos.
-- Al importar un rol de gestión, la plataforma entrega una contraseña temporal una sola vez en un CSV. Al añadir el primer rol de gestión a una cuenta estudiante, invalida el acceso solo por DNI y exige cambio de contraseña.
+- Al importar un rol de gestión, la plataforma entrega una contraseña temporal una sola vez en un CSV y exige su cambio. El acceso por DNI que ya tenga la persona se conserva; esa sesión solo puede operar como Estudiante, aunque la cuenta tenga otros roles.
 
 ## Matriz inicial
 

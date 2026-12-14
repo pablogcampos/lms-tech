@@ -5,7 +5,7 @@ const AppError = require('../utils/AppError');
 const rbac = require('./rbac.service');
 
 const TABLE = 'usuarios';
-const USUARIO_SELECT = '*, rol:roles(id,nombre,descripcion)';
+const USUARIO_SELECT = '*, rol:roles!usuarios_rol_id_fkey(id,nombre,descripcion)';
 const CAMPAIGN_COLUMN = 'Campa\u00f1a';
 
 const normalizeSupabaseError = (error) => {

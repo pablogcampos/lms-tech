@@ -13,7 +13,7 @@ const now = () => new Date().toISOString();
 function text(value, max = 4000) { if(typeof value !== 'string' || !value.trim() || value.length > max) throw new AppError('Texto obligatorio o demasiado largo',400); return value.trim(); }
 function number(value, max=100000) { const n=Number(value); if(!Number.isFinite(n)||n<0||n>max)throw new AppError('Valor numérico inválido',400);return n; }
 function date(value) { const parsed=new Date(value+'T12:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(value||'') || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10)!==value)throw new AppError('Fecha inválida',400);return value; }
-async function userExists(userId) {const {data,error}=await db.from('usuarios').select('id,rol:roles(nombre)').eq('id',userId).maybeSingle();if(error||!data||data.rol?.nombre!=='Estudiante')throw new AppError('Estudiante no encontrado',404);return data;}
+async function userExists(userId) {const {data,error}=await db.from('usuarios').select('id,rol:roles!usuarios_rol_id_fkey(nombre)').eq('id',userId).maybeSingle();if(error||!data||data.rol?.nombre!=='Estudiante')throw new AppError('Estudiante no encontrado',404);return data;}
 async function rows(table,userId){const q=db.from(table).select('*');if(userId!==undefined)q.eq('usuario_id',userId);const r=await q;if(r.error)throw new AppError('No se pudieron consultar los datos',500);return r.data||[];}
 function paymentSummary(balance,plan,attendance=[]){
  const target=Number(plan?.target)||0,rateCents=Math.round((Number(plan?.dailyAmount)||0)*100);

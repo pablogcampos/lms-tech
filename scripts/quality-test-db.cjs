@@ -15,7 +15,7 @@ function adapter(pg){
    async then(resolve,reject){
     try{
      const where=filters.length?' where '+filters.join(' and '):'';
-     const select=columns==='*'?'*':columns.split(',').map(k=>k==='rol:roles(nombre)'?"(select json_build_object('nombre',nombre) from roles where roles.id=usuarios.rol_id) as rol":quote(k)).join(',');
+     const select=columns==='*'?'*':columns.split(',').map(k=>k==='rol:roles!usuarios_rol_id_fkey(nombre)'?"(select json_build_object('nombre',nombre) from roles where roles.id=usuarios.rol_id) as rol":quote(k)).join(',');
      let sql,count;
      if(operation==='select'){
       count=Number((await pg.query('select count(*) as n from '+quote(table)+where,values)).rows[0].n);

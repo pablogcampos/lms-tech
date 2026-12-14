@@ -26,11 +26,11 @@ const {PGlite}=require('@electric-sql/pglite');
     await db.query('select public.lms_set_user_roles($1,$2,$3,$4::bigint[])',[1,2,2,[2,trainer]]);
     const student=(await db.query('select id,rol_id,dni_access_enabled,requiere_cambio_password from usuarios where id=2')).rows[0];
     assert.equal(student.id,2);assert.equal(student.rol_id,2);
-    assert.equal(student.dni_access_enabled,false);assert.equal(student.requiere_cambio_password,true);
+    assert.equal(student.dni_access_enabled,true);assert.equal(student.requiere_cambio_password,true);
     await assert.rejects(db.query('select public.lms_set_user_roles($1,$2,$3,$4::bigint[])',[1,1,2,[2]]),/último administrador/);
     await assert.rejects(db.query("update usuarios set \"Estado\"='Inactivo' where id=1"),/último administrador/);
     await assert.rejects(db.query("insert into usuarios(\"DNI\",\"Nombres\",rol_id) values('12345678','Duplicado',2)"),/Ya existe una cuenta/);
     assert.equal((await db.query('select count(*)::int as n from usuarios')).rows[0].n,3);
-    console.log('PASS migration: existing IDs and duplicate legacy accounts preserved, roles copied, catalogs seeded, privileged DNI access revoked, last admin and new duplicates blocked.');
+    console.log('PASS migration: existing IDs and duplicate legacy accounts preserved, roles copied, catalogs seeded, DNI access retained, last admin and new duplicates blocked.');
   }finally{await db.close();}
 })().catch((error)=>{console.error(error);process.exitCode=1;});

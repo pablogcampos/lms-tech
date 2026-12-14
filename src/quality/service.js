@@ -132,7 +132,7 @@ function createService(db) {
   else if(kind==='advisors')data={identifier:D.text(input.identifier,'identificador',80),name:D.text(input.name,'asesor',150),campaign_id:id(input.campaign_id),supervisor_id:id(input.supervisor_id),active:input.active!==false};
   else if(kind==='members'){
    if(!['Calidad','Supervisor','Asesor'].includes(input.role))D.fail('Rol no válido');
-   const user=await rows(db.from('usuarios').select('id,rol:roles(nombre)').eq('id',Number(input.user_id)).maybeSingle());
+   const user=await rows(db.from('usuarios').select('id,rol:roles!usuarios_rol_id_fkey(nombre)').eq('id',Number(input.user_id)).maybeSingle());
    if(!user||['Estudiante','Postulante'].includes(user.rol?.nombre))D.fail('Selecciona un usuario interno, no un postulante');
    data={user_id:user.id,role:input.role,supervisor_id:input.role==='Supervisor'?id(input.supervisor_id):null,advisor_id:input.role==='Asesor'?id(input.advisor_id):null,active:input.active!==false};
   } else if(kind==='settings')data={id:1,recurrence:Number(input.recurrence),retention_note:D.text(input.retention_note,'política de retención',2000)};
@@ -146,7 +146,7 @@ function createService(db) {
   else q=q.insert(data);
   const saved=await rows(q.select().single());await audit(a,'configure-'+kind,saved.id||saved.user_id);return saved;
  }
- async function configuration(a) {admin(a);const [members,users,templates]=await Promise.all([all(table('members').select('*').order('user_id')),all(db.from('usuarios').select('id,Nombres,usuario,rol:roles(nombre)').order('id')),rows(table('templates').select('*').order('id',{ascending:false}).limit(50))]);return {members,users:users.filter(u=>!['Estudiante','Postulante'].includes(u.rol?.nombre)),templates};}
+ async function configuration(a) {admin(a);const [members,users,templates]=await Promise.all([all(table('members').select('*').order('user_id')),all(db.from('usuarios').select('id,Nombres,usuario,rol:roles!usuarios_rol_id_fkey(nombre)').order('id')),rows(table('templates').select('*').order('id',{ascending:false}).limit(50))]);return {members,users:users.filter(u=>!['Estudiante','Postulante'].includes(u.rol?.nombre)),templates};}
  async function importPreview(a,file) {
   admin(a);if(!file||file.size>5*1024*1024)D.fail('Archivo requerido, máximo 5 MB');
   const wb=new ExcelJS.Workbook();
