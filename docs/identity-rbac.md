@@ -22,11 +22,11 @@ Los roles heredados `Instructor` y `Analista` conservan sus asignaciones; la aut
 ## Preparación de producción
 
 1. Respaldar la base de datos y revisar los DNI que ya tengan varias cuentas: la migración las conserva y bloquea nuevos duplicados, pero no las fusiona automáticamente.
-2. Aplicar manualmente `migrations/20261214_lms_identity_rbac.sql` en Supabase antes de desplegar el código. Es una migración aditiva y deliberadamente no está conectada al comando de predespliegue.
+2. El comando previo al despliegue de Railway aplica `migrations/20261214_lms_identity_rbac.sql` en una transacción antes de arrancar el código. Es una migración aditiva y repetible.
 3. Verificar al menos una cuenta Administrador activa, los roles copiados, los catálogos y los alcances iniciales. Asignar explícitamente alcances a Trainer y Moderador según sus cursos, campañas o grupos.
 4. Desplegar el servidor y el frontend juntos, y probar un acceso por rol antes de abrirlo a todos.
 
-No se ha aplicado esta migración ni se ha desplegado código en producción.
+La migración se verificó localmente; antes de publicar, Railway debe confirmar su aplicación y la disponibilidad de las tablas por REST.
 
 ## Límites conocidos
 

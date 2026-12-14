@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const sql=['20261204_quality_center.sql','20261205_quality_intake.sql'].map(file=>fs.readFileSync(path.join(__dirname,'../migrations',file),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'')).join('\n');
 const certificateSql=fs.readFileSync(path.join(__dirname,'../database/014_certificate_studio.sql'),'utf8');
+const identitySql=fs.readFileSync(path.join(__dirname,'../migrations/20261214_lms_identity_rbac.sql'),'utf8');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -53,6 +54,7 @@ async function migrate(client){
   await client.query("select pg_advisory_xact_lock(20261204,1)");
   await client.query(sql);
   await client.query(certificateSql);
+  await client.query(identitySql);
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
   const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");
@@ -68,6 +70,10 @@ async function restCheck(){
   const outcomes=await Promise.all(tables.map(t=>db.from('quality_'+t).select(t==='alerts'?'intake_metrics':'*',{head:true,count:'exact'}).limit(0)));
   outcomes.push(await db.from('certificado_firmantes').select('id',{head:true,count:'exact'}).limit(0));
   outcomes.push(await db.from('cursos').select('certificacion_habilitada',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('perfiles_laborales').select('id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('lms_campanas').select('id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('usuario_roles').select('usuario_id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('lms_rol_permisos').select('rol_id',{head:true,count:'exact'}).limit(0));
   if(outcomes.every(r=>!r.error))return;
   await new Promise(resolve=>setTimeout(resolve,2000));
  }
