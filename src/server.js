@@ -57,6 +57,7 @@ app.get('/api/version', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/home-page', homePageRoutes);
 app.use('/api/roles', rolesRoutes);
+app.use('/api/identity', require('./routes/identity.routes'));
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/cursos', cursosRoutes);
 app.use('/api/modulos', modulosRoutes);

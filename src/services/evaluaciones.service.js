@@ -70,14 +70,15 @@ const normalizeDate = (value) => {
 };
 
 const roleName = (user) => user && user.rol && user.rol.nombre;
-const isManager = (user) => ['Administrador', 'Instructor'].includes(roleName(user));
+const isManager = (user) => ['Administrador', 'Instructor', 'Trainer'].includes(roleName(user));
+const rbac=require('./rbac.service');
 
 const assertCourseAccess = async (user, courseId) => {
   if (roleName(user) === 'Administrador') return;
-  if (roleName(user) === 'Instructor') {
+  if (['Instructor','Trainer','Moderador','Analista'].includes(roleName(user))) {
     const { data, error } = await supabase.from('cursos').select('id').eq('id', courseId).eq('creado_por', user.id).maybeSingle();
     fail(error);
-    if (!data) throw new AppError('No tienes permisos sobre este curso', 403);
+    if (!data && !(user.scopes||[]).some((scope)=>scope.tipo==='curso'&&Number(scope.valor)===Number(courseId))) throw new AppError('No tienes permisos sobre este curso', 403);
     return;
   }
   const ids = await estudianteService.getAssignedCourseIds(user.id);
@@ -150,7 +151,7 @@ const list = async (user, filters = {}) => {
   const { data, error } = await query;
   fail(error);
   const hydrated = await hydrateEvaluationRelations(data);
-  return hydrated.filter((item) => roleName(user) === 'Administrador' || Number(item.curso && item.curso.creado_por) === Number(user.id)).map((item) => {
+  return hydrated.filter((item) => roleName(user) === 'Administrador' || Number(item.curso && item.curso.creado_por) === Number(user.id) || (user.scopes||[]).some((scope)=>scope.tipo==='curso'&&Number(scope.valor)===Number(item.curso_id))).map((item) => {
     const submitted = (item.intentos || []).filter((attempt) => attempt.estado !== 'EnProgreso');
     const average = submitted.length ? Math.round(submitted.reduce((sum, attempt) => sum + Number(attempt.porcentaje || 0), 0) / submitted.length) : 0;
     return { ...item, cantidad_preguntas: item.preguntas && item.preguntas[0] ? item.preguntas[0].count : 0, estudiantes_respondieron: new Set(submitted.map((attempt) => attempt.usuario_id)).size, promedio: average };
@@ -279,6 +280,7 @@ const replaceQuestions = async (evaluationId, questions = [], preserveHistory = 
 const create = async (user, payload) => {
   if (!isManager(user)) throw new AppError('No tienes permisos para crear evaluaciones', 403);
   const clean = normalizeEvaluation(payload);
+  if(clean.estado==='Publicada'&&user.permissions)rbac.assertPermission(user,'assessments.publish');
   if (!clean.curso_id || !clean.titulo) throw new AppError('Curso y titulo son obligatorios', 400);
   await assertCourseAccess(user, clean.curso_id);
   if (!(payload.preguntas || []).length) throw new AppError('La evaluacion debe incluir al menos una pregunta', 400);
@@ -294,6 +296,7 @@ const update = async (user, id, payload) => {
   const current = await getEvaluation(id);
   await assertCourseAccess(user, current.curso_id);
   const clean = normalizeEvaluation({ ...current, ...payload });
+  if(clean.estado==='Publicada'&&current.estado!=='Publicada'&&user.permissions)rbac.assertPermission(user,'assessments.publish');
   await assertCourseAccess(user, clean.curso_id);
   const { count: attemptCount, error: attemptsError } = await supabase.from('evaluacion_intentos').select('id', { count: 'exact', head: true }).eq('evaluacion_id', id);
   fail(attemptsError);
@@ -410,7 +413,7 @@ const listForums = async (user) => {
     query = query.in('curso_id', ids).eq('estado', 'Publicado');
   }
   const { data, error } = await query; fail(error);
-  const visible = data.filter((item) => roleName(user) !== 'Instructor' || Number(item.curso.creado_por) === Number(user.id));
+  const visible = roleName(user)==='Estudiante' ? data : data.filter((item) => roleName(user) === 'Administrador' || Number(item.curso?.creado_por) === Number(user.id) || (user.scopes||[]).some((scope)=>scope.tipo==='curso'&&Number(scope.valor)===Number(item.curso_id)));
   if (roleName(user) !== 'Estudiante' || !visible.length) return visible;
   const { data: responses, error: responseError } = await supabase.from('foro_respuestas').select('*').eq('usuario_id', user.id).in('foro_id', visible.map((item) => item.id));
   fail(responseError);
@@ -425,6 +428,7 @@ const saveForum = async (user, payload, id = null) => {
     obligatorio: Boolean(payload.obligatorio), bloquea_avance: Boolean(payload.bloquea_avance), condicion_desbloqueo: payload.condicion_desbloqueo || 'Responder',
     minimo_estrellas: Number(payload.minimo_estrellas || 1), mensaje_bloqueo: payload.mensaje_bloqueo || null,
   };
+  if(clean.estado==='Publicado'&&user.permissions)rbac.assertPermission(user,'forums.publish');
   if (!clean.curso_id || !clean.titulo || !clean.descripcion) throw new AppError('Curso, titulo y caso son obligatorios', 400);
   let current = null;
   if (id) { current = await getForum(id); await assertCourseAccess(user, current.curso_id); }
@@ -450,11 +454,20 @@ const forumResults = async (user, forumId) => {
     const own = Number(response.usuario_id) === Number(user.id);
     if (!student || own) return { ...response, es_mia: own };
     const { estrellas, retroalimentacion, calificado_por, calificado_at, evaluador, ...publicResponse } = response;
-    return { ...publicResponse, es_mia: false };
+    return { ...publicResponse, estudiante:publicResponse.estudiante?{id:publicResponse.estudiante.id,Nombres:publicResponse.estudiante.Nombres,usuario:publicResponse.estudiante.usuario}:null, es_mia: false };
   });
   return { foro: forum, respuestas: responses, puede_calificar: isManager(user) };
 };
 const gradeForum = async (user, responseId, payload) => { const { data: response, error } = await supabase.from('foro_respuestas').select('*, foro:foros_evaluables(curso_id)').eq('id', responseId).maybeSingle(); fail(error); if (!response) throw new AppError('Respuesta no encontrada', 404); await assertCourseAccess(user, response.foro.curso_id); const stars = Number(payload.estrellas); if (stars < 1 || stars > 5) throw new AppError('La calificacion debe estar entre 1 y 5 estrellas', 400); const { data, error: updateError } = await supabase.from('foro_respuestas').update({ estrellas: stars, retroalimentacion: payload.retroalimentacion || null, estado: 'Calificado', calificado_por: user.id, calificado_at: new Date().toISOString() }).eq('id', responseId).select('*').single(); fail(updateError); return data; };
+const moderateForum = async (user,responseId,body) => {
+  if(!['Enviado','Revisado'].includes(body.estado))throw new AppError('Estado de moderación no válido',400);
+  const result=await supabase.from('foro_respuestas').select('id,estado,foro:foros_evaluables(curso_id)').eq('id',responseId).maybeSingle();
+  fail(result.error);if(!result.data)throw new AppError('Respuesta no encontrada',404);
+  await assertCourseAccess(user,result.data.foro.curso_id);
+  if(result.data.estado==='Calificado')throw new AppError('Una respuesta calificada no puede cambiar de estado por moderación',409);
+  const updated=await supabase.from('foro_respuestas').update({estado:body.estado}).eq('id',responseId).select('*').single();
+  fail(updated.error);await rbac.audit(user.id,null,'forums.moderate',{response_id:Number(responseId),estado:body.estado});return updated.data;
+};
 
 const activitySatisfied = (activity, record) => { if (!record) return false; if (activity.tipo_actividad === 'Evaluacion') { if (activity.condicion_desbloqueo === 'Responder') return record.estado !== 'EnProgreso'; if (activity.condicion_desbloqueo === 'CalificacionManual') return !['EnProgreso','Enviado','PendienteCalificacion'].includes(record.estado); return record.estado === 'Aprobado'; } if (activity.condicion_desbloqueo === 'Responder') return true; if (activity.condicion_desbloqueo === 'Calificacion') return record.estado === 'Calificado'; return Number(record.estrellas || 0) >= Number(activity.minimo_estrellas || 1); };
 const courseActivities = async (courseId, userId, { publishedOnly = true } = {}) => { let evaluationsQuery = supabase.from('evaluaciones').select('*, preguntas:evaluacion_preguntas(count)').eq('curso_id', courseId); if (publishedOnly) evaluationsQuery = evaluationsQuery.eq('estado', 'Publicada'); const { data: evaluations, error } = await evaluationsQuery; if (missingEvaluationSchema(error)) return []; fail(error); let forumsQuery = supabase.from('foros_evaluables').select('*, respuestas:foro_respuestas(count)').eq('curso_id', courseId); if (publishedOnly) forumsQuery = forumsQuery.eq('estado', 'Publicado'); const { data: forums, error: forumError } = await forumsQuery; if (missingEvaluationSchema(forumError)) return []; fail(forumError); let attempts = []; let responses = []; if (userId && evaluations.length) { const result = await supabase.from('evaluacion_intentos').select('*').eq('usuario_id', userId).in('evaluacion_id', evaluations.map((item) => item.id)).order('numero_intento', { ascending: false }); fail(result.error); attempts = result.data; } if (userId && forums.length) { const result = await supabase.from('foro_respuestas').select('*').eq('usuario_id', userId).in('foro_id', forums.map((item) => item.id)); fail(result.error); responses = result.data; } return [...evaluations.map((item) => { const record = attempts.find((attempt) => Number(attempt.evaluacion_id) === Number(item.id)); const activity = { ...item, cantidad_preguntas: item.preguntas && item.preguntas[0] ? item.preguntas[0].count : 0, tipo_actividad: 'Evaluacion', intento: record || null }; return { ...activity, completada: activitySatisfied(activity, record) }; }), ...forums.map((item) => { const record = responses.find((response) => Number(response.foro_id) === Number(item.id)); const activity = { ...item, obligatoria: Boolean(item.obligatorio), cantidad_respuestas: item.respuestas && item.respuestas[0] ? item.respuestas[0].count : 0, tipo_actividad: 'Foro', respuesta: record || null }; return { ...activity, completada: activitySatisfied(activity, record) }; })]; };
@@ -503,4 +516,4 @@ const assertLessonUnlocked = async (userId, lessonId) => {
 
 const assertActivityUnlocked = async (userId, courseId, activityType, activityId) => assertJourneyUnlocked(userId, courseId, (item) => item.tipo === 'Actividad' && item.activity.tipo_actividad === activityType && Number(item.activity.id) === Number(activityId));
 
-module.exports = { list, listStudent, detail, create, update, remove, reorder, duplicate, startAttempt, submitAttempt, results, gradeAnswer, listForums, getForum, forumDetail, saveForum, removeForum, reorderForum, respondForum, forumResults, gradeForum, courseActivities, assertLessonUnlocked };
+module.exports = { list, listStudent, detail, create, update, remove, reorder, duplicate, startAttempt, submitAttempt, results, gradeAnswer, listForums, getForum, forumDetail, saveForum, removeForum, reorderForum, respondForum, forumResults, gradeForum, moderateForum, courseActivities, assertLessonUnlocked };

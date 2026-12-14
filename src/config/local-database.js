@@ -10,6 +10,8 @@ const seed = () => ({
     { id: 1, nombre: 'Administrador', descripcion: 'Acceso total a la plataforma' },
     { id: 2, nombre: 'Instructor', descripcion: 'Gestiona cursos y estudiantes' },
     { id: 3, nombre: 'Estudiante', descripcion: 'Acceso a cursos asignados' },
+    { id: 4, nombre: 'Trainer', descripcion: 'Gestión académica' },
+    { id: 5, nombre: 'Moderador', descripcion: 'Seguimiento académico' },
   ],
   usuarios: [{
     id: 1, usuario: 'Admin', Nombres: 'Administrador', Correo: 'admin@ialearningsolutions.local', Estado: 'Activo', rol_id: 1,
@@ -21,6 +23,16 @@ const seed = () => ({
   recursos: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [],
   foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], certificados: [], certificado_plantillas: [], certificado_firmantes: [], certificado_firmas_auditoria: [],
   home_page_config: [],
+  usuario_roles: [{usuario_id:1,rol_id:1}], lms_usuario_alcances: [], lms_acceso_auditoria: [],
+  perfiles_laborales: ['Asesor comercial','Formador','Monitor de calidad','Supervisor','Otro'].map((nombre,id)=>({id:id+1,nombre,activo:true})),
+  lms_campanas: [], lms_permisos: ['courses.read','courses.create','courses.update','courses.publish','courses.delete','enrollments.manage','assessments.manage','assessments.read','assessments.create','assessments.update','assessments.publish','assessments.delete','grades.read','grades.update','forums.read','forums.create','forums.update','forums.publish','forums.delete','forums.moderate','reports.read','users.read','users.create','users.update','roles.manage','permissions.manage','certificates.manage','settings.manage'].map(clave=>({clave,modulo:clave.split('.')[0],descripcion:clave})),
+  lms_rol_permisos: [
+    ...['courses.read','courses.create','courses.update','courses.publish','courses.delete','enrollments.manage','assessments.manage','assessments.read','assessments.create','assessments.update','assessments.publish','assessments.delete','grades.read','grades.update','forums.read','forums.create','forums.update','forums.publish','forums.delete','forums.moderate','reports.read','users.read','users.create','users.update','roles.manage','permissions.manage','certificates.manage','settings.manage'].map(permiso=>({rol_id:1,permiso})),
+    ...['courses.read','courses.create','courses.update','assessments.read','assessments.create','assessments.update','assessments.publish','assessments.delete','grades.read','grades.update','forums.read','forums.create','forums.update','forums.publish','forums.delete','forums.moderate','reports.read','users.read'].map(permiso=>({rol_id:2,permiso})),
+    {rol_id:3,permiso:'courses.read'},
+    ...['courses.read','courses.create','courses.update','assessments.read','assessments.create','assessments.update','grades.read','grades.update','forums.read','forums.create','forums.update','forums.moderate','reports.read','users.read'].map(permiso=>({rol_id:4,permiso})),
+    ...['courses.read','assessments.read','grades.read','forums.read','forums.moderate','reports.read','users.read'].map(permiso=>({rol_id:5,permiso})),
+  ],
 });
 
 const read = () => {
@@ -30,7 +42,11 @@ const read = () => {
     fs.writeFileSync(databasePath, JSON.stringify(initial, null, 2));
     return initial;
   }
-  return JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  const data = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
+  const fresh = seed();
+  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos'])if(!Array.isArray(data[key]))data[key]=fresh[key];
+  for(const role of fresh.roles)if(!data.roles.some(item=>item.nombre===role.nombre))data.roles.push(role);
+  return data;
 };
 
 const write = (database) => { const temp = databasePath + '.tmp'; fs.writeFileSync(temp, JSON.stringify(database, null, 2)); fs.renameSync(temp, databasePath); };
@@ -115,6 +131,23 @@ class LocalQuery {
 
 module.exports = {
   from: (table) => new LocalQuery(table),
+  rpc: async (name,args) => {
+    if(name!=='lms_set_user_roles')return {data:null,error:{message:'Función no disponible en modo local'}};
+    const data=read(),admin=data.roles.find((role)=>role.nombre==='Administrador');
+    const actor=data.usuarios.find((user)=>user.id===args.p_actor&&user.Estado==='Activo');
+    const user=data.usuarios.find((item)=>item.id===args.p_user);
+    const hasAdmin=(item)=>item&&(item.rol_id===admin?.id||data.usuario_roles.some((assignment)=>assignment.usuario_id===item.id&&assignment.rol_id===admin?.id));
+    if(!hasAdmin(actor)||!user)return {data:null,error:{message:'Administrador o usuario no válido'}};
+    const roles=[...new Set(args.p_roles||[])];
+    if(!roles.includes(args.p_primary)||roles.some((id)=>!data.roles.some((role)=>role.id===id)))return {data:null,error:{message:'Roles no válidos'}};
+    if(hasAdmin(user)&&!roles.includes(admin.id)&&!data.usuarios.some((item)=>item.id!==user.id&&item.Estado==='Activo'&&hasAdmin(item)))return {data:null,error:{message:'No se puede retirar el último administrador'}};
+    data.usuario_roles=data.usuario_roles.filter((assignment)=>assignment.usuario_id!==user.id);
+    for(const roleId of roles)data.usuario_roles.push({usuario_id:user.id,rol_id:roleId,assigned_by:actor.id,assigned_at:new Date().toISOString()});
+    user.rol_id=args.p_primary;
+    if(roles.some((id)=>data.roles.find((role)=>role.id===id)?.nombre!=='Estudiante'))user.dni_access_enabled=false;
+    data.lms_acceso_auditoria.push({id:data.lms_acceso_auditoria.length+1,actor_id:actor.id,usuario_id:user.id,accion:'roles.update',detalle:{roles},created_at:new Date().toISOString()});
+    write(data);return {data:null,error:null};
+  },
   storage: {
     from: () => ({
       upload: async (file,buffer,options={}) => {

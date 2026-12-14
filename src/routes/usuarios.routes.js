@@ -2,7 +2,7 @@ const { Router } = require('express');
 
 const usuariosController = require('../controllers/usuarios.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
-const { authorizeRoles } = require('../middlewares/role.middleware');
+const { authorizePermission } = require('../middlewares/role.middleware');
 const asyncHandler = require('../utils/asyncHandler');
 const {
   validateUsuarioId,
@@ -16,17 +16,17 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.post('/import/duplicates', authorizeRoles('Administrador'), validateImportDnis, asyncHandler(usuariosController.validarDuplicadosImportacion));
-router.post('/import', authorizeRoles('Administrador'), validateImportUsuarios, asyncHandler(usuariosController.importarUsuarios));
-router.post('/dni-access', authorizeRoles('Administrador'), asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,data:await require('../services/manual-dni.service').activate(req.body,req.user.id)});}));
-router.put('/:id/dni-access', authorizeRoles('Administrador'), validateUsuarioId, asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,data:await require('../services/manual-dni.service').configure(req.params.id,req.body,req.user.id)});}));
-router.get('/', authorizeRoles('Administrador', 'Analista'), asyncHandler(usuariosController.listarUsuarios));
-router.get('/:id', authorizeRoles('Administrador', 'Analista'), validateUsuarioId, asyncHandler(usuariosController.obtenerUsuario));
-router.get('/:id/asignaciones', authorizeRoles('Administrador'), validateUsuarioId, asyncHandler(usuariosController.obtenerAsignaciones));
-router.post('/', authorizeRoles('Administrador'), validateCreateUsuario, asyncHandler(usuariosController.crearUsuario));
-router.put('/:id', authorizeRoles('Administrador'), validateUsuarioId, validateUpdateUsuario, asyncHandler(usuariosController.actualizarUsuario));
-router.put('/:id/asignaciones', authorizeRoles('Administrador'), validateUsuarioId, asyncHandler(usuariosController.guardarAsignaciones));
-router.put('/:id/reset-password', authorizeRoles('Administrador'), validateUsuarioId, asyncHandler(usuariosController.resetearPassword));
-router.delete('/:id', authorizeRoles('Administrador'), validateUsuarioId, asyncHandler(usuariosController.eliminarUsuario));
+router.post('/import/duplicates', authorizePermission('users.create'), validateImportDnis, asyncHandler(usuariosController.validarDuplicadosImportacion));
+router.post('/import', authorizePermission('users.create'), validateImportUsuarios, asyncHandler(usuariosController.importarUsuarios));
+router.post('/dni-access', authorizePermission('users.create'), asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,data:await require('../services/manual-dni.service').activate(req.body,req.user.id)});}));
+router.put('/:id/dni-access', authorizePermission('users.update'), validateUsuarioId, asyncHandler(async(req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,data:await require('../services/manual-dni.service').configure(req.params.id,req.body,req.user.id)});}));
+router.get('/', authorizePermission('users.read'), asyncHandler(usuariosController.listarUsuarios));
+router.get('/:id', authorizePermission('users.read'), validateUsuarioId, asyncHandler(usuariosController.obtenerUsuario));
+router.get('/:id/asignaciones', authorizePermission('enrollments.manage'), validateUsuarioId, asyncHandler(usuariosController.obtenerAsignaciones));
+router.post('/', authorizePermission('users.create'), validateCreateUsuario, asyncHandler(usuariosController.crearUsuario));
+router.put('/:id', authorizePermission('users.update'), validateUsuarioId, validateUpdateUsuario, asyncHandler(usuariosController.actualizarUsuario));
+router.put('/:id/asignaciones', authorizePermission('enrollments.manage'), validateUsuarioId, asyncHandler(usuariosController.guardarAsignaciones));
+router.put('/:id/reset-password', authorizePermission('users.update'), validateUsuarioId, asyncHandler(usuariosController.resetearPassword));
+router.delete('/:id', authorizePermission('users.update'), validateUsuarioId, asyncHandler(async(req,res)=>res.status(405).json({ok:false,message:'Desactiva la cuenta para conservar el historial académico'})));
 
 module.exports = router;

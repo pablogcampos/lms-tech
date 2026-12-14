@@ -16,6 +16,7 @@ const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
    await page.addScriptTag({content:'const AppState={usuario:{Nombres:"Ana López",rol:{nombre:"Estudiante"}},dashboardData:{avanceGeneral:45,cursosCompletados:1,cursos:[{id:1,nombre:"Movistar",avance:45},{id:2,nombre:"Atención",avance:100}]},evaluaciones:[{id:9,titulo:"Evaluación inicial",estado_estudiante:"Pendiente"}]};const escapeHtml=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\\\"","&quot;");const showBrandAlert=()=>{};'});
    await page.addScriptTag({content:blocks(include('student_workspace'),'script')});
    await page.addScriptTag({content:blocks(include('learning_operations'),'script')});
+   await page.addScriptTag({content:'function isStudent(){return true}'});
    const appSource=include('scripts');
    await page.addScriptTag({content:appSource.slice(appSource.indexOf('const MENUS ='),appSource.indexOf("document.addEventListener('DOMContentLoaded'"))+appSource.slice(appSource.indexOf('function renderMenu()'),appSource.indexOf('function showView(viewName)'))});
    await page.evaluate(()=>{renderMenu();document.querySelector('[data-view=dashboard]').classList.add('active');});

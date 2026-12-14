@@ -44,6 +44,7 @@ const ApiService = {
     };
 
     const token = this.getToken();
+    if (typeof AppState !== 'undefined' && AppState.context) headers['X-LMS-Context'] = AppState.context;
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }

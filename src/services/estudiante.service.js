@@ -236,12 +236,16 @@ const getCourseStudents = async (cursoId) => {
   const { data: role, error: roleError } = await supabase.from('roles').select('id').eq('nombre', 'Estudiante').maybeSingle();
   throwSupabaseError(roleError);
   if (!role) return [];
-  const { data: users, error: usersError } = await supabase.from('usuarios').select('id,"Nombres",usuario,"Correo","Estado"').eq('rol_id', role.id).order('Nombres');
+  const { data: users, error: usersError } = await supabase.from('usuarios').select('id,"Nombres",usuario,"Correo","Estado","Campaña",grupo,perfil_laboral_id,rol_id').order('Nombres');
   throwSupabaseError(usersError);
+  const {data:memberships,error:membershipError}=await supabase.from('usuario_roles').select('usuario_id').eq('rol_id',role.id);
+  throwSupabaseError(membershipError);
+  const eligible=new Set((memberships||[]).map((item)=>Number(item.usuario_id)));
   const { data: assignments, error } = await supabase.from('curso_asignaciones').select('usuario_id').eq('curso_id', cursoId).neq('estado', 'Cancelado');
   throwSupabaseError(error);
   const selected = new Set(assignments.map((item) => Number(item.usuario_id)));
-  return users.map((user) => ({ ...user, asignado: selected.has(Number(user.id)) }));
+  return users.filter((user)=>Number(user.rol_id)===Number(role.id)||eligible.has(Number(user.id)))
+    .map((user) => ({ ...user, asignado: selected.has(Number(user.id)) }));
 };
 
 const setCourseStudents = async (cursoId, usuarioIds, assignedBy) => {
@@ -249,9 +253,12 @@ const setCourseStudents = async (cursoId, usuarioIds, assignedBy) => {
   const { data: role, error: roleError } = await supabase.from('roles').select('id').eq('nombre', 'Estudiante').maybeSingle();
   throwSupabaseError(roleError);
   if (ids.length) {
-    const { data: validUsers, error: usersError } = await supabase.from('usuarios').select('id').eq('rol_id', role.id).in('id', ids);
+    const { data: validUsers, error: usersError } = await supabase.from('usuarios').select('id,rol_id').in('id', ids);
     throwSupabaseError(usersError);
-    if (validUsers.length !== ids.length) throw new AppError('Solo se puede asignar el curso a usuarios con rol Estudiante', 400);
+    const {data:memberships,error:membershipError}=await supabase.from('usuario_roles').select('usuario_id').eq('rol_id',role.id).in('usuario_id',ids);
+    throwSupabaseError(membershipError);
+    const eligible=new Set((memberships||[]).map((item)=>Number(item.usuario_id)));
+    if (validUsers.length !== ids.length || validUsers.some((user)=>Number(user.rol_id)!==Number(role.id)&&!eligible.has(Number(user.id)))) throw new AppError('Solo se puede asignar el curso a usuarios con rol Estudiante', 400);
   }
   const { error: deleteError } = await supabase.from('curso_asignaciones').delete().eq('curso_id', cursoId);
   throwSupabaseError(deleteError);

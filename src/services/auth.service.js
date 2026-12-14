@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const supabase = require('./supabase.service');
 const usuariosService = require('./usuarios.service');
 const AppError = require('../utils/AppError');
+const rbac = require('./rbac.service');
 
 const USER_SELECT = '*, rol:roles(id,nombre,descripcion)';
 const CAMPAIGN_COLUMN = 'Campa\u00f1a';
@@ -182,11 +183,12 @@ const getUserByCredential = async (credential) => {
   return data;
 };
 
-const signSession = (data, rememberMe = false) => {
+const signSession = async (data, rememberMe = false) => {
   if (data.Estado && data.Estado.toLowerCase() !== 'activo') {
     throw new AppError('El usuario no se encuentra activo', 403);
   }
 
+  Object.assign(data, await rbac.accessFor(data));
   const token = jwt.sign(
     {
       id: data.id,
@@ -503,7 +505,7 @@ const changePassword = async (usuarioId, { currentPassword, newPassword }) => {
   const next = String(newPassword || '').trim();
 
   if (!current) throw new AppError('Ingresa tu clave actual', 400);
-  if (next.length < 6) throw new AppError('La nueva contrasena debe tener al menos 6 caracteres', 400);
+  if (next.length < (user.rol?.nombre==='Estudiante'?6:8)) throw new AppError('La nueva contraseña debe tener al menos 8 caracteres para cuentas de gestión', 400);
 
   const isCurrentValid = await bcrypt.compare(current, user.password_hash || '');
   if (!isCurrentValid) throw new AppError('La clave actual no es correcta', 401);

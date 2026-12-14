@@ -2,7 +2,7 @@ const { Router } = require('express');
 const multer = require('multer');
 const controller = require('../controllers/evaluaciones.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
-const { authorizeRoles } = require('../middlewares/role.middleware');
+const { authorizeRoles,authorizePermission } = require('../middlewares/role.middleware');
 const asyncHandler = require('../utils/asyncHandler');
 
 const router = Router();
@@ -10,26 +10,27 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
 router.use(requireAuth);
 
 router.get('/foros', asyncHandler(controller.listarForos));
-router.post('/foros', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.crearForo));
+router.post('/foros', authorizePermission('forums.create'), asyncHandler(controller.crearForo));
 router.get('/foros/:id', asyncHandler(controller.obtenerForo));
-router.put('/foros/:id', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.actualizarForo));
-router.post('/foros/:id/archivo', authorizeRoles('Administrador', 'Instructor'), upload.single('archivo'), asyncHandler(controller.subirArchivoForo));
-router.patch('/foros/:id/orden', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.ordenarForo));
-router.delete('/foros/:id', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.eliminarForo));
+router.put('/foros/:id', authorizePermission('forums.update'), asyncHandler(controller.actualizarForo));
+router.post('/foros/:id/archivo', authorizePermission('forums.update'), upload.single('archivo'), asyncHandler(controller.subirArchivoForo));
+router.patch('/foros/:id/orden', authorizePermission('forums.update'), asyncHandler(controller.ordenarForo));
+router.delete('/foros/:id', authorizePermission('forums.delete'), asyncHandler(controller.eliminarForo));
 router.post('/foros/:id/responder', authorizeRoles('Estudiante'), asyncHandler(controller.responderForo));
 router.get('/foros/:id/resultados', asyncHandler(controller.resultadosForo));
-router.patch('/foros/respuestas/:id/calificar', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.calificarForo));
+router.patch('/foros/respuestas/:id/calificar', authorizePermission('grades.update'), asyncHandler(controller.calificarForo));
+router.patch('/foros/respuestas/:id/moderar', authorizePermission('forums.moderate'), asyncHandler(controller.moderarForo));
 
 router.get('/', asyncHandler(controller.listar));
-router.post('/', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.crear));
+router.post('/', authorizePermission('assessments.create'), asyncHandler(controller.crear));
 router.get('/:id', asyncHandler(controller.obtener));
-router.put('/:id', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.actualizar));
-router.patch('/:id/orden', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.ordenar));
-router.delete('/:id', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.eliminar));
-router.post('/:id/duplicar', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.duplicar));
+router.put('/:id', authorizePermission('assessments.update'), asyncHandler(controller.actualizar));
+router.patch('/:id/orden', authorizePermission('assessments.update'), asyncHandler(controller.ordenar));
+router.delete('/:id', authorizePermission('assessments.delete'), asyncHandler(controller.eliminar));
+router.post('/:id/duplicar', authorizePermission('assessments.create'), asyncHandler(controller.duplicar));
 router.post('/:id/intentos', authorizeRoles('Estudiante'), asyncHandler(controller.iniciarIntento));
 router.post('/:id/intentos/:intentoId/enviar', authorizeRoles('Estudiante'), asyncHandler(controller.enviarIntento));
-router.get('/:id/resultados', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.resultados));
-router.patch('/respuestas/:id/calificar', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.calificarRespuesta));
+router.get('/:id/resultados', authorizePermission('grades.read'), asyncHandler(controller.resultados));
+router.patch('/respuestas/:id/calificar', authorizePermission('grades.update'), asyncHandler(controller.calificarRespuesta));
 
 module.exports = router;

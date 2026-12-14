@@ -33,7 +33,7 @@ const courses=[
   });
   await page.locator('#sidebar .brand-logo').evaluate(img=>img.decode());
   assert.equal(await page.locator('.side-nav-group').count(),5);
-  assert.equal(await page.locator('#sideNav .ui-icon use').count(),10);
+  assert.equal(await page.locator('#sideNav .ui-icon use').count(),11);
   assert.equal(await page.locator('#coursesTableBody tr').count(),3);
   assert.equal(await page.locator('#courseCategoryFilter option').count(),3);
   assert.equal(await page.locator('#coursesTableBody tr').first().locator('.admin-course-actions>.btn').count(),2);

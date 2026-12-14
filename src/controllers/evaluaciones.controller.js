@@ -35,4 +35,5 @@ module.exports = {
   responderForo: async (req, res) => ok(res, await service.respondForum(req.user, req.params.id, req.body), 'Respuesta enviada'),
   resultadosForo: async (req, res) => ok(res, await service.forumResults(req.user, req.params.id)),
   calificarForo: async (req, res) => ok(res, await service.gradeForum(req.user, req.params.id, req.body), 'Foro calificado'),
+  moderarForo: async (req, res) => ok(res, await service.moderateForum(req.user,req.params.id,req.body),'Respuesta revisada'),
 };

@@ -3,6 +3,8 @@ const AppState = {
   usuario: null,
   usuarios: [],
   roles: [],
+  identityCatalogs: {profiles:[],campaigns:[]},
+  context: null,
   chart: null,
   userModal: null,
   userImportModal: null,
@@ -92,6 +94,7 @@ const MENUS = {
     ['evaluaciones', 'fa-clipboard-check', 'Evaluaciones'],
     ['certificados', 'fa-award', 'Certificados'],
     ['usuarios', 'fa-users', 'Usuarios'],
+    ['access-control','fa-user-shield','Roles y permisos'],
     ['reportes', 'fa-file-lines', 'Reportes'],
     ['home-config', 'fa-house-chimney-window', 'Página inicial'],
     ['configuracion', 'fa-gear', 'Configuracion'],
@@ -122,6 +125,14 @@ const MENUS = {
     ['student-coins', 'fa-coins', 'Mis monedas'],
     ['certificados', 'fa-award', 'Mis certificados'],
     ['student-assistant', 'fa-wand-magic-sparkles', 'Asistente IA'],
+  ],
+  Trainer: [
+    ['admin-center','fa-sliders','Gestión académica'],['cursos','fa-graduation-cap','Cursos'],
+    ['evaluaciones','fa-clipboard-check','Evaluaciones'],['avance','fa-bars-progress','Avance'],
+  ],
+  Moderador: [
+    ['dashboard','fa-chart-line','Seguimiento'],['avance','fa-bars-progress','Avance'],
+    ['reportes','fa-file-lines','Reportes'],
   ],
 };
 
@@ -198,6 +209,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('refreshUsers').addEventListener('click', loadUsers);
   document.getElementById('userSearch').addEventListener('input', renderUsersTable);
   document.getElementById('userStatusFilter').addEventListener('change', renderUsersTable);
+  ['userProfileFilter','userRoleFilter','userCampaignFilter'].forEach((id)=>document.getElementById(id).addEventListener('change',renderUsersTable));
+  document.getElementById('userGroupFilter').addEventListener('input',renderUsersTable);
+  document.getElementById('fieldRol').addEventListener('change',()=>{
+    const role=AppState.roles.find((item)=>String(item.id)===document.getElementById('fieldRol').value);
+    document.getElementById('fieldRoleDescription').textContent=role?.descripcion||'';
+    if(role?.nombre==='Estudiante')document.getElementById('fieldAccessStudent').checked=true;
+  });
   document.getElementById('exportUsersCsv').addEventListener('click', exportUsersCsv);
   document.getElementById('exportUsersPdf').addEventListener('click', () => window.print());
   document.getElementById('openCourseModal').addEventListener('click', openCreateCourseModal);
@@ -364,6 +382,8 @@ async function handleLogin(event) {
 async function startSession(usuario) {
   if(typeof applyLearningSettings==='function')applyLearningSettings();
   AppState.usuario = usuario;
+  AppState.context = usuario.rol?.nombre === 'Estudiante' ? 'aprendizaje' : 'gestion';
+  renderContextSwitcher();
   const displayName = usuario.Nombres || usuario.usuario;
   const displayRole = usuario.rol ? usuario.rol.nombre : 'Sin rol';
   document.getElementById('sessionName').textContent = displayName;
@@ -386,7 +406,28 @@ async function startSession(usuario) {
 }
 
 function isStudent() {
-  return Boolean(AppState.usuario && AppState.usuario.rol && AppState.usuario.rol.nombre === 'Estudiante');
+  return Boolean(AppState.usuario && AppState.context === 'aprendizaje' &&
+    (AppState.usuario.roles || [AppState.usuario.rol]).some((role)=>role?.nombre==='Estudiante'));
+}
+
+function renderContextSwitcher() {
+  const selector=document.getElementById('lmsContextSelector');
+  if(!selector)return;
+  const roles=AppState.usuario?.roles||[AppState.usuario?.rol];
+  const hasStudent=roles.some((role)=>role?.nombre==='Estudiante');
+  const hasManager=roles.some((role)=>role&&role.nombre!=='Estudiante'&&role.nombre!=='Postulante');
+  selector.classList.toggle('d-none',!(hasStudent&&hasManager));
+  selector.value=AppState.context;
+}
+function switchLmsContext(value) {
+  const roles=AppState.usuario?.roles||[AppState.usuario?.rol];
+  if(value==='aprendizaje'&&!roles.some((role)=>role?.nombre==='Estudiante'))return;
+  if(value==='gestion'&&!roles.some((role)=>role&&role.nombre!=='Estudiante'))return;
+  AppState.context=value;
+  renderContextSwitcher();renderMenu();configureRoleInterface();
+  showView(value==='aprendizaje'?'dashboard':'admin-center');
+  if(value==='aprendizaje')Promise.allSettled([loadDashboard(),loadCourses()]);
+  else Promise.allSettled([loadDashboard(),loadRoles(),loadUsers(),loadCourses()]);
 }
 
 function requiresPasswordChange(usuario = AppState.usuario) {
@@ -429,9 +470,9 @@ async function handlePasswordChange(event) {
 
 function configureRoleInterface() {
   const student = isStudent();
-  document.getElementById('createEvaluationButton').classList.toggle('d-none', student);
-  document.getElementById('createCertificateButton').classList.toggle('d-none', student);
-  document.getElementById('createForumButton').classList.toggle('d-none', student);
+  document.getElementById('createEvaluationButton').classList.toggle('d-none', student||!AppState.usuario?.permissions?.includes('assessments.create'));
+  document.getElementById('createCertificateButton').classList.toggle('d-none', student||!AppState.usuario?.permissions?.includes('certificates.manage'));
+  document.getElementById('createForumButton').classList.toggle('d-none', student||!AppState.usuario?.permissions?.includes('forums.create'));
   document.getElementById('evaluationAdminFilters').classList.toggle('d-none', student);
   const certificateAdminPanel = document.getElementById('certificateAdminPanel');
   const certificateStudentPanel = document.getElementById('certificatesContent');
@@ -1122,7 +1163,8 @@ async function restoreHomeDefaults() {
 }
 
 function renderMenu() {
-  const rol = AppState.usuario && AppState.usuario.rol ? AppState.usuario.rol.nombre : 'Estudiante';
+  const rol = isStudent() ? 'Estudiante' : (AppState.usuario?.rol?.nombre === 'Estudiante' ?
+    (AppState.usuario.roles||[]).find((role)=>role.nombre!=='Estudiante')?.nombre : AppState.usuario?.rol?.nombre) || 'Estudiante';
   const items = MENUS[rol] || MENUS.Estudiante;
   const nav = document.getElementById('sideNav');
 
@@ -1175,6 +1217,7 @@ function showView(viewName) {
   if (viewName === 'plan') renderCurrentPlan();
   if (viewName === 'configuracion' && typeof loadLearningSettings === 'function') loadLearningSettings();
   if (viewName === 'home-config') loadHomeAdminConfig();
+  if (viewName === 'access-control') {loadIdentityCatalogs();loadIdentityHistory();}
   if (viewName === 'student-course-player') document.getElementById('sidebar').classList.add('collapsed');
   if (isStudent() && viewName === 'student-courses') loadStudentCourses();
   if (viewName === 'evaluaciones') loadEvaluations();
@@ -1501,8 +1544,8 @@ async function loadEvaluations() {
 function setEvaluationTab(tab) {
   AppState.evaluationTab = tab;
   document.querySelectorAll('[data-evaluation-tab]').forEach((button) => button.classList.toggle('active', button.dataset.evaluationTab === tab));
-  document.getElementById('createEvaluationButton').classList.toggle('d-none', isStudent() || tab !== 'evaluations');
-  document.getElementById('createForumButton').classList.toggle('d-none', isStudent() || tab !== 'forums');
+  document.getElementById('createEvaluationButton').classList.toggle('d-none', isStudent() || tab !== 'evaluations'||!AppState.usuario?.permissions?.includes('assessments.create'));
+  document.getElementById('createForumButton').classList.toggle('d-none', isStudent() || tab !== 'forums'||!AppState.usuario?.permissions?.includes('forums.create'));
   document.getElementById('evaluationAdminFilters').classList.toggle('d-none', isStudent() || tab !== 'evaluations');
   loadEvaluations();
 }
@@ -1625,12 +1668,14 @@ function renderForumWorkspace(data, targetId, options = {}) {
   const own = responses.find((response) => response.es_mia) || null;
   const readOnly = Boolean(options.readOnly || options.preview);
   const canGrade = Boolean(data.puede_calificar) && !readOnly;
+  const canModerate=!isStudent()&&!readOnly&&Boolean(AppState.usuario?.permissions?.includes('forums.moderate'));
   const comments = responses.length ? responses.map((response) => `
     <article class="forum-comment ${response.es_mia ? 'mine' : ''}">
       <div class="forum-comment-head"><div><strong>${escapeHtml(response.estudiante.Nombres || response.estudiante.usuario)}</strong>${response.es_mia ? '<span class="badge badge-soft ms-2">Tu respuesta</span>' : ''}</div><small>${response.enviado_at ? formatDate(response.enviado_at) : ''}</small></div>
       <p>${escapeHtml(response.texto)}</p>
       ${response.es_mia && response.estrellas ? `<div class="forum-my-grade"><div class="forum-stars text-warning">${forumStars(response.estrellas)}</div><div><strong>Calificacion: ${response.estrellas}/5</strong><p class="mb-0">${escapeHtml(response.retroalimentacion || 'Sin feedback escrito.')}</p></div></div>` : ''}
       ${canGrade ? `<div class="forum-admin-grade"><strong>Evaluar respuesta</strong><div class="forum-grade-fields"><div>${forumStarPicker(response)}</div><textarea id="forum-feedback-${response.id}" class="form-control" placeholder="Escribe el feedback para el estudiante">${escapeHtml(response.retroalimentacion || '')}</textarea><button class="btn btn-gold" type="button" onclick="gradeForumResponse(${response.id},${data.foro.id},'${targetId}')"><i class="fa-solid fa-check me-2"></i>Guardar evaluacion</button></div></div>` : ''}
+      ${canModerate&&response.estado!=='Calificado'?`<button class="btn btn-sm btn-outline-info mt-2" type="button" onclick="reviewForumResponse(${response.id},${data.foro.id},'${targetId}')">${response.estado==='Revisado'?'Revisada':'Marcar revisada'}</button>`:''}
     </article>`).join('') : (readOnly ? '<div class="empty-state">Las participaciones reales no se muestran en vista previa.</div>' : '<div class="empty-state">Todavia no hay participaciones. Se el primero en responder.</div>');
   target.classList.remove('d-none');
   target.innerHTML = `
@@ -1644,6 +1689,10 @@ function renderForumWorkspace(data, targetId, options = {}) {
   if (targetId === 'forumWorkspace') target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+async function reviewForumResponse(responseId,forumId,targetId){
+  try{await ApiService.request(`/api/evaluaciones/foros/respuestas/${responseId}/moderar`,{method:'PATCH',body:JSON.stringify({estado:'Revisado'})});await loadForumWorkspace(forumId,targetId);toastSuccess('Respuesta revisada');}
+  catch(error){Swal.fire('No se pudo revisar',error.message,'error');}
+}
 async function loadForumWorkspace(id, targetId = 'forumWorkspace', options = {}) {
   const target = document.getElementById(targetId);
   if (!target) return;
@@ -2012,12 +2061,51 @@ async function loadRoles() {
     AppState.roles = [];
   }
 }
+async function loadIdentityCatalogs() {
+  const result=await ApiService.request('/api/identity/catalogs');
+  AppState.identityCatalogs=result.data;
+  AppState.roles=result.data.roles||[];
+  renderRoleOptions();
+  const profiles=result.data.profiles||[],campaigns=result.data.campaigns||[];
+  const select=(id,options,placeholder)=>{const node=document.getElementById(id);if(node)node.innerHTML=`<option value="">${placeholder}</option>`+options.map((item)=>`<option value="${escapeHtml(String(item.id??item.nombre))}">${escapeHtml(item.nombre)}</option>`).join('');};
+  select('fieldPerfil',profiles.filter((item)=>item.activo),'Selecciona un perfil');
+  select('fieldCampana',campaigns.filter((item)=>item.activo),'Selecciona una campaña');
+  document.getElementById('fieldScopeCampaigns').innerHTML=campaigns.filter((item)=>item.activo).map((item)=>`<option value="${escapeHtml(item.nombre)}">${escapeHtml(item.nombre)}</option>`).join('');
+  select('userProfileFilter',profiles,'Todos los perfiles');
+  select('userCampaignFilter',campaigns,'Todas las campañas');
+  select('userRoleFilter',result.data.roles||[],'Todos los roles');
+  if(document.getElementById('identityPermissions'))renderAccessControl();
+}
+
+function renderAccessControl(){
+  const data=AppState.identityCatalogs,roles=(data.roles||[]).filter((role)=>['Estudiante','Trainer','Moderador','Administrador','Instructor','Analista'].includes(role.nombre));
+  const list=(kind,target)=>{document.getElementById(target).innerHTML=(data[kind]||[]).map((item)=>`<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><span>${escapeHtml(item.nombre)} ${item.activo?'':'<small class="text-secondary">Inactivo</small>'}</span><button class="btn btn-sm btn-outline-secondary" type="button" onclick="editIdentityCatalog('${kind}',${item.id})">Editar</button></div>`).join('')||'<p class="text-secondary">No hay registros.</p>';};
+  list('profiles','identityProfiles');list('campaigns','identityCampaigns');
+  const grants=new Set((data.grants||[]).map((item)=>`${item.rol_id}:${item.permiso}`));
+  document.getElementById('identityPermissions').innerHTML=`<table class="table align-middle"><thead><tr><th>Permiso</th>${roles.map((role)=>`<th>${escapeHtml(role.nombre)}</th>`).join('')}</tr></thead><tbody>${(data.permissions||[]).map((permission)=>`<tr><th><small class="text-secondary">${escapeHtml(permission.modulo)}</small><br>${escapeHtml(permission.descripcion)}</th>${roles.map((role)=>`<td><input class="form-check-input" type="checkbox" aria-label="${escapeHtml(permission.descripcion)} para ${escapeHtml(role.nombre)}" ${grants.has(`${role.id}:${permission.clave}`)?'checked':''} ${role.nombre==='Administrador'||['roles.manage','permissions.manage','settings.manage'].includes(permission.clave)?'disabled':''} onchange="setRolePermission(${role.id},'${permission.clave}',this.checked)"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+async function editIdentityCatalog(kind,id){
+  const current=(AppState.identityCatalogs[kind]||[]).find((item)=>item.id===id);
+  const result=await Swal.fire({title:current?'Editar catálogo':'Nuevo registro',input:'text',inputValue:current?.nombre||'',inputLabel:kind==='profiles'?'Perfil laboral':'Campaña',showCancelButton:true,confirmButtonText:'Guardar',cancelButtonText:'Cancelar',inputValidator:(value)=>!value?.trim()?'Ingresa un nombre':undefined});
+  if(!result.isConfirmed)return;
+  try{await ApiService.request(`/api/identity/catalogs/${kind}${id?'/'+id:''}`,{method:id?'PUT':'POST',body:JSON.stringify({nombre:result.value,activo:current?.activo!==false})});await loadIdentityCatalogs();toastSuccess('Catálogo guardado');}catch(error){Swal.fire('No se pudo guardar',error.message,'error');}
+}
+async function setRolePermission(roleId,key,enabled){
+  try{await ApiService.request(`/api/identity/roles/${roleId}/permissions/${key}`,{method:'PUT',body:JSON.stringify({enabled})});await loadIdentityCatalogs();await loadIdentityHistory();}catch(error){await loadIdentityCatalogs();Swal.fire('Permiso no guardado',error.message,'error');}
+}
+async function loadIdentityHistory(){
+  const target=document.getElementById('identityHistory');if(!target)return;
+  try{const result=await ApiService.request('/api/identity/history');target.innerHTML=`<table class="table table-sm"><thead><tr><th>Fecha</th><th>Actor</th><th>Usuario</th><th>Acción</th></tr></thead><tbody>${(result.data||[]).map((item)=>`<tr><td>${escapeHtml(formatDate(item.created_at))}</td><td>${escapeHtml(String(item.actor_id||''))}</td><td>${escapeHtml(String(item.usuario_id||''))}</td><td>${escapeHtml(item.accion)}</td></tr>`).join('')}</tbody></table>`;}catch(error){target.textContent=error.message;}
+}
 
 function renderRoleOptions() {
   const select = document.getElementById('fieldRol');
   select.innerHTML = '<option value="">Seleccionar rol</option>' + AppState.roles.map((rol) => (
     `<option value="${rol.id}">${rol.nombre}</option>`
   )).join('');
+  document.getElementById('fieldAdditionalRoles').innerHTML=AppState.roles
+    .filter((role)=>['Estudiante','Trainer','Moderador','Administrador'].includes(role.nombre))
+    .map((role)=>`<label class="form-check-label"><input class="form-check-input additional-role me-1" type="checkbox" value="${role.id}">${escapeHtml(role.nombre)}</label>`).join('');
 }
 
 
@@ -2040,6 +2128,7 @@ async function manageDniAccess(userId) {
 }
 
 async function loadUsers() {
+  try { await loadIdentityCatalogs(); } catch(error) { console.warn('No se cargaron los catálogos',error); }
   const importButton = document.getElementById('openUserImport');
   if (importButton) importButton.classList.toggle('d-none', ApiService.getSessionUser()?.rol?.nombre !== 'Administrador');
   const tbody = document.getElementById('usersTableBody');
@@ -2056,11 +2145,19 @@ async function loadUsers() {
 function renderUsersTable() {
   const search = document.getElementById('userSearch').value.toLowerCase();
   const status = document.getElementById('userStatusFilter').value;
+  const profile=document.getElementById('userProfileFilter').value;
+  const role=document.getElementById('userRoleFilter').value;
+  const campaign=document.getElementById('userCampaignFilter').selectedOptions[0]?.textContent;
+  const group=document.getElementById('userGroupFilter').value.trim().toLowerCase();
   const tbody = document.getElementById('usersTableBody');
 
   const users = AppState.usuarios.filter((user) => {
-    const text = [user.DNI, user.Nombres, user.Correo, user.Cargo, user.Campaña, user.usuario, user.rol && user.rol.nombre].join(' ').toLowerCase();
-    return (!search || text.includes(search)) && (!status || user.Estado === status);
+    const text = [user.DNI, user.Nombres,user.apellidos, user.Correo, user.Cargo, user.Campaña, user.usuario, ...(user.roles||[]).map((role)=>role.nombre)].join(' ').toLowerCase();
+    return (!search || text.includes(search)) && (!status || user.Estado === status)
+      && (!profile || String(user.perfil_laboral_id)===profile)
+      && (!role || (user.roles||[]).some((item)=>String(item.id)===role))
+      && (!document.getElementById('userCampaignFilter').value || user.Campaña===campaign)
+      && (!group || String(user.grupo||'').toLowerCase().includes(group));
   });
 
   if (users.length === 0) {
@@ -2071,14 +2168,13 @@ function renderUsersTable() {
   tbody.innerHTML = users.map((user) => `
     <tr>
       <td>${escapeHtml(user.DNI || '')}${user.dni_access_enabled ? '<br><span class="badge text-bg-success">Acceso DNI activo</span>' : ''}</td>
-      <td>${escapeHtml(user.Nombres || '')}</td>
+      <td>${escapeHtml(user.nombre_completo || user.Nombres || '')}</td>
       <td>${escapeHtml(user.Correo || '')}</td>
-      <td>${escapeHtml(user.Cargo || '')}</td>
+      <td>${escapeHtml(user.perfil_laboral?.nombre || '')}</td>
       <td>${escapeHtml(user.Campaña || '')}</td>
       <td><span class="badge ${user.Estado === 'Activo' ? 'text-bg-success' : 'text-bg-secondary'}">${escapeHtml(user.Estado || '')}</span></td>
-      <td>${escapeHtml(user.usuario || '')}</td>
-      <td>${escapeHtml(user.rol ? user.rol.nombre : '')}</td>
-      <td><span class="badge ${user.tipo_plan === 'Pagado' ? 'plan-badge-paid' : 'badge-soft'}">${escapeHtml(user.tipo_plan || 'Gratuito')}</span></td>
+      <td>${escapeHtml(user.grupo || '')}</td>
+      <td>${(user.roles||[user.rol].filter(Boolean)).map((role)=>`<span class="badge badge-soft me-1">${escapeHtml(role.nombre)}</span>`).join('')}</td>
       <td class="text-end">
         <div class="dropdown user-actions-dropdown">
           <button class="btn user-actions-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones de ${escapeHtml(user.Nombres || user.usuario || 'usuario')}">
@@ -2086,10 +2182,13 @@ function renderUsersTable() {
           </button>
           <div class="dropdown-menu dropdown-menu-end user-actions-menu">
             <button class="dropdown-item user-actions-item" type="button" onclick="openEditUserModal(${user.id})"><i class="fa-solid fa-pen"></i><span>Editar</span></button>
+            <button class="dropdown-item user-actions-item" type="button" onclick="openEditUserModal(${user.id})"><i class="fa-solid fa-users-gear"></i><span>Gestionar roles</span></button>
+            <button class="dropdown-item user-actions-item" type="button" onclick="openUserCourseAssignments(${user.id})"><i class="fa-solid fa-book-open"></i><span>Asignar cursos</span></button>
+            <button class="dropdown-item user-actions-item" type="button" onclick="openUserProgress(${user.id})"><i class="fa-solid fa-chart-line"></i><span>Consultar progreso</span></button>
             <button class="dropdown-item user-actions-item" type="button" onclick="manageDniAccess(${user.id})"><i class="fa-solid fa-id-card"></i><span>Acceso por DNI</span></button>
             <button class="dropdown-item user-actions-item" type="button" onclick="confirmResetUserPassword(${user.id})"><i class="fa-solid fa-key"></i><span>Resetear clave</span></button>
             <div class="dropdown-divider"></div>
-            <button class="dropdown-item user-actions-item danger" type="button" onclick="confirmDeleteUser(${user.id})"><i class="fa-solid fa-trash"></i><span>Eliminar</span></button>
+            <button class="dropdown-item user-actions-item" type="button" onclick="openEditUserModal(${user.id})"><i class="fa-solid fa-user-gear"></i><span>Activar o desactivar</span></button>
           </div>
         </div>
       </td>
@@ -2101,7 +2200,7 @@ function renderUsersTable() {
 function openUserImportModal() {
   AppState.userImportCheckRequestId += 1;
   document.getElementById('userImportFile').value = '';
-  document.getElementById('userImportRole').value = '';
+  document.getElementById('userImportRole').value = 'Estudiante';
   document.getElementById('userImportStatus').className = 'mb-3 text-secondary';
   document.getElementById('userImportStatus').textContent = 'Selecciona la plantilla y el rol para validar los datos.';
   document.getElementById('userImportPreviewWrap').classList.add('d-none');
@@ -2130,8 +2229,8 @@ function renderUserImportPreview() {
   preview.innerHTML = AppState.userImportRows.slice(0, 100).map((row) => {
     const result = row.errores.length
       ? escapeHtml(row.errores.join('; '))
-      : row.dniCompletado ? '<span class="text-info">Se completó con ceros</span>' : '<span class="text-success">Correcto</span>';
-    return `<tr class="${row.errores.length ? 'table-danger' : ''}"><td>${row.fila}</td><td>${escapeHtml(row.DNI)}</td><td>${escapeHtml(row.Nombres)}</td><td>${escapeHtml(row.Campaña)}</td><td>${result}</td></tr>`;
+      : row.existing ? '<span class="text-warning">Cuenta existente: añadir rol</span>' : row.dniCompletado ? '<span class="text-info">Se completó con ceros</span>' : '<span class="text-success">Nueva cuenta</span>';
+    return `<tr class="${row.errores.length ? 'table-danger' : ''}"><td>${row.fila}</td><td>${escapeHtml(row.DNI)}</td><td>${escapeHtml([row.Nombres,row.apellidos].filter(Boolean).join(' '))}</td><td>${escapeHtml(row.perfil_laboral||'')}</td><td>${escapeHtml(row.Campaña)}</td><td>${escapeHtml(row.rol||document.getElementById('userImportRole').value)}</td><td>${result}</td></tr>`;
   }).join('');
   document.getElementById('userImportPreviewWrap').classList.remove('d-none');
 }
@@ -2178,10 +2277,14 @@ async function checkUserImportDuplicates() {
   status.textContent = 'Comprobando DNIs existentes para el rol seleccionado…';
   updateUserImportButton();
   try {
-    const duplicates = new Set(await UsuariosService.validarDuplicados(role, [...new Set(AppState.userImportRows.map((row) => row.DNI))]));
+    const roleNames=[...new Set(AppState.userImportRows.map((row)=>row.rol||role))];
+    const inspections=await Promise.all(roleNames.map(async(name)=>[name,await UsuariosService.validarDuplicados(name, [...new Set(AppState.userImportRows.filter((row)=>(row.rol||role)===name).map((row)=>row.DNI))])]));
+    const duplicates=new Map(inspections.map(([name,item])=>[name,new Set(item.duplicados||[])]));
+    const existing=new Set(inspections.flatMap(([,item])=>(item.existentes||[]).map((person)=>person.DNI)));
     if (requestId !== AppState.userImportCheckRequestId) return;
     AppState.userImportRows.forEach((row) => {
-      if (duplicates.has(row.DNI)) row.errores.push('DNI ya registrado con este mismo rol');
+      row.existing=existing.has(row.DNI);
+      if (duplicates.get(row.rol||role)?.has(row.DNI)) row.errores.push('DNI ya registrado con este mismo rol');
     });
     AppState.userImportErrors = AppState.userImportRows.flatMap((row) => row.errores.map((message) => `Fila ${row.fila}: ${message}.`));
     AppState.userImportCheckComplete = true;
@@ -2228,6 +2331,7 @@ async function handleUserImportFileChange(event) {
     if (!sheet || !sheet['!ref']) throw new Error('La primera hoja está vacía.');
     const range = XLSX.utils.decode_range(sheet['!ref']);
     const required = { dni: -1, name: -1, campaign: -1 };
+    const optional={};
     let headerRowIndex = -1;
     for (let rowIndex = range.s.r; rowIndex <= range.e.r; rowIndex += 1) {
       const headers = new Map();
@@ -2239,6 +2343,10 @@ async function handleUserImportFileChange(event) {
         required.dni = headers.get('dni');
         required.name = headers.get(nameHeader);
         required.campaign = headers.get('campana');
+        for(const [key,names] of Object.entries({apellidos:['apellidos','apellido'],Correo:['correo','email'],perfil_laboral:['perfillaboral','perfil','cargo'],grupo:['grupo','generacion'],rol:['rolfuncional','rol'],Estado:['estado']})){
+          const match=names.find((name)=>headers.has(name));
+          if(match)optional[key]=headers.get(match);
+        }
         headerRowIndex = rowIndex;
         break;
       }
@@ -2252,6 +2360,9 @@ async function handleUserImportFileChange(event) {
       const DNI = /^\d+$/.test(rawDNI) && rawDNI.length < 8 ? rawDNI.padStart(8, '0') : rawDNI;
       const Nombres = userImportCellValue(sheet, rowIndex, required.name);
       const Campaña = userImportCellValue(sheet, rowIndex, required.campaign);
+      const extra=Object.fromEntries(Object.entries(optional).map(([key,index])=>[key,userImportCellValue(sheet,rowIndex,index)]));
+      extra.rol=extra.rol||'';
+      extra.Estado=extra.Estado||'Activo';
       if (!rawDNI && !Nombres && !Campaña) continue;
       const fila = rowIndex + 1;
       const rowErrors = [];
@@ -2260,11 +2371,16 @@ async function handleUserImportFileChange(event) {
       else if (Nombres.length > 200) rowErrors.push('Nombre supera 200 caracteres');
       if (!Campaña) rowErrors.push('Falta campaña');
       else if (Campaña.length > 200) rowErrors.push('Campaña supera 200 caracteres');
+      if(extra.Correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extra.Correo))rowErrors.push('Correo no válido');
+      if(!['Activo','Inactivo'].includes(extra.Estado))rowErrors.push('Estado no válido');
+      if(!['Estudiante','Trainer','Moderador','Administrador','Instructor','Analista'].includes(extra.rol||document.getElementById('userImportRole').value))rowErrors.push('Rol no válido');
+      if(extra.perfil_laboral&&!(AppState.identityCatalogs.profiles||[]).some((item)=>item.nombre.toLowerCase()===extra.perfil_laboral.toLowerCase()&&item.activo))rowErrors.push('Perfil laboral no existe');
+      if(Campaña&&!(AppState.identityCatalogs.campaigns||[]).some((item)=>item.nombre.toLowerCase()===Campaña.toLowerCase()&&item.activo))rowErrors.push('Campaña no existe');
       if (/^\d{8}$/.test(DNI)) {
         if (seen.has(DNI)) rowErrors.push(`DNI duplicado dentro de la plantilla; también aparece en fila ${seen.get(DNI)}`);
         else seen.set(DNI, fila);
       }
-      rows.push({ DNI, Nombres, Campaña, fila, dniCompletado: DNI !== rawDNI, erroresLocales: rowErrors, errores: [...rowErrors] });
+      rows.push({ DNI, Nombres, Campaña, ...extra, fila, dniCompletado: DNI !== rawDNI, erroresLocales: rowErrors, errores: [...rowErrors] });
       rowErrors.forEach((message) => errors.push(`Fila ${fila}: ${message}.`));
     }
     if (!rows.length) throw new Error('No encontré usuarios debajo de los encabezados.');
@@ -2291,15 +2407,24 @@ async function submitUserImport() {
   const role = document.getElementById('userImportRole').value;
   const submit = document.getElementById('submitUserImport');
   if (!role || !AppState.userImportRows.length || AppState.userImportErrors.length) return;
+  const privileged=AppState.userImportRows.some((row)=>(row.rol||role)!=='Estudiante');
+  const existing=AppState.userImportRows.some((row)=>row.existing);
+  if(privileged||existing){const confirmation=await Swal.fire({title:'Confirmar acceso',text:`Se crearán o actualizarán ${AppState.userImportRows.length} cuentas.${privileged?' Hay roles de gestión.':''}${existing?' Se añadirán roles a cuentas existentes.':''}`,icon:'warning',showCancelButton:true,confirmButtonText:'Confirmar importación',cancelButtonText:'Cancelar'});if(!confirmation.isConfirmed)return;}
   submit.disabled = true;
   submit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creando usuarios…';
   const status = document.getElementById('userImportStatus');
   try {
-    const result = await UsuariosService.importar(role, AppState.userImportRows.map(({ DNI, Nombres, Campaña, fila }) => ({ DNI, Nombres, Campaña, fila })));
+    const result = await UsuariosService.importar(role, AppState.userImportRows.map(({ DNI, Nombres, Campaña, apellidos, Correo, perfil_laboral, grupo, rol, Estado, fila }) => ({ DNI, Nombres, Campaña, apellidos, Correo, perfil_laboral, grupo, rol, Estado, fila })),{confirm_privileged:privileged,confirm_existing:existing});
     AppState.userImportModal.hide();
     await loadUsers();
     const roleLabel = role === 'Instructor' ? 'Formador' : role;
-    Swal.fire({ icon: 'success', title: 'Importación completada', text: `Se crearon ${result.creados} usuarios con el rol ${roleLabel}.` });
+    if(result.credenciales?.length){
+      const csv=['DNI,Rol,Contraseña temporal',...result.credenciales.map((item)=>[item.DNI,item.rol,item.temporary_password].map((value)=>'"'+String(value||'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
+      const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+      const link=document.createElement('a');link.href=url;link.download='credenciales-temporales-lms.csv';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    Swal.fire({ icon: 'success', title: 'Importación completada', text: `Cuentas nuevas: ${result.creados}. Roles añadidos: ${result.roles_agregados||0}.${result.credenciales?.length?' Se descargó un archivo con las contraseñas temporales; entrégalas por un canal seguro.':''}` });
   } catch (error) {
     const details = error.payload && Array.isArray(error.payload.details) ? error.payload.details : [];
     status.className = 'mb-3 alert alert-danger';
@@ -2331,10 +2456,13 @@ function openCreateUserModal() {
   document.getElementById('userForm').reset();
   document.getElementById('userId').value = '';
   setUserFormMode(false);
+  document.getElementById('fieldRol').value=String(AppState.roles.find((role)=>role.nombre==='Estudiante')?.id||'');
+  document.getElementById('fieldAccessStudent').checked=true;
+  document.querySelectorAll('.additional-role').forEach((item)=>{item.checked=false;});
   document.getElementById('fieldEstado').value = 'Activo';
-  document.getElementById('fieldTipoPlan').value = 'Gratuito';
   document.getElementById('fieldPassword').required = false;
   renderAssignedCourseOptions([]);
+  renderIdentityScopes([]);
   AppState.userModal.show();
 }
 
@@ -2347,15 +2475,16 @@ async function openEditUserModal(id) {
   document.getElementById('userId').value = user.id;
   document.getElementById('fieldDNI').value = user.DNI || '';
   document.getElementById('fieldNombres').value = user.Nombres || '';
+  document.getElementById('fieldApellidos').value=user.apellidos||'';
   document.getElementById('fieldCorreo').value = user.Correo || '';
-  document.getElementById('fieldCargo').value = user.Cargo || '';
+  document.getElementById('fieldPerfil').value=String(user.perfil_laboral_id||'');
   document.getElementById('fieldCampana').value = user.Campaña || '';
-  document.getElementById('fieldSupervisor').value = user.Supervisor || '';
+  document.getElementById('fieldGrupo').value=user.grupo||'';
   document.getElementById('fieldEstado').value = user.Estado || 'Activo';
-  document.getElementById('fieldFechaIngreso').value = user.fecha_ingreso || '';
-  document.getElementById('fieldUsuario').value = user.usuario || '';
   document.getElementById('fieldRol').value = user.rol_id || '';
-  document.getElementById('fieldTipoPlan').value = user.tipo_plan || 'Gratuito';
+  const assigned=new Set((user.roles||[]).map((role)=>String(role.id)));
+  document.querySelectorAll('.additional-role').forEach((item)=>{item.checked=assigned.has(item.value)&&item.value!==String(user.rol_id);});
+  document.getElementById('fieldAccessStudent').checked=(user.roles||[]).some((role)=>role.nombre==='Estudiante');
   document.getElementById('fieldPassword').value = '';
   document.getElementById('fieldPassword').required = false;
   try {
@@ -2363,13 +2492,45 @@ async function openEditUserModal(id) {
   } catch (error) {
     renderAssignedCourseOptions([]);
   }
+  try {const result=await ApiService.request(`/api/identity/users/${id}/scopes`);renderIdentityScopes(result.data||[]);}catch(error){renderIdentityScopes([]);}
   AppState.userModal.show();
+}
+
+async function openUserCourseAssignments(id) {
+  await openEditUserModal(id);
+  document.getElementById('fieldAssignedCourses')?.focus();
+}
+
+async function openUserProgress(id) {
+  const user = AppState.usuarios.find((item) => item.id === id);
+  if (!user || typeof showOperationalReport !== 'function') return;
+  await showOperationalReport('avance');
+  const search = document.getElementById('studentReportSearch');
+  if (!search) return;
+  studentProgressReportState.search = user.DNI || user.Nombres || '';
+  search.value = studentProgressReportState.search;
+  renderStudentReportResults();
+  search.focus();
 }
 
 function renderAssignedCourseOptions(selectedIds) {
   const selected = new Set((selectedIds || []).map(Number));
   const courses = AppState.cursos.filter((course) => course.estado === 'Publicado');
   document.getElementById('fieldAssignedCourses').innerHTML = courses.map((course) => `<option value="${course.id}" ${selected.has(course.id) ? 'selected' : ''}>${escapeHtml(course.nombre)}</option>`).join('');
+  const scopeCourses=document.getElementById('fieldScopeCourses');
+  scopeCourses.innerHTML=AppState.cursos.map((course)=>`<option value="${course.id}">${escapeHtml(course.nombre)}</option>`).join('');
+}
+function renderIdentityScopes(scopes){
+  const values=(kind)=>new Set(scopes.filter((item)=>item.tipo===kind).map((item)=>String(item.valor)));
+  for(const [kind,id] of [['campana','fieldScopeCampaigns'],['curso','fieldScopeCourses']]){
+    const selected=values(kind);for(const option of document.getElementById(id).options)option.selected=selected.has(option.value);
+  }
+  document.getElementById('fieldScopeGroups').value=[...values('grupo')].join(', ');
+}
+function collectIdentityScopes(){
+  return [...Array.from(document.getElementById('fieldScopeCampaigns').selectedOptions).map((item)=>({tipo:'campana',valor:item.value})),
+    ...Array.from(document.getElementById('fieldScopeCourses').selectedOptions).map((item)=>({tipo:'curso',valor:item.value})),
+    ...document.getElementById('fieldScopeGroups').value.split(',').map((value)=>value.trim()).filter(Boolean).map((valor)=>({tipo:'grupo',valor}))];
 }
 
 async function handleSaveUser(event) {
@@ -2378,34 +2539,45 @@ async function handleSaveUser(event) {
   const payload = {
     DNI: document.getElementById('fieldDNI').value.trim(),
     Nombres: document.getElementById('fieldNombres').value.trim(),
+    apellidos:document.getElementById('fieldApellidos').value.trim(),
+    Correo:document.getElementById('fieldCorreo').value.trim(),
+    perfil_laboral_id:Number(document.getElementById('fieldPerfil').value),
+    grupo:document.getElementById('fieldGrupo').value.trim(),
     Campaña: document.getElementById('fieldCampana').value.trim(),
+    Estado:document.getElementById('fieldEstado').value,
   };
+  const primaryRoleId=Number(document.getElementById('fieldRol').value);
+  const studentRole=AppState.roles.find((role)=>role.nombre==='Estudiante');
+  const roleIds=[...new Set([primaryRoleId,...Array.from(document.querySelectorAll('.additional-role:checked')).map((item)=>Number(item.value)),...(document.getElementById('fieldAccessStudent').checked&&studentRole?[studentRole.id]:[])])];
+  if(!primaryRoleId||!payload.perfil_laboral_id)return Swal.fire('Datos incompletos','Selecciona el perfil laboral y el rol principal.','warning');
+  const primaryRole=AppState.roles.find((role)=>role.id===primaryRoleId);
+  const password=document.getElementById('fieldPassword').value;
+  if(!id&&roleIds.some((roleId)=>AppState.roles.some((role)=>role.id===roleId&&role.nombre!=='Estudiante'))&&password.length<8)return Swal.fire('Contraseña requerida','Asigna una contraseña de al menos 8 caracteres para el acceso de gestión.','warning');
+  if(password)payload.password=password;
 
   if (id) {
     Object.assign(payload, {
-      Correo: document.getElementById('fieldCorreo').value.trim(),
-      Cargo: document.getElementById('fieldCargo').value.trim(),
-      Supervisor: document.getElementById('fieldSupervisor').value.trim(),
-      Estado: document.getElementById('fieldEstado').value,
-      fecha_ingreso: document.getElementById('fieldFechaIngreso').value,
-      usuario: document.getElementById('fieldUsuario').value.trim(),
-      rol_id: Number(document.getElementById('fieldRol').value),
-      tipo_plan: document.getElementById('fieldTipoPlan').value,
+      // El cambio de roles se guarda por la ruta de control de acceso.
     });
-    const password = document.getElementById('fieldPassword').value;
-    if (password) payload.password = password;
+  } else {
+    payload.rol_id=primaryRoleId;
+    payload.role_ids=roleIds;
   }
 
   try {
     const savedUser = id ? await UsuariosService.actualizar(id, payload) : await UsuariosService.crear(payload);
+    await ApiService.request(`/api/identity/users/${savedUser.id}/scopes`,{method:'PUT',body:JSON.stringify({scopes:collectIdentityScopes()})});
+    let roleUpdate;
     if (id) {
+      roleUpdate=await ApiService.request(`/api/identity/users/${id}/roles`,{method:'PUT',body:JSON.stringify({primary_role_id:primaryRoleId,role_ids:roleIds})});
       const courseIds = Array.from(document.getElementById('fieldAssignedCourses').selectedOptions).map((option) => Number(option.value));
       await UsuariosService.guardarAsignaciones(savedUser.id, courseIds);
     }
 
     AppState.userModal.hide();
     await loadUsers();
-    Swal.fire({ toast: true, position: 'top-end', timer: 2200, showConfirmButton: false, icon: 'success', title: 'Usuario guardado' });
+    if(roleUpdate?.data?.temporary_password)Swal.fire({title:'Contraseña temporal',text:`${roleUpdate.data.temporary_password} — cópiala y entrégala por un canal seguro. Se mostrará solo ahora.`,icon:'info'});
+    else Swal.fire({ toast: true, position: 'top-end', timer: 2200, showConfirmButton: false, icon: 'success', title: 'Usuario guardado' });
   } catch (error) {
     Swal.fire('No se pudo guardar', error.message, 'error');
   }
@@ -2415,22 +2587,22 @@ async function confirmResetUserPassword(id) {
   const user = AppState.usuarios.find((item) => item.id === id);
   const result = await Swal.fire({
     title: 'Resetear contrasena',
-    text: `La contrasena de ${user ? (user.Nombres || user.usuario) : 'este usuario'} quedara como 1234.`,
+    text: `Se generará una contraseña temporal para ${user ? (user.Nombres || user.usuario) : 'este usuario'}.`,
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonText: 'Resetear a 1234',
+    confirmButtonText: 'Generar contraseña',
     cancelButtonText: 'Cancelar',
   });
 
   if (!result.isConfirmed) return;
 
   try {
-    await UsuariosService.resetPassword(id);
+    const result=await UsuariosService.resetPassword(id);
     await loadUsers();
     Swal.fire({
       icon: 'success',
       title: 'Contrasena reseteada',
-      text: 'La nueva contrasena temporal es 1234.',
+      text: `Contraseña temporal: ${result.temporary_password}. Cópiala y entrégala por un canal seguro.`,
     });
   } catch (error) {
     Swal.fire('No se pudo resetear', error.message, 'error');
@@ -2739,7 +2911,7 @@ async function openCourseEditor(id) {
     document.getElementById('editorCourseName').textContent = AppState.cursoActual.nombre;
     document.getElementById('openModuleModal').classList.toggle('d-none', !canManageCourses());
     document.getElementById('editCurrentCourse').classList.toggle('d-none', !canManageCourses());
-    document.getElementById('publishCurrentCourse').classList.toggle('d-none', !canManageCourses());
+    document.getElementById('publishCurrentCourse').classList.toggle('d-none', !AppState.usuario?.permissions?.includes('courses.publish'));
     document.getElementById('previewCourse').classList.toggle('d-none', !canManageCourses());
     document.getElementById('assignCourseStudents').classList.toggle('d-none', !(AppState.usuario && AppState.usuario.rol && AppState.usuario.rol.nombre === 'Administrador'));
     document.getElementById('courseInfoSummary').innerHTML = `
@@ -2999,8 +3171,19 @@ async function openCourseAssignmentModal() {
   AppState.courseAssignmentModal.show();
   try {
     const students = await CursosService.estudiantesAsignados(AppState.cursoActual.id);
-    container.innerHTML = students.length ? students.map((student) => `<label class="course-student-option"><input class="form-check-input course-student-check" type="checkbox" value="${student.id}" ${student.asignado ? 'checked' : ''}><span class="course-student-avatar"><i class="fa-solid fa-user-graduate"></i></span><span><strong>${escapeHtml(student.Nombres || student.usuario)}</strong><small>${escapeHtml(student.Correo || student.usuario || '')} · ${escapeHtml(student.Estado || '')}</small></span></label>`).join('') : '<div class="empty-state">No existen usuarios con rol Estudiante.</div>';
+    container.innerHTML = students.length ? students.map((student) => `<label class="course-student-option" data-profile="${escapeHtml(String(student.perfil_laboral_id||''))}" data-campaign="${escapeHtml(student.Campaña||'')}" data-group="${escapeHtml(student.grupo||'')}"><input class="form-check-input course-student-check" type="checkbox" value="${student.id}" ${student.asignado ? 'checked' : ''}><span class="course-student-avatar"><i class="fa-solid fa-user-graduate"></i></span><span><strong>${escapeHtml(student.Nombres || student.usuario)}</strong><small>${escapeHtml(student.Correo || student.usuario || '')} · ${escapeHtml(student.Estado || '')}</small></span></label>`).join('') : '<div class="empty-state">No existen usuarios con rol Estudiante.</div>';
+    const optionList=(id,items,placeholder)=>{document.getElementById(id).innerHTML=`<option value="">${placeholder}</option>`+items.map((item)=>`<option value="${escapeHtml(String(item.value))}">${escapeHtml(item.label)}</option>`).join('');};
+    optionList('assignmentProfileFilter',(AppState.identityCatalogs.profiles||[]).map((item)=>({value:item.id,label:item.nombre})),'Todos');
+    optionList('assignmentCampaignFilter',[...new Set(students.map((item)=>item.Campaña).filter(Boolean))].map((item)=>({value:item,label:item})),'Todas');
+    optionList('assignmentGroupFilter',[...new Set(students.map((item)=>item.grupo).filter(Boolean))].map((item)=>({value:item,label:item})),'Todos');
   } catch (error) { container.innerHTML = `<div class="text-warning">${escapeHtml(error.message)}</div>`; }
+}
+function filterCourseAssignmentStudents(){
+  const profile=document.getElementById('assignmentProfileFilter').value,campaign=document.getElementById('assignmentCampaignFilter').value,group=document.getElementById('assignmentGroupFilter').value;
+  document.querySelectorAll('#courseStudentsList .course-student-option').forEach((item)=>item.classList.toggle('d-none',Boolean((profile&&item.dataset.profile!==profile)||(campaign&&item.dataset.campaign!==campaign)||(group&&item.dataset.group!==group))));
+}
+function selectFilteredCourseStudents(){
+  document.querySelectorAll('#courseStudentsList .course-student-option:not(.d-none) .course-student-check').forEach((input)=>{input.checked=true;});
 }
 
 async function saveCourseAssignments() {
@@ -3107,8 +3290,7 @@ async function confirmAction(title, text) { const result = await Swal.fire({ tit
 function toastSuccess(title) { Swal.fire({ toast: true, position: 'top-end', timer: 2200, showConfirmButton: false, icon: 'success', title }); }
 
 function canManageCourses() {
-  const rol = AppState.usuario && AppState.usuario.rol ? AppState.usuario.rol.nombre : '';
-  return rol === 'Administrador' || rol === 'Instructor';
+  return AppState.context!=='aprendizaje' && Boolean(AppState.usuario?.permissions?.includes('courses.create'));
 }
 
 function openStudentLesson(index) {

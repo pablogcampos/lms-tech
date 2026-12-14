@@ -1,0 +1,58 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {spawn}=require('node:child_process');
+const jwt=require('jsonwebtoken');
+const {chromium}=require('playwright');
+const root=path.join(__dirname,'..'),directory=fs.mkdtempSync(path.join(os.tmpdir(),'lms-identity-ui-'));
+const port=31000+Math.floor(Math.random()*15000),secret='identity-browser-test';
+const server=spawn(process.execPath,['src/server.js'],{cwd:root,
+  env:{...process.env,DATA_MODE:'offline',PORT:String(port),JWT_SECRET:secret,LOCAL_DATABASE_FILE:path.join(directory,'db.json')},stdio:'ignore'});
+let browser;
+(async()=>{
+  for(let i=0;i<100;i++){try{if((await fetch(`http://127.0.0.1:${port}/api/health`)).ok)break;}catch{}await new Promise((resolve)=>setTimeout(resolve,100));}
+  const adminToken=jwt.sign({id:1},secret);
+  const created=await fetch(`http://127.0.0.1:${port}/api/identity/catalogs/campaigns`,{method:'POST',headers:{Authorization:`Bearer ${adminToken}`,'Content-Type':'application/json'},body:JSON.stringify({nombre:'Movistar'})});
+  assert.equal(created.status,201);
+  const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+  browser=await chromium.launch({headless:true,executablePath:fs.existsSync(edge)?edge:undefined});
+  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+  page.on('pageerror',(error)=>errors.push(error.message));
+  await page.goto(`http://127.0.0.1:${port}/`);
+  await page.evaluate((token)=>{localStorage.setItem('an_academy_token',token);localStorage.setItem('an_academy_usuario',JSON.stringify({id:1,rol:{nombre:'Administrador'}}));},adminToken);
+  await page.reload();
+  await page.waitForSelector('#sideNav [data-view=usuarios]',{timeout:15000});
+  await page.locator('#toggleSidebar').click();
+  await page.locator('#sideNav [data-view=usuarios]').click();
+  await page.waitForSelector('#fieldPerfil option[value="1"]',{state:'attached',timeout:15000});
+  await page.locator('#openUserModal').click();
+  await page.locator('#fieldDNI').fill('87654321');
+  await page.locator('#fieldNombres').fill('Ana');
+  await page.locator('#fieldApellidos').fill('Pérez');
+  await page.locator('#fieldPerfil').selectOption('1');
+  await page.locator('#fieldCampana').selectOption({label:'Movistar'});
+  await page.locator('#fieldRol').selectOption({label:'Trainer'});
+  await page.locator('#fieldPassword').fill('TestPass123!');
+  assert.equal(await page.locator('#fieldAccessStudent').isChecked(),true);
+  const bounds=await page.locator('#userModal .modal-dialog').boundingBox();
+  assert(bounds.width<=390,'El modal excede el ancho móvil');
+  await page.locator('#userForm button[type=submit]').click();
+  await page.waitForSelector('#userModal',{state:'hidden',timeout:15000});
+  await page.waitForSelector('#usersTableBody tr:has-text("Ana Pérez")',{timeout:15000});
+  const users=await (await fetch(`http://127.0.0.1:${port}/api/usuarios`,{headers:{Authorization:`Bearer ${adminToken}`}})).json();
+  const user=users.data.find((item)=>item.DNI==='87654321');
+  assert(user);assert.deepEqual(user.roles.map((role)=>role.nombre).sort(),['Estudiante','Trainer']);
+  const trainerToken=jwt.sign({id:user.id},secret);
+  await page.evaluate((token)=>{localStorage.setItem('an_academy_token',token);},trainerToken);
+  await page.reload();
+  await page.waitForSelector('#lmsContextSelector:not(.d-none)',{timeout:15000});
+  await page.locator('#lmsContextSelector').selectOption('aprendizaje');
+  await page.waitForSelector('#sideNav [data-view=student-courses]',{timeout:15000});
+  const context=await page.evaluate(()=>({student:isStudent(),menu:document.querySelectorAll('#sideNav .side-link').length}));
+  assert.equal(context.student,true);assert(context.menu>=6);
+  assert.deepEqual(errors,[]);
+  console.log('PASS browser 390px: professional user form, multi-role creation, catalog selection, mobile modal and same-session learning switch.');
+})().catch((error)=>{console.error(error);process.exitCode=1;}).finally(async()=>{
+  if(browser)await browser.close();server.kill();server.once('exit',()=>fs.rmSync(directory,{recursive:true,force:true}));
+});

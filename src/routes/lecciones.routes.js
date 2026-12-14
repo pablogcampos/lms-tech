@@ -2,7 +2,8 @@ const { Router } = require('express');
 const multer = require('multer');
 const controller = require('../controllers/academico.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
-const { authorizeRoles } = require('../middlewares/role.middleware');
+const { authorizeRoles,authorizePermission } = require('../middlewares/role.middleware');
+const {requireLessonCourse}=require('../middlewares/course-scope.middleware');
 const asyncHandler = require('../utils/asyncHandler');
 
 const router = Router();
@@ -17,11 +18,11 @@ const upload = multer({
 
 router.use(requireAuth);
 router.patch('/:id/completar', authorizeRoles('Estudiante'), asyncHandler(controller.completarLeccion));
-router.get('/', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.listarLecciones));
-router.post('/', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.crearLeccion));
-router.post('/:id/archivo', authorizeRoles('Administrador', 'Instructor'), upload.single('archivo'), asyncHandler(controller.subirArchivo));
-router.put('/:id', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.actualizarLeccion));
-router.patch('/:id/orden', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.ordenarLeccion));
-router.delete('/:id', authorizeRoles('Administrador', 'Instructor'), asyncHandler(controller.eliminarLeccion));
+router.get('/', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.listarLecciones));
+router.post('/', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.crearLeccion));
+router.post('/:id/archivo', authorizePermission('courses.update'),requireLessonCourse, upload.single('archivo'), asyncHandler(controller.subirArchivo));
+router.put('/:id', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.actualizarLeccion));
+router.patch('/:id/orden', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.ordenarLeccion));
+router.delete('/:id', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.eliminarLeccion));
 
 module.exports = router;

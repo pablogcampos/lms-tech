@@ -2,6 +2,7 @@ const supabase = require('./supabase.service');
 const AppError = require('../utils/AppError');
 
 const TABLE = 'roles';
+const RESERVED=new Set(['Administrador','Estudiante','Trainer','Moderador','Instructor','Analista']);
 
 const normalizeSupabaseError = (error) => {
   if (!error) return null;
@@ -60,6 +61,8 @@ const createRol = async (rol) => {
 };
 
 const updateRol = async (id, rol) => {
+  const current=await getRolById(id);
+  if(RESERVED.has(current.nombre)&&rol.nombre&&rol.nombre!==current.nombre)throw new AppError('No se puede cambiar el nombre de un rol del sistema',409);
   const { data, error } = await supabase
     .from(TABLE)
     .update(rol)
@@ -79,6 +82,7 @@ const updateRol = async (id, rol) => {
 
 const deleteRol = async (id) => {
   const rol = await getRolById(id);
+  if(RESERVED.has(rol.nombre))throw new AppError('No se puede eliminar un rol del sistema',409);
 
   const { error } = await supabase
     .from(TABLE)

@@ -1,7 +1,8 @@
 const { Router } = require('express');
 
 const { requireAuth } = require('../middlewares/auth.middleware');
-const { authorizeRoles } = require('../middlewares/role.middleware');
+const { authorizeRoles,authorizePermission } = require('../middlewares/role.middleware');
+const {filterReport}=require('../services/access-scope.service');
 const asyncHandler = require('../utils/asyncHandler');
 const estudianteService = require('../services/estudiante.service');
 
@@ -21,8 +22,8 @@ const buildPlaceholderDashboard = (tipo) => ({
 
 router.use(requireAuth);
 
-async function realDashboard(tipo){
- const report=await require('../services/learning-workspace.service').reports();
+async function realDashboard(tipo,actor){
+ const report=filterReport(await require('../services/learning-workspace.service').reports(),actor);
  const students=report.students;
  const sum=key=>students.reduce((n,s)=>n+Number(s[key]||0),0);
  const grades=report.evaluations.filter(e=>Number.isFinite(Number(e.porcentaje)));
@@ -33,35 +34,35 @@ router.get('/general', asyncHandler(async (req, res) => {
   const isStudent = req.user.rol && req.user.rol.nombre === 'Estudiante';
   res.json({
     ok: true,
-    data: isStudent ? await estudianteService.getDashboard(req.user.id) : await realDashboard('general'),
+    data: isStudent ? await estudianteService.getDashboard(req.user.id) : await realDashboard('general',req.user),
   });
 }));
 
-router.get('/capacitacion', authorizeRoles('Administrador', 'Analista', 'Instructor'), asyncHandler(async (req, res) => {
+router.get('/capacitacion', authorizePermission('reports.read'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: await realDashboard('capacitacion'),
+    data: await realDashboard('capacitacion',req.user),
   });
 }));
 
-router.get('/calidad', authorizeRoles('Administrador', 'Analista'), asyncHandler(async (req, res) => {
+router.get('/calidad', authorizePermission('reports.read'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: await realDashboard('calidad'),
+    data: await realDashboard('calidad',req.user),
   });
 }));
 
-router.get('/desarrollo', authorizeRoles('Administrador', 'Analista'), asyncHandler(async (req, res) => {
+router.get('/desarrollo', authorizePermission('reports.read'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: await realDashboard('desarrollo'),
+    data: await realDashboard('desarrollo',req.user),
   });
 }));
 
-router.get('/retencion', authorizeRoles('Administrador', 'Analista'), asyncHandler(async (req, res) => {
+router.get('/retencion', authorizePermission('reports.read'), asyncHandler(async (req, res) => {
   res.json({
     ok: true,
-    data: await realDashboard('retencion'),
+    data: await realDashboard('retencion',req.user),
   });
 }));
 

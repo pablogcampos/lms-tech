@@ -3,6 +3,9 @@ const AppError = require('../utils/AppError');
 const ALLOWED_FIELDS = [
   'DNI',
   'Nombres',
+  'apellidos',
+  'perfil_laboral_id',
+  'grupo',
   'Correo',
   'Cargo',
   'Campaña',
@@ -89,18 +92,23 @@ const validateCreateUsuario = (req, res, next) => {
     return next(new AppError('Datos de usuario invalidos', 400, errors));
   }
 
-  req.body = { DNI: usuario.DNI, Nombres: usuario.Nombres, Campaña: usuario.Campaña };
+  if (usuario.perfil_laboral_id && (!Number.isInteger(Number(usuario.perfil_laboral_id)) || Number(usuario.perfil_laboral_id) <= 0)) errors.push('Selecciona un perfil laboral válido');
+  if (errors.length) return next(new AppError('Datos de usuario inválidos', 400, errors));
+  const role_ids = Array.isArray(req.body.role_ids) ? [...new Set(req.body.role_ids.map(Number))] : undefined;
+  if (role_ids && (role_ids.length > 4 || role_ids.some((id)=>!Number.isInteger(id)||id<=0) || (usuario.rol_id && !role_ids.includes(Number(usuario.rol_id))) || (role_ids.length > 1 && !usuario.rol_id))) return next(new AppError('Roles adicionales no válidos',400));
+  req.body = { ...usuario, role_ids, rol_id: usuario.rol_id ? Number(usuario.rol_id) : undefined,
+    perfil_laboral_id: usuario.perfil_laboral_id ? Number(usuario.perfil_laboral_id) : null };
   return next();
 };
 
 
 const validateImportUsuarios = (req, res, next) => {
   const body = req.body || {};
-  const allowedRoles = ['Estudiante', 'Instructor', 'Administrador'];
+  const allowedRoles = ['Estudiante', 'Trainer', 'Moderador', 'Administrador', 'Instructor', 'Analista'];
   const errors = [];
   const rol = typeof body.rol === 'string' ? body.rol.trim() : '';
 
-  if (!allowedRoles.includes(rol)) errors.push('Selecciona Estudiante, Formador o Administrador.');
+  if (rol && !allowedRoles.includes(rol)) errors.push('Selecciona un rol funcional válido.');
   if (!Array.isArray(body.usuarios) || body.usuarios.length === 0) {
     errors.push('La plantilla no contiene filas para importar.');
   } else if (body.usuarios.length > 1000) {
@@ -116,30 +124,41 @@ const validateImportUsuarios = (req, res, next) => {
     const DNI = /^\d+$/.test(rawDni) && rawDni.length < 8 ? rawDni.padStart(8, '0') : rawDni;
     const Nombres = String(row && row.Nombres != null ? row.Nombres : '').trim();
     const Campaña = String(row && row.Campaña != null ? row.Campaña : '').trim();
+    const rowRole=String(row && row.rol ? row.rol : rol||'Estudiante').trim();
+    const apellidos=String(row && row.apellidos != null ? row.apellidos : '').trim();
+    const Correo=String(row && row.Correo != null ? row.Correo : '').trim();
+    const perfil_laboral=String(row && row.perfil_laboral != null ? row.perfil_laboral : '').trim();
+    const grupo=String(row && row.grupo != null ? row.grupo : '').trim();
+    const Estado=String(row && row.Estado != null ? row.Estado : 'Activo').trim();
 
     if (!/^\d{8}$/.test(DNI)) errors.push(`Fila ${fila}: DNI debe tener exactamente 8 dígitos.`);
     if (!Nombres) errors.push(`Fila ${fila}: falta el nombre.`);
     else if (Nombres.length > 200) errors.push(`Fila ${fila}: el nombre supera 200 caracteres.`);
     if (!Campaña) errors.push(`Fila ${fila}: falta la campaña.`);
     else if (Campaña.length > 200) errors.push(`Fila ${fila}: la campaña supera 200 caracteres.`);
+    if (!allowedRoles.includes(rowRole)) errors.push(`Fila ${fila}: rol funcional no válido.`);
+    if (Correo && !isValidEmail(Correo)) errors.push(`Fila ${fila}: correo no válido.`);
+    if (!['Activo','Inactivo'].includes(Estado)) errors.push(`Fila ${fila}: estado no válido.`);
     if (/^\d{8}$/.test(DNI)) {
       const previousRow = seen.get(DNI);
       if (previousRow) errors.push(`Fila ${fila}: DNI duplicado en la plantilla (también aparece en fila ${previousRow}).`);
       else seen.set(DNI, fila);
     }
 
-    return { DNI, Nombres, Campaña, fila };
+    return { DNI, Nombres, apellidos, Correo, perfil_laboral, Campaña, grupo, rol:rowRole, Estado, fila };
   });
 
   if (errors.length) return next(new AppError('Corrige los datos señalados en la plantilla antes de importar.', 400, errors));
-  req.body = { rol, usuarios: usuarios.map(({ DNI, Nombres, Campaña }) => ({ DNI, Nombres, Campaña })) };
+  req.body = { rol:rol||'Estudiante', confirm_privileged:body.confirm_privileged===true,
+    confirm_existing:body.confirm_existing===true,
+    usuarios: usuarios.map(({fila,...item})=>item) };
   return next();
 };
 
 const validateImportDnis = (req, res, next) => {
   const body = req.body || {};
   const rol = typeof body.rol === 'string' ? body.rol.trim() : '';
-  const allowedRoles = ['Estudiante', 'Instructor', 'Administrador'];
+  const allowedRoles = ['Estudiante', 'Trainer', 'Moderador', 'Administrador', 'Instructor', 'Analista'];
   const rawDnis = body.dnis;
   const errors = [];
   if (!allowedRoles.includes(rol)) errors.push('Selecciona Estudiante, Formador o Administrador.');
@@ -165,7 +184,7 @@ const validateUpdateUsuario = (req, res, next) => {
     errors.push('Debe enviar al menos un campo valido para actualizar');
   }
 
-  if (usuario.Correo !== undefined && !isValidEmail(usuario.Correo)) {
+  if (usuario.Correo !== undefined && usuario.Correo !== '' && !isValidEmail(usuario.Correo)) {
     errors.push('El campo Correo debe tener un formato valido');
   }
 
@@ -189,9 +208,10 @@ const validateUpdateUsuario = (req, res, next) => {
     return next(new AppError('Datos de usuario invalidos', 400, errors));
   }
 
-  if (usuario.rol_id !== undefined) {
-    usuario.rol_id = Number(usuario.rol_id);
-  }
+  if (usuario.rol_id !== undefined) errors.push('Gestiona los roles desde la acción de roles');
+  if (usuario.perfil_laboral_id !== undefined && usuario.perfil_laboral_id !== null && (!Number.isInteger(Number(usuario.perfil_laboral_id)) || Number(usuario.perfil_laboral_id) <= 0)) errors.push('Perfil laboral no válido');
+  if (errors.length) return next(new AppError('Datos de usuario inválidos', 400, errors));
+  if (usuario.perfil_laboral_id) usuario.perfil_laboral_id = Number(usuario.perfil_laboral_id);
 
   req.body = usuario;
   return next();
