@@ -65,21 +65,14 @@ function renderLearningOperations(page,view){
  if(view==='student-coins'){
   page.innerHTML=swHeading('GAMIFICACIÓN','Mis monedas e insignias','Recompensas por actividades verificadas de tu formación.',swPill('Saldo académico'))+`<article class="sw-panel sw-dark sw-banner"><div><span class="sw-kicker">TU RECOMPENSA ACUMULADA</span><h2>${w.balance} monedas</h2><p>${plan?`Meta de preparación: ${plan.target} monedas`:'Tu formador puede definir una meta de preparación.'}</p>${plan?.target?swBar(w.balance/plan.target*100):''}<small>Las monedas no equivalen a dinero ni confirman un pago.</small></div><img src="${swArt('coins')}" alt=""></article><div class="sw-grid sw-half">${swPanel('Cómo obtener más monedas','Recompensas registradas una sola vez por actividad',swRow('Completar una microlección','Contenido publicado de un curso asignado','book','<b>+20</b>')+swRow('Aprobar un cuestionario','Resultado aprobado','clipboard-check','<b>+30</b>','blue')+swRow('Entregar un trabajo','Recompensa definida por el formador','bullseye','','purple'))}${swPanel('Mis insignias','Logros calculados a partir de tu avance',`<div class="sw-grid sw-three">${w.badges.map(b=>`<div class="sw-badge"><img src="${swArt(b.art)}" alt=""><h3>${swSafe(b.name)}</h3>${swPill(b.earned?'Obtenida':'Pendiente',b.earned?'green':'gray')}</div>`).join('')}</div>`)}</div>`+swPanel('Historial de monedas','Movimientos de tu cuenta',`<div class="sw-history">${w.rewards.map(r=>swRow(r.label,new Date(r.at).toLocaleString('es-PE'),'coins',`<b>+${r.amount}</b>`)).join('')||'<p>Completa tu primera actividad para comenzar.</p>'}</div>`);
  }
- if(view==='plan'){
-  if(plan){const first=page.querySelector('.sw-panel');if(first?.querySelector('h2'))first.querySelector('h2').textContent=plan.title;}
-  if(w.tasks.length)page.insertAdjacentHTML('beforeend',swPanel('Tus entregables','Actividades asignadas por tu formador',learningTasks(w.tasks)));
- }
- if(view==='evaluaciones')page.insertAdjacentHTML('beforeend',`<div class="sw-tasks">${swPanel('Entregables y trabajos','Envía tu respuesta y consulta la devolución de tu formador.',learningTasks(w.tasks)||'<p>No tienes trabajos asignados.</p>')}</div>`);
- if(view==='student-progress'){
-  if(StudentWorkspace.period==='formal'){
-   const panel=page.querySelector('.sw-panel');panel.innerHTML=`<h2>Acreditación académica por jornada</h2><p>Asistencia y validación registradas por tu formador.</p>${plan?.dates.length?`<div class="sw-table-wrap"><table><thead><tr><th>JORNADA</th><th>ASISTENCIA</th><th>ACREDITACIÓN</th><th>PAGO REGISTRADO</th></tr></thead><tbody>${plan.dates.map(day=>{const a=w.attendance.find(a=>a.date===day)||{};return `<tr><td>${swSafe(day)}</td><td>${swSafe(a.status||'Pendiente')}</td><td>${swPill(a.academic||'Pendiente',a.academic==='Acreditado'?'green':'gray')}</td><td>${swSafe(a.payment||'Pendiente')}<small>${swSafe(a.reference||'')}</small></td></tr>`;}).join('')}</tbody></table></div>`:'<p>Aún no se programaron jornadas formales.</p>'}`;
-  }
-  const panels=page.querySelectorAll('.sw-panel');const economic=[...panels].find(p=>p.textContent.includes('Capacitación pagada por día'));
-  if(economic)economic.innerHTML=`<h2>Capacitación pagada por día</h2><p>${swSafe(plan?.conditions||'Tu formador todavía no ha publicado las condiciones.')}</p>${plan?`<strong>Monto diario informado: S/ ${Number(plan.dailyAmount).toFixed(2)}</strong>`:''}${swNote('Los pagos mostrados son registros administrativos. Esta plataforma no realiza transferencias bancarias.')}`;
- }
  if(view==='certificados')page.insertAdjacentHTML('beforeend',swPanel('Insignias obtenidas','Reconocimientos de tu avance',`<div class="sw-grid sw-three">${w.badges.filter(b=>b.earned).map(b=>`<div class="sw-badge"><img src="${swArt(b.art)}" alt=""><h3>${swSafe(b.name)}</h3>${swPill('Obtenida','green')}</div>`).join('')||'<p>Completa actividades para obtener tu primera insignia.</p>'}</div>`));
  if(view==='evaluaciones'&&w.tasks.some(t=>t.attachment))page.insertAdjacentHTML('beforeend',swPanel('Archivos de tus entregas','Descarga tus documentos adjuntos',w.tasks.filter(t=>t.attachment).map(t=>swRow(t.title,t.attachment.name,'file',swButton('Descargar',`downloadLearningFile('${t.attachment.id}')`,true))).join('')));
- if(['student-coins','student-progress'].includes(view)){const heading=page.querySelector('.sw-heading');if(heading)heading.insertAdjacentHTML('afterend',learningPaymentViewer(w));}
+ if(view==='student-coins'){const heading=page.querySelector('.sw-heading');if(heading)heading.insertAdjacentHTML('afterend',learningPaymentViewer(w));}
+ if(view==='student-progress')page.insertAdjacentHTML('beforeend',learningPaymentCompact(w));
+}
+function learningPaymentCompact(w){
+ const p=w.payment,coins=Number(w.balance||0).toLocaleString('es-PE'),money=n=>new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(Number(n)||0);
+ return `<aside class="sw-panel sw-coins-compact" aria-label="Monedas y condiciones económicas">${swIcon('coins')}<div><strong>${coins} monedas acumuladas</strong><p>${p?.configured?`Monto validado: ${money(p.validated)} · Pago registrado: ${money(p.paid)}`:'Las condiciones económicas de tu capacitación todavía no están disponibles'}</p></div>${swButton('Ver mis monedas',"showView('student-coins')",true)}</aside>`;
 }
 function learningPaymentViewer(w){
  const p=w.payment,fmt=n=>new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(Number(n)||0),coins=n=>Number(n||0).toLocaleString('es-PE');
