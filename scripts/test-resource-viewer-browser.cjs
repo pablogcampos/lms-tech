@@ -86,7 +86,8 @@ async function visibleMaterial(page,kind,immersive=true){
    if(process.env.VIEWER_SCREENSHOTS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-outline-'+viewport.width+'.png')});}
    await page.evaluate(()=>toggleStudentOutline(false));
    await page.evaluate(()=>toggleHtmlImmersive(true));
-   assert.equal(await page.locator('.html-resource').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','Embedded HTML must remain legible in immersive mode');
+   assert.equal(await page.locator('.html-resource[data-html-ratio]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(13, 23, 38)','Embedded presentation side gutters must match the immersive background');
+   assert.equal(await page.locator('.html-embed-original').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','The embedded presentation area must remain readable when its iframe is transparent');
    if(process.env.VIEWER_SCREENSHOTS)await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-immersive-'+viewport.width+'.png')});
    // Actual Next button: HTML -> PPT -> image -> PPT URL -> image URL, preserving immersion.
    for(const kind of ['office','image','office','image']){
@@ -132,6 +133,9 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.evaluate(()=>toggleHtmlImmersive(false));
    await page.evaluate(()=>{AppState.studentLessons[0].contenido_html='<h1>HTML simple</h1>';selectStudentLesson(0);});
    assert(await page.evaluate(()=>{const content=document.querySelector('.lesson-content').getBoundingClientRect(),frame=document.querySelector('.html-document').getBoundingClientRect();return frame.width>=content.width*.95&&frame.height>=(innerWidth>900?500:320);}), 'Standalone HTML must have a useful viewport');
+   await page.evaluate(()=>toggleHtmlImmersive(true));
+   assert.equal(await page.locator('.html-resource:has(.html-document)').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','Standalone HTML must retain a readable white background');
+   await page.evaluate(()=>toggleHtmlImmersive(false));
    await page.evaluate(()=>{AppState.studentLessons[0].progreso={completado:false};selectStudentLesson(0);});
    assert(await page.locator('.student-next-action [onclick="navigateStudentLesson(1)"]').isDisabled(),'An incomplete step must block Next');
    assert(await page.locator('.student-player-actions [onclick="completeHtmlLesson()"]').isVisible(),'An incomplete HTML step must keep its completion control');
