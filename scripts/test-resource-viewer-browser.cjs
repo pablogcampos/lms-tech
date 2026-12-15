@@ -43,7 +43,7 @@ async function visibleMaterial(page,kind,immersive=true){
    await page.addScriptTag({content:'const ApiService={request:async()=>({data:{balance:0,rewards:[]}})};'});
    for(const name of ['course_focus','html_viewer','tutor_lite','lesson_studio','resource_viewer'])await page.addScriptTag({content:blocks(read(name),'script')});
    await page.evaluate(()=>{
-    AppState.usuario={id:2,rol:{nombre:'Estudiante'}};AppState.cursoActual={id:1,nombre:'Curso de prueba'};AppState.studentOutlineOpen=innerWidth>900;
+    AppState.usuario={id:2,rol:{nombre:'Estudiante'}};AppState.context='aprendizaje';AppState.cursoActual={id:1,nombre:'Curso de prueba'};AppState.studentOutlineOpen=innerWidth>900;
     const ppt={nombre_original:'Movistar.pptx',url:'https://example.supabase.co/storage/v1/object/public/lms-recursos/a.pptx'},image={nombre_original:'Movistar.png',url:'/sample.png'};
     AppState.studentLessons=[
      {titulo:'HTML interactivo',tipo_contenido:'HTML',contenido_html:'<div style="width:100%"><div style="position:relative;padding-bottom:56.25%;height:0"><iframe width="1200" height="675" style="position:absolute;width:100%;height:100%" srcdoc="<h1>Contenido interactivo</h1>" title="Contenido interactivo"></iframe></div></div>'},
@@ -57,6 +57,8 @@ async function visibleMaterial(page,kind,immersive=true){
     AppState.studentLessonIndex=0;renderStudentCoursePlayer();
    });
    const layout=await page.evaluate(()=>{const box=s=>document.querySelector(s)?.getBoundingClientRect(),frame=box('.html-embed-original iframe'),embed=box('.html-embed-original'),content=box('.lesson-content'),workspace=box('.workspace'),next=box('.student-next-action .btn'),back=box('.student-player-actions>.btn'),sidebar=box('.student-player-sidebar'),actions=box('.student-player-actions');return{workspaceX:workspace.x,workspaceWidth:workspace.width,contentWidth:content.width,embedWidth:embed.width,embedHeight:embed.height,frameWidth:frame.width,frameHeight:frame.height,sidebarWidth:sidebar.width,sidebarVisible:getComputedStyle(document.querySelector('.student-player-sidebar')).display!=='none',headerVisible:getComputedStyle(document.querySelector('.focus-header')).display!=='none',nextWidth:next.width,nextRight:next.right,backX:back.x,backWidth:back.width,actionsRight:actions.right};});
+   assert.equal(await page.locator('.course-lesson-controls [data-html-expand]').textContent(),'Modo inmersivo');
+   assert.equal(await page.getByRole('button',{name:'Pantalla completa'}).count(),0);
    assert(Math.abs(layout.workspaceX)<1&&Math.abs(layout.workspaceWidth-viewport.width)<2,'Learning workspace must fill the browser');
    assert(!layout.headerVisible,'Course progress belongs in the outline, without a second header');
    assert(layout.embedWidth>=layout.contentWidth*.95&&layout.frameWidth>=layout.embedWidth*.95,'Authored iframe must use the available content width');
@@ -84,6 +86,8 @@ async function visibleMaterial(page,kind,immersive=true){
    if(process.env.VIEWER_SCREENSHOTS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-outline-'+viewport.width+'.png')});}
    await page.evaluate(()=>toggleStudentOutline(false));
    await page.evaluate(()=>toggleHtmlImmersive(true));
+   assert.equal(await page.locator('.html-resource').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','Embedded HTML must remain legible in immersive mode');
+   if(process.env.VIEWER_SCREENSHOTS)await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-immersive-'+viewport.width+'.png')});
    // Actual Next button: HTML -> PPT -> image -> PPT URL -> image URL, preserving immersion.
    for(const kind of ['office','image','office','image']){
     await page.getByRole('button',{name:'Lección siguiente',exact:true}).click();
@@ -97,11 +101,11 @@ async function visibleMaterial(page,kind,immersive=true){
    if(process.env.VIEWER_SCREENSHOTS)await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'course-office-'+viewport.width+'.png')});
    await page.evaluate(()=>toggleHtmlImmersive(true));await visibleMaterial(page,'office');
    assert(await page.evaluate(()=>originalMedia===document.querySelector('.lesson-content iframe')&&originalFrame===originalMedia.contentWindow),'Mode switches must preserve the resource browsing context');
-   await page.locator('[data-immersive-fullscreen]').click();
-   await page.waitForFunction(()=>document.fullscreenElement?.id==='studentCoursePlayerBody');
+   assert.equal(await page.locator('[data-immersive-fullscreen],[data-html-fullscreen]').count(),0);
+   assert.equal(await page.evaluate(()=>document.fullscreenElement),null);
    await page.getByRole('button',{name:'Lección siguiente',exact:true}).click();await visibleMaterial(page,'image');
-   assert(await page.evaluate(()=>document.fullscreenElement?.id==='studentCoursePlayerBody'),'Navigation must keep native fullscreen');
-   await page.evaluate(()=>document.exitFullscreen());
+   assert(await page.evaluate(()=>HtmlViewer.root.classList.contains('html-immersive')),'Navigation must preserve immersive mode');
+   assert.equal(await page.evaluate(()=>document.fullscreenElement),null);
    await page.evaluate(()=>selectStudentLesson(5));await visibleMaterial(page,'office');
    await page.locator('[data-resource-kind="image"]').scrollIntoViewIfNeeded();await visibleMaterial(page,'image');
    await page.evaluate(()=>{selectStudentLesson(2);});await visibleMaterial(page,'image');
@@ -133,7 +137,7 @@ async function visibleMaterial(page,kind,immersive=true){
    assert(await page.locator('.student-player-actions [onclick="completeHtmlLesson()"]').isVisible(),'An incomplete HTML step must keep its completion control');
    assert.deepEqual(errors,[]);
    if(process.env.VIEWER_SCREENSHOTS){fs.mkdirSync(process.env.VIEWER_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.VIEWER_SCREENSHOTS,'resource-'+viewport.width+'.png')});}
-   console.log('PASS resource viewer '+viewport.width+'px: navigation, URL formats, immersive/fullscreen, preserved iframe, multiple files, load failure/retry and timeout.');
+   console.log('PASS resource viewer '+viewport.width+'px: navigation, URL formats, immersive mode without fullscreen, preserved iframe, multiple files, load failure/retry and timeout.');
    await page.close();
   }
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

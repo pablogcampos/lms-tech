@@ -1226,6 +1226,23 @@ function showView(viewName) {
     if (typeof loadCertificateStudio === 'function') loadCertificateStudio();
     else loadCertificateTemplates();
   }
+  if (viewName === 'student-course-player') {
+    resetStudentCourseScroll();
+    requestAnimationFrame(resetStudentCourseScroll);
+  }
+}
+
+function resetStudentCourseScroll() {
+  const player = document.getElementById('view-student-course-player');
+  if (!player?.classList.contains('active')) return;
+  player.tabIndex = -1;
+  player.focus({ preventScroll: true });
+  for (const node of [document.scrollingElement, document.documentElement, document.body,
+    document.querySelector('#appShell .workspace'), document.querySelector('#appShell .content-wrap'),
+    document.getElementById('studentCoursePlayerBody'), player.querySelector('.student-player-content')]) {
+    if (node) { node.scrollTop = 0; node.scrollLeft = 0; }
+  }
+  window.scrollTo(0, 0);
 }
 
 function showCoursesHome() {

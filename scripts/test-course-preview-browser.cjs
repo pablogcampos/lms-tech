@@ -35,6 +35,7 @@ const viewports = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, {
         await page.evaluate(previewMode => {
           window.apiCalls = [];
           AppState.usuario = { id: previewMode ? 1 : 2, rol: { nombre: previewMode ? 'Administrador' : 'Estudiante' } };
+          AppState.context = previewMode ? 'gestion' : 'aprendizaje';
           AppState.previewMode = previewMode;
           AppState.cursoActual = { id: 1, nombre: 'Curso de prueba', descripcion_corta: 'Contenido del curso' };
           AppState.studentLessons = [

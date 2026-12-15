@@ -36,6 +36,17 @@
 .sw-course .sw-cover.sw-cover-image{display:block;height:auto;padding:0;background:transparent}
 .sw-cover.sw-cover-image>b{display:none}
 .sw-cover.sw-cover-image>img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
+.sw-course{display:flex;flex-direction:column;min-height:392px}
+.sw-course .sw-cover,.sw-course .sw-cover.sw-cover-image{flex:none;width:100%;height:auto;aspect-ratio:16/9;min-height:0;background:#edf3f8}
+.sw-course .sw-cover:not(.sw-cover-image){background:linear-gradient(110deg,#092644,#17466e)}
+.sw-course:nth-child(3) .sw-cover{color:#fff}
+.sw-course .sw-cover>img{height:100%;object-fit:contain}
+.sw-course .sw-cover.sw-cover-image>img{width:100%;height:100%;object-fit:contain}
+.sw-course h3{line-height:1.35;min-height:2.7em;max-height:2.7em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.sw-course p{line-height:1.5;min-height:3em;max-height:3em;margin:0 0 12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.sw-course-bottom{margin-top:auto}
+.sw-course-bottom .sw-bar{margin:12px 0 16px}
+.sw-course-bottom .sw-btn{width:100%;min-height:46px}
 </style>
 <script>
 const StudentWorkspace = { view:'dashboard', filter:'all', query:'', stage:'preparation', period:'preparation', request:0, messages:[] };
@@ -127,7 +138,7 @@ function renderStudentWorkspace(){
   if(!has)html+=swEmpty();
   else{
    const visible=courses.filter(c=>(StudentWorkspace.filter==='all'||studentCourseState(c).key===StudentWorkspace.filter)&&`${c.nombre} ${c.categoria||''}`.toLowerCase().includes(StudentWorkspace.query.toLowerCase()));
-   html+=`<input class="sw-search" id="swCourseSearch" type="search" aria-label="Buscar en mis cursos" placeholder="Buscar en mis cursos" value="${swSafe(StudentWorkspace.query)}" oninput="swSearch(this.value)"><div class="sw-grid sw-three">${visible.map((c,i)=>`<article class="sw-panel sw-course"><div class="sw-cover${c.imagen_portada_url?' sw-cover-image':''}"><b>RUTA DE FORMACIÓN</b><img src="${swSafe(c.imagen_portada_url||swArt(['content','mission','stage-training'][i%3]))}" alt=""></div><h3>${swSafe(c.nombre)}</h3><p>${swSafe(c.descripcion_corta||'Contenido de tu ruta de aprendizaje.')}</p><div class="sw-split">${swPill(studentCourseState(c).label,swNum(c.avance)>=100?'green':'')}<b>${swNum(c.avance)} %</b></div>${swBar(c.avance)}${swButton(studentCourseState(c).action,`openStudentCourse(${Number(c.id)})`)}</article>`).join('')||'<p>No hay cursos que coincidan con tu búsqueda.</p>'}</div><div class="sw-grid sw-two">${swPanel('Continúa donde te quedaste','Recomendación de tu ruta actual',swButton('Reanudar','swContinue()'))}${swPanel('Tu avance','Distribución de cursos',`<div class="sw-grid sw-three">${[['Asignados',courses.length],['En curso',courses.filter(c=>studentCourseState(c).key==='in-progress').length],['Completados',swNum(d.cursosCompletados)]].map(([label,n])=>`<div><h2>${n}</h2><span>${label}</span></div>`).join('')}</div>`)}</div>`;
+   html+=`<input class="sw-search" id="swCourseSearch" type="search" aria-label="Buscar en mis cursos" placeholder="Buscar en mis cursos" value="${swSafe(StudentWorkspace.query)}" oninput="swSearch(this.value)"><div class="sw-grid sw-three">${visible.map((c,i)=>`<article class="sw-panel sw-course"><div class="sw-cover${c.imagen_portada_url?' sw-cover-image':''}"><b>RUTA DE FORMACIÓN</b><img src="${swSafe(c.imagen_portada_url||swArt(['content','mission','stage-training'][i%3]))}" alt=""></div><h3>${swSafe(c.nombre)}</h3><p>${swSafe(c.descripcion_corta||'Contenido de tu ruta de aprendizaje.')}</p><div class="sw-course-bottom"><div class="sw-split">${swPill(studentCourseState(c).label,swNum(c.avance)>=100?'green':'')}<b>${swNum(c.avance)} %</b></div>${swBar(c.avance)}${swButton(studentCourseState(c).action,`openStudentCourse(${Number(c.id)})`)}</div></article>`).join('')||'<p>No hay cursos que coincidan con tu búsqueda.</p>'}</div><div class="sw-grid sw-two">${swPanel('Continúa donde te quedaste','Recomendación de tu ruta actual',swButton('Reanudar','swContinue()'))}${swPanel('Tu avance','Distribución de cursos',`<div class="sw-grid sw-three">${[['Asignados',courses.length],['En curso',courses.filter(c=>studentCourseState(c).key==='in-progress').length],['Completados',swNum(d.cursosCompletados)]].map(([label,n])=>`<div><h2>${n}</h2><span>${label}</span></div>`).join('')}</div>`)}</div>`;
   }
  }
  if(v==='plan'){
