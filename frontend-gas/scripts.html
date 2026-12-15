@@ -3324,7 +3324,7 @@ function getStudentPlayerContainer() {
 function canFinishCurrentCourse() {
   if (AppState.previewMode || !AppState.cursoActual || !AppState.studentLessons.length) return false;
   if (AppState.studentLessonIndex !== AppState.studentLessons.length - 1) return false;
-  return isJourneyItemComplete(AppState.studentLessons[AppState.studentLessonIndex]);
+  return AppState.studentLessons.every(isJourneyItemComplete);
 }
 
 function renderStudentCurrentAction(leccion) {
