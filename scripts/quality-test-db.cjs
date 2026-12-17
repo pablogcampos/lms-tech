@@ -6,6 +6,7 @@ function adapter(pg){
   const param=v=>{values.push(v);return '$'+values.length;};
   const q={
    select(c='*'){columns=c;return q;},eq(k,v){filters.push(quote(k)+' = '+param(v));return q;},
+   in(k,items){filters.push(quote(k)+' in ('+items.map(param).join(',')+')');return q;},
    gte(k,v){filters.push(quote(k)+' >= '+param(v));return q;},lte(k,v){filters.push(quote(k)+' <= '+param(v));return q;},
    ilike(k,v){filters.push(quote(k)+' ilike '+param(v));return q;},
    order(k,o={}){orders.push(quote(k)+(o.ascending===false?' desc':' asc'));return q;},
@@ -22,7 +23,7 @@ function adapter(pg){
       sql='select '+select+' from '+quote(table)+where+(orders.length?' order by '+orders.join(','):'')+(limit!==null?' limit '+limit:'')+(offset?' offset '+offset:'');
      }else if(operation==='insert'){
       const items=Array.isArray(body)?body:[body],keys=Object.keys(items[0]);sql='insert into '+quote(table)+' ('+keys.map(quote).join(',')+') values '+items.map(item=>'('+keys.map(k=>param(item[k])).join(',')+')').join(',');
-      if(upsert){const key=table==='quality_members'?'user_id':'id';sql+=' on conflict ('+key+') do update set '+keys.filter(k=>k!==key).map(k=>quote(k)+'=excluded.'+quote(k)).join(',');}
+      if(upsert){const key=['quality_members','quality_v2_access'].includes(table)?'user_id':'id';sql+=' on conflict ('+key+') do update set '+keys.filter(k=>k!==key).map(k=>quote(k)+'=excluded.'+quote(k)).join(',');}
       sql+=' returning *';
      }else sql='update '+quote(table)+' set '+Object.entries(body).map(([k,v])=>quote(k)+'='+param(v)).join(',')+where+' returning *';
      const rows=(await pg.query(sql,values)).rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v instanceof Uint8Array?'\\x'+Buffer.from(v).toString('hex'):v instanceof Date?v.toISOString():['elapsed_seconds','excess_seconds'].includes(k)?Number(v):v])));

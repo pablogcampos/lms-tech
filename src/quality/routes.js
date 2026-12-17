@@ -32,6 +32,7 @@ function createRouter({db=require('../config/supabase'),auth=require('../service
  router.get('/evidence/:id',wrap(async(req,res)=>{const f=await service.evidence(req.actor,req.params.id);res.set('X-Content-Type-Options','nosniff').type('image/png').attachment(f.filename).send(f.bytes);}));
  router.post('/advisors/import-preview',upload.single('file'),wrap(async(req,res)=>res.json(await service.importPreview(req.actor,req.file))));
  router.post('/advisors/import',upload.single('file'),wrap(async(req,res)=>res.json(await service.importAdvisors(req.actor,req.file))));
+ router.use('/v2',require('./v2-routes').createV2Router(db,service));
  router.use((error,req,res,next)=>res.status(error.statusCode||(error instanceof multer.MulterError?400:500)).json({message:error.isOperational?error.message:error instanceof multer.MulterError?'Archivo demasiado grande o demasiadas evidencias':'No se pudo completar la operación. Intenta nuevamente.'}));
  return router;
 }

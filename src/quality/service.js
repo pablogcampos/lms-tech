@@ -31,7 +31,11 @@ function createService(db) {
   if(['Estudiante','Postulante'].includes(user.rol?.nombre)||user.Estado!=='Activo')D.fail('Acceso de Calidad no autorizado',403);
   if(user.rol?.nombre==='Administrador')return {id:user.id,name:user.Nombres,role:'Administrador'};
   const membership=await rows(table('members').select('*').eq('user_id',user.id).eq('active',true).maybeSingle());
-  if(!membership)D.fail('Solicita acceso al administrador de Calidad',403);
+  if(!membership){
+   const extended=await rows(table('v2_access').select('*').eq('user_id',user.id).eq('active',true).maybeSingle());
+   if(!extended)D.fail('Solicita acceso al administrador de Calidad',403);
+   return {id:user.id,name:user.Nombres,role:extended.profile,campaign_id:extended.campaign_id};
+  }
   return {...membership,id:user.id,name:user.Nombres};
  }
  function scope(query,actor) {
@@ -43,11 +47,13 @@ function createService(db) {
  const admin=a=>{if(a.role!=='Administrador')D.fail('Solo el administrador puede configurar',403);};
  const author=a=>{if(!['Administrador','Calidad'].includes(a.role))D.fail('Solo Calidad puede emitir alertas',403);};
  async function catalogs(a) {
+  if(a.role==='Formador')return {advisors:[],campaigns:await all(table('campaigns').select('id,name').eq('id',a.campaign_id)),supervisors:[],settings:{},template:{},types:[],variables:[]};
   let advisors=table('advisors').select('*');
   if(a.role==='Supervisor')advisors=advisors.eq('supervisor_id',a.supervisor_id);
   if(a.role==='Asesor')advisors=advisors.eq('id',a.advisor_id);
+  if(['Monitor de Calidad','Formador'].includes(a.role))advisors=advisors.eq('campaign_id',a.campaign_id);
   const [people,campaigns,supervisors,settings,templates]=await Promise.all([all(advisors),all(table('campaigns').select('*')),all(table('supervisors').select('*')),rows(table('settings').select('*').eq('id',1).single()),rows(table('templates').select('*').order('id',{ascending:false}).limit(1))]);
-  const full=['Administrador','Calidad'].includes(a.role);
+  const full=['Administrador','Calidad','Jefe de Calidad'].includes(a.role);
   return {advisors:people,campaigns:full?campaigns:campaigns.filter(c=>people.some(p=>p.campaign_id===c.id)),supervisors:full?supervisors:supervisors.filter(s=>people.some(p=>p.supervisor_id===s.id)),settings,template:templates[0]||{id:null,body:D.TEMPLATE},types:D.TYPES.map((name,i)=>({name,enabled:i===0})),variables:D.ALLOWED};
  }
  async function get(a,alertId,log=true) {
