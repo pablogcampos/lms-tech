@@ -18,7 +18,7 @@ Rama: `feature/centro-calidad-v2`. El LMS, las migraciones académicas y el desp
 4. Iniciar sesión con un administrador del LMS, entrar a Calidad y configurar los perfiles desde la sección Configuración.
 5. Verificar un registro de cada tipo, permisos por campaña, evidencia, exportación e indicadores.
 
-No se ha ejecutado la migración en producción. No está integrada en el comando de predespliegue de Railway, por lo que un despliegue directo de la rama sin aplicar antes la migración hará fallar los endpoints V2.
+La migración se aplicó y verificó en producción el 17 de diciembre de 2026 con `scripts/quality-v2-migrate.cjs`, antes de publicar el código. Se ejecutó de nuevo para comprobar que es repetible. El comando de predespliegue existente no se modificó.
 
 ## Reversión
 
