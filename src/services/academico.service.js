@@ -5,7 +5,7 @@ const supabase = require('./supabase.service');
 const AppError = require('../utils/AppError');
 
 const ESTADOS = ['Borrador', 'Publicado', 'Inactivo'];
-const TIPOS_CONTENIDO = ['Texto', 'URL', 'HTML', 'Archivo', 'Video', 'Evaluacion'];
+const TIPOS_CONTENIDO = ['Texto', 'URL', 'HTML', 'Archivo', 'Video', 'Evaluacion', 'SCORM'];
 const PUBLIC_COURSE_FIELDS = 'id,nombre,descripcion_corta,descripcion_completa,imagen_portada_url,categoria,campana_area,duracion_estimada_min,modulos_planificados,pasos_planificados,es_gratis,estado,created_at,modulos(count)';
 const OPTIONAL_COURSE_COLUMNS = ['es_gratis', 'modulos_planificados', 'pasos_planificados'];
 
@@ -429,6 +429,7 @@ const prepareLeccionPayload = (payload) => {
 
 const createLeccion = async (payload) => {
   const clean = prepareLeccionPayload(payload);
+  if (clean.tipo_contenido === 'SCORM' && clean.estado === 'Publicado') throw new AppError('Carga y valida el paquete SCORM antes de publicar', 400);
   if (!clean.modulo_id || !clean.titulo) throw new AppError('Modulo y titulo de la leccion son obligatorios', 400);
   clean.orden = clean.orden || await courseSequence.nextOrder(clean.modulo_id);
   const { data, error } = await supabase.from('lecciones').insert(clean).select('*, recursos(*)').single();
@@ -438,6 +439,11 @@ const createLeccion = async (payload) => {
 
 const updateLeccion = async (id, payload) => {
   const clean = prepareLeccionPayload(payload);
+  if (clean.tipo_contenido === 'SCORM' && clean.estado === 'Publicado') {
+    const ready = await supabase.from('scorm_packages').select('id').eq('leccion_id', id).eq('status', 'Listo').order('version', { ascending: false }).limit(1);
+    throwSupabaseError(ready.error, 'No se pudo verificar el paquete SCORM');
+    if (!ready.data?.length) throw new AppError('Carga y valida el paquete SCORM antes de publicar', 400);
+  }
   const { data, error } = await supabase.from('lecciones').update({ ...clean, updated_at: new Date().toISOString() }).eq('id', id).select('*, recursos(*)').maybeSingle();
   throwSupabaseError(error);
   if (!data) throw new AppError('Leccion no encontrada', 404);

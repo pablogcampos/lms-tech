@@ -127,6 +127,10 @@ function focusStepGuide(lesson){
   title='Completa la actividad';icon='fa-clipboard-check';
   const state=journeyActivityState(lesson);
   message=state.message||'Completa y envía esta actividad para desbloquear el siguiente paso.';
+ }else if(lesson.tipo_contenido==='SCORM'){
+  title='Completa la actividad SCORM';icon='fa-hand-pointer';
+  message='Responde dentro del paquete. El resultado se guardará cuando el contenido lo comunique a la plataforma.';
+  if(next)message+=' Después podrás continuar con «'+next.titulo+'».';
  }else{
   const genially=lesson.tipo_contenido==='HTML'&&/(genially\.com|genial\.ly)/i.test(String(lesson.contenido_html||''));
   if(genially){title='Material interactivo de Genially';icon='fa-hand-pointer';message='Recorre el material y, al terminar, vuelve aquí y pulsa «Terminé el material» para guardar tu avance.';}

@@ -3031,22 +3031,26 @@ async function moveModule(id, direction) { try { await CursosService.ordenarModu
 async function deleteModule(id) { if (!(await confirmAction('Eliminar modulo', 'Tambien se eliminaran sus pasos y recursos.'))) return; try { await CursosService.eliminarModulo(id); await openCourseEditor(AppState.cursoActual.id); } catch (error) { Swal.fire('No se pudo eliminar', error.message, 'error'); } }
 
 function openCreateLessonModal(moduloId) {
-  document.getElementById('lessonModalTitle').textContent = 'Agregar paso'; document.getElementById('lessonForm').reset(); document.getElementById('lessonId').value = ''; document.getElementById('lessonModuleId').value = moduloId; document.getElementById('lessonType').value = 'Texto'; document.getElementById('lessonStatus').value = 'Borrador'; renderLessonTypeFields(); AppState.lessonModal.show();
+  document.getElementById('lessonModalTitle').textContent = 'Agregar paso'; document.getElementById('lessonForm').reset(); document.getElementById('lessonId').value = ''; document.getElementById('lessonModuleId').value = moduloId; document.getElementById('lessonType').value = 'Texto'; document.getElementById('lessonStatus').value = 'Borrador'; document.getElementById('lessonScormMeta').textContent = 'El paquete se valida antes de poder publicarlo.'; document.getElementById('lessonScormState').textContent = ''; document.getElementById('lessonScormPreview').classList.add('d-none'); renderLessonTypeFields(); AppState.lessonModal.show();
 }
 
 function findLesson(id) { for (const modulo of AppState.cursoActual.modulos) { const leccion = modulo.lecciones.find((item) => item.id === id); if (leccion) return leccion; } return null; }
 function openEditLessonModal(id) {
   const leccion = findLesson(id); if (!leccion) return;
   fillTutorEditor(leccion);
-  document.getElementById('lessonModalTitle').textContent = 'Editar paso'; document.getElementById('lessonId').value = leccion.id; document.getElementById('lessonModuleId').value = leccion.modulo_id; document.getElementById('lessonTitle').value = leccion.titulo || ''; document.getElementById('lessonType').value = leccion.tipo_contenido; document.getElementById('lessonDescription').value = leccion.descripcion || ''; document.getElementById('lessonText').value = leccion.contenido_texto || ''; document.getElementById('lessonUrl').value = leccion.url_externa || ''; document.getElementById('lessonUrlType').value = leccion.tipo_url || 'otro'; document.getElementById('lessonNewTab').checked = leccion.abrir_nueva_pestana; document.getElementById('lessonEmbedded').checked = leccion.mostrar_embebido; document.getElementById('lessonHtml').value = leccion.contenido_html || ''; document.getElementById('lessonDuration').value = leccion.tiempo_estimado_min || 0; document.getElementById('lessonRequirement').value = leccion.requisito_avance || 'Libre'; document.getElementById('lessonStatus').value = leccion.estado; renderLessonTypeFields(); AppState.lessonModal.show();
+  document.getElementById('lessonModalTitle').textContent = 'Editar paso'; document.getElementById('lessonId').value = leccion.id; document.getElementById('lessonModuleId').value = leccion.modulo_id; document.getElementById('lessonTitle').value = leccion.titulo || ''; document.getElementById('lessonType').value = leccion.tipo_contenido; document.getElementById('lessonDescription').value = leccion.descripcion || ''; document.getElementById('lessonText').value = leccion.contenido_texto || ''; document.getElementById('lessonUrl').value = leccion.url_externa || ''; document.getElementById('lessonUrlType').value = leccion.tipo_url || 'otro'; document.getElementById('lessonNewTab').checked = leccion.abrir_nueva_pestana; document.getElementById('lessonEmbedded').checked = leccion.mostrar_embebido; document.getElementById('lessonHtml').value = leccion.contenido_html || ''; document.getElementById('lessonDuration').value = leccion.tiempo_estimado_min || 0; document.getElementById('lessonRequirement').value = leccion.requisito_avance || 'Libre'; document.getElementById('lessonStatus').value = leccion.estado; document.getElementById('lessonScormPreview').classList.add('d-none'); document.getElementById('lessonScormMeta').textContent = 'Consultando paquete…'; renderLessonTypeFields(); AppState.lessonModal.show(); if(leccion.tipo_contenido==='SCORM')loadLessonScormPackage(leccion.id);
 }
 
 function renderLessonTypeFields() {
   document.querySelectorAll('.lesson-type-fields').forEach((element) => element.classList.add('d-none'));
   const type = document.getElementById('lessonType').value;
+  document.getElementById('lessonTitle').required = type !== 'SCORM';
+  document.getElementById('lessonTitleLabel').textContent = type === 'SCORM' ? 'Título (opcional: se obtiene del ZIP)' : 'Titulo *';
+  document.getElementById('lessonTitle').placeholder = type === 'SCORM' ? 'Se tomará del manifiesto si lo dejas vacío' : '';
   if (type === 'Texto' || type === 'Evaluacion') document.getElementById('lessonTextFields').classList.remove('d-none');
   if (type === 'URL') document.getElementById('lessonUrlFields').classList.remove('d-none');
   if (type === 'HTML') document.getElementById('lessonHtmlFields').classList.remove('d-none');
+  if (type === 'SCORM') document.getElementById('lessonScormFields').classList.remove('d-none');
   if (type === 'Archivo' || type === 'Video') {
     document.getElementById('lessonFileFields').classList.remove('d-none');
     document.getElementById('lessonFileLabel').textContent = type === 'Video' ? 'Video del curso (MP4, MOV o WEBM)' : 'Archivo (maximo 50 MB)';
@@ -3059,7 +3063,7 @@ function getLessonPayload() {
   const type = document.getElementById('lessonType').value;
   return {
     modulo_id: Number(document.getElementById('lessonModuleId').value),
-    titulo: document.getElementById('lessonTitle').value.trim(),
+    titulo: document.getElementById('lessonTitle').value.trim() || (type === 'SCORM' ? 'Paquete SCORM' : ''),
     descripcion: document.getElementById('lessonDescription').value.trim(),
     tutor_lite: tutorEditorPayload(),
     tipo_contenido: type,
@@ -3083,7 +3087,13 @@ async function saveLesson(event) {
   const id = document.getElementById('lessonId').value; const payload = getLessonPayload();
   try {
     const file = document.getElementById('lessonFile').files[0];
+    const scormFile = payload.tipo_contenido === 'SCORM' ? document.getElementById('lessonScormFile').files[0] : null;
+    const scormConfig = payload.tipo_contenido === 'SCORM' ? getScormConfig() : null;
     const currentLesson = id ? findLesson(Number(id)) : null;
+    if (payload.tipo_contenido === 'SCORM' && !scormFile && !id) throw new Error('Selecciona un archivo ZIP SCORM 1.2.');
+    if (scormFile && scormFile.size > 500 * 1024 * 1024) throw new Error('El ZIP supera el límite de 500 MB.');
+    const requestedStatus = payload.estado;
+    if (scormFile && payload.estado === 'Publicado') payload.estado = 'Borrador';
     const hasVideoResource = currentLesson && Array.isArray(currentLesson.recursos) && currentLesson.recursos.some(isVideoResource);
     if (payload.tipo_contenido === 'Video' && !file && !hasVideoResource) {
       Swal.fire('Falta el video', 'Selecciona un archivo MP4, MOV o WEBM para este paso.', 'warning');
@@ -3091,6 +3101,15 @@ async function saveLesson(event) {
     }
     const leccion = id ? await CursosService.actualizarLeccion(id, payload) : await CursosService.crearLeccion(payload);
     if (file) await CursosService.subirArchivo(leccion.id, AppState.cursoActual.id, payload.modulo_id, file);
+    if (scormFile) {
+      const progress = document.getElementById('lessonScormProgress');
+      const bar = progress.querySelector('.progress-bar');
+      progress.classList.remove('d-none');
+      const imported = await CursosService.subirScorm(leccion.id, scormFile, scormConfig, (percent) => { bar.style.width = `${percent}%`; bar.textContent = `${percent}%`; progress.setAttribute('aria-valuenow', percent); });
+      document.getElementById('lessonScormState').textContent = 'ZIP recibido. Extrayendo y validando recursos…';
+      await waitForScormReady(leccion.id);
+      if (!document.getElementById('lessonTitle').value.trim() || requestedStatus === 'Publicado') await CursosService.actualizarLeccion(leccion.id, { ...(!document.getElementById('lessonTitle').value.trim() ? { titulo: imported.title } : {}), ...(requestedStatus === 'Publicado' ? { estado: 'Publicado' } : {}) });
+    } else if (scormConfig) await CursosService.scormConfig(leccion.id, scormConfig);
     AppState.lessonSaving = false;
     setLessonSavingState(false);
     AppState.lessonModal.hide(); await openCourseEditor(AppState.cursoActual.id); toastSuccess('Paso guardado');
@@ -3103,6 +3122,29 @@ async function saveLesson(event) {
   }
 }
 
+function getScormConfig() {
+  return { attempts_allowed: Number(document.getElementById('lessonScormAttempts').value), completion_rule: document.getElementById('lessonScormRule').value, passing_score: document.getElementById('lessonScormScore').value };
+}
+async function loadLessonScormPackage(id) {
+  try {
+    const record = await CursosService.scormPackage(id);
+    if (String(document.getElementById('lessonId').value) !== String(id)) return;
+    document.getElementById('lessonScormMeta').textContent = record ? `Versión ${record.version} · ${(Number(record.size_bytes)/1048576).toFixed(1)} MB · ${record.file_count} archivos` : 'Selecciona el ZIP SCORM 1.2.';
+    document.getElementById('lessonScormState').textContent = record?.status === 'Error' ? `Error: ${record.error_message}` : record?.status || '';
+    document.getElementById('lessonScormPreview').classList.toggle('d-none', record?.status !== 'Listo');
+    if (record) { document.getElementById('lessonScormAttempts').value = record.attempts_allowed; document.getElementById('lessonScormRule').value = record.completion_rule; document.getElementById('lessonScormScore').value = record.passing_score ?? ''; }
+  } catch (error) { document.getElementById('lessonScormState').textContent = error.message; }
+}
+async function waitForScormReady(id) {
+  for (let i=0;i<240;i++) {
+    await new Promise((resolve)=>setTimeout(resolve, 2500));
+    const record = await CursosService.scormPackage(id);
+    if (record?.status === 'Listo') { await loadLessonScormPackage(id); return; }
+    if (record?.status === 'Error') throw new Error(record.error_message || 'El paquete no pudo procesarse.');
+  }
+  throw new Error('El paquete sigue procesándose. Reabre este paso para consultar su estado.');
+}
+
 function setLessonSavingState(isSaving) {
   const saveButton = document.getElementById('saveLessonButton');
   const cancelButton = document.getElementById('cancelLessonSave');
@@ -3111,6 +3153,8 @@ function setLessonSavingState(isSaving) {
   saveButton.disabled = isSaving;
   saveButton.innerHTML = isSaving ? '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...' : 'Guardar paso';
   if (cancelButton) cancelButton.disabled = isSaving;
+  const closeButton = form.closest('.modal')?.querySelector('.modal-header .btn-close');
+  if (closeButton) closeButton.disabled = isSaving;
   form.classList.toggle('is-saving', isSaving);
 }
 
@@ -3214,6 +3258,7 @@ async function saveCourseAssignments() {
 }
 
 function renderLessonPreview(leccion) {
+  if (leccion.tipo_contenido === 'SCORM') return `<section class="scorm-player" data-scorm-lesson="${Number(leccion.id)}"><div class="scorm-player-status" role="status">Preparando actividad SCORM…</div><iframe title="${escapeHtml(leccion.titulo || 'Actividad SCORM')}" sandbox="allow-scripts" allow="fullscreen" referrerpolicy="no-referrer"></iframe></section>`;
   if (leccion.tipo_contenido === 'HTML' && (isStudent() || AppState.previewMode) && typeof renderStudentHtml==='function') return renderStudentHtml(leccion);
   if (leccion.tipo_contenido === 'HTML') return `<div class="responsive-embed">${leccion.contenido_html || ''}</div>`;
   if (leccion.tipo_contenido === 'Texto' || leccion.tipo_contenido === 'Evaluacion') return `<p>${escapeHtml(leccion.contenido_texto || leccion.descripcion || '')}</p>`;
@@ -3329,6 +3374,7 @@ function canFinishCurrentCourse() {
 
 function renderStudentCurrentAction(leccion) {
   if (AppState.previewMode) return `<span class="preview-mode-label">${uiIcon('eye')} Navegación de prueba</span>`;
+  if (leccion.tipo_contenido === 'SCORM') return `<span class="student-current-status scorm-current-status" role="status">${uiIcon(isJourneyItemComplete(leccion) ? 'circle-check' : 'circle-play')} ${isJourneyItemComplete(leccion) ? 'Actividad SCORM completada' : 'Completa la actividad dentro del paquete para avanzar.'}</span>`;
   if (canFinishCurrentCourse()) return `<span class="preview-mode-label text-success">${uiIcon('circle-check')} Curso completado</span>`;
   if (leccion.es_actividad && leccion.tipo_actividad === 'Foro') {
     const state = journeyActivityState(leccion);
@@ -3437,7 +3483,100 @@ function renderStudentCoursePlayer() {
   }
   if(typeof enhanceCourseFocus==='function')enhanceCourseFocus();
   if(typeof mountResourceViewers==='function')mountResourceViewers(container);
+  if(leccion.tipo_contenido==='SCORM')mountScormPlayer(leccion, container);
 }
+
+let activeScormPreviewLesson = null;
+function scormStatusLabel(status) { return ({ 'not attempted':'Sin iniciar', incomplete:'En progreso', completed:'Completado', passed:'Aprobado', failed:'Desaprobado', browsed:'En progreso' })[status] || 'En progreso'; }
+async function openScormPreview() {
+  const id = Number(document.getElementById('lessonId').value);
+  if (!id) return;
+  activeScormPreviewLesson = id;
+  AppState.lessonModal.hide();
+  const modalElement = document.getElementById('scormPreviewModal');
+  const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+  modalElement.addEventListener('hidden.bs.modal', () => { document.getElementById('scormPreviewFrame').removeAttribute('src'); AppState.lessonModal.show(); }, { once:true });
+  setTimeout(() => modal.show(), 250);
+  try {
+    const session = await CursosService.scormSession(id, true);
+    document.getElementById('scormPreviewStatus').textContent = 'Modo de vista previa · Los resultados de esta prueba no se guardan en estudiantes.';
+    document.getElementById('scormPreviewFrame').src = session.url;
+  } catch (error) { document.getElementById('scormPreviewStatus').textContent = error.message; }
+}
+async function restartScormPreview() {
+  const frame = document.getElementById('scormPreviewFrame');
+  frame.removeAttribute('src');
+  if (!activeScormPreviewLesson) return;
+  const session = await CursosService.scormSession(activeScormPreviewLesson, true);
+  frame.src = session.url;
+  document.getElementById('scormPreviewStatus').textContent = 'Sesión de prueba reiniciada.';
+}
+async function mountScormPlayer(lesson, container) {
+  const shell = container.querySelector(`.scorm-player[data-scorm-lesson="${Number(lesson.id)}"]`);
+  if (!shell) return;
+  const status = shell.querySelector('.scorm-player-status');
+  try {
+    const session = await CursosService.scormSession(lesson.id, Boolean(AppState.previewMode));
+    if (!shell.isConnected) return;
+    shell.querySelector('iframe').src = session.url;
+    if (session.preview) status.textContent = 'Modo de vista previa. Los resultados no afectan el progreso.';
+    else {
+      const exhausted = !session.attempt.completed && ['failed','completed','passed'].includes(session.attempt.lesson_status) && session.attempt.attempt_no >= session.package.attempts_allowed;
+      status.textContent = `Intento ${session.attempt.attempt_no} de ${session.package.attempts_allowed} · ${scormStatusLabel(session.attempt.lesson_status)}${session.attempt.score == null ? '' : ` · Nota ${session.attempt.score}%`}. ${session.attempt.completed ? 'Actividad completada; puedes revisar el contenido.' : exhausted ? 'Intentos agotados. Contacta al formador.' : session.attempt.lesson_status === 'not attempted' ? 'Inicia la actividad.' : 'Continúa desde tu último avance.'}`;
+      if (!session.attempt.completed && ['failed','completed','passed'].includes(session.attempt.lesson_status) && session.attempt.attempt_no < session.package.attempts_allowed) status.innerHTML += ' <button class="btn btn-outline-info btn-sm ms-2" type="button" onclick="retryScormLesson()">Nuevo intento</button>';
+    }
+  } catch (error) { status.textContent = `No se pudo abrir la actividad: ${error.message}`; }
+}
+async function retryScormLesson() {
+  const lesson = AppState.studentLessons?.[AppState.studentLessonIndex];
+  const shell = getStudentPlayerContainer()?.querySelector('.scorm-player');
+  if (!lesson || !shell) return;
+  try {
+    const session = await CursosService.scormSession(lesson.id, false, true);
+    shell.querySelector('iframe').src = session.url;
+    shell.querySelector('.scorm-player-status').textContent = `Intento ${session.attempt.attempt_no} de ${session.package.attempts_allowed}.`;
+  } catch (error) { shell.querySelector('.scorm-player-status').textContent = error.message; }
+}
+window.addEventListener('message', async (event) => {
+  if (event.origin !== 'null' || event.data?.type !== 'lms-scorm-status') return;
+  const previewFrame = document.getElementById('scormPreviewFrame');
+  if (event.source === previewFrame?.contentWindow && Number(event.data.lessonId) === activeScormPreviewLesson) {
+    document.getElementById('scormPreviewStatus').textContent = `Vista previa · Estado informado: ${scormStatusLabel(String(event.data.status).slice(0,40))}`;
+    return;
+  }
+  const lesson = AppState.studentLessons?.[AppState.studentLessonIndex];
+  const frame = getStudentPlayerContainer()?.querySelector('.scorm-player iframe');
+  if (!lesson || lesson.tipo_contenido !== 'SCORM' || Number(event.data.lessonId) !== Number(lesson.id) || event.source !== frame?.contentWindow || AppState.previewMode) return;
+  try {
+    const session = await CursosService.scormResult(lesson.id);
+    if (session.attempt?.completed) {
+      lesson.completada = true;
+      lesson.progreso = { ...(lesson.progreso || {}), completado: true };
+      AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
+      const actions = getStudentPlayerContainer()?.querySelector('.student-player-actions');
+      const next = actions?.querySelector('.student-next-action');
+      if (next) next.outerHTML = renderStudentNextAction();
+      const current = actions?.querySelector('.scorm-current-status');
+      if (current) current.innerHTML = `${uiIcon('circle-check')} Actividad SCORM completada`;
+      const player = getStudentPlayerContainer();
+      const completed = AppState.studentLessons.filter(isJourneyItemComplete).length;
+      const percent = Math.round(completed / AppState.studentLessons.length * 100);
+      player?.querySelectorAll('.focus-header-progress small,.course-sidebar-course small').forEach((element)=>{element.textContent = `${completed} de ${AppState.studentLessons.length} pasos completados · ${percent}%`;});
+      player?.querySelectorAll('.focus-progress').forEach((element)=>{element.setAttribute('aria-valuenow',percent);element.querySelector('span')?.style.setProperty('width',`${percent}%`);});
+      const guide = player?.querySelector('[data-student-step-guide]');
+      if (guide) guide.outerHTML = focusStepGuide(lesson);
+      const outlineStep = player?.querySelector('.student-outline-step[aria-current="step"]');
+      if (outlineStep) { outlineStep.classList.add('completed'); const icon=outlineStep.querySelector('.focus-step-state'); if(icon)icon.innerHTML=uiIcon('circle-check'); }
+      loadStudentCourses().catch(console.warn);
+    }
+    const status = getStudentPlayerContainer()?.querySelector('.scorm-player-status');
+    if (status) {
+      const exhausted = !session.attempt?.completed && ['failed','completed','passed'].includes(session.attempt?.lesson_status) && session.attempt.attempt_no >= session.package.attempts_allowed;
+      status.textContent = session.attempt?.completed ? `Resultado guardado: ${scormStatusLabel(session.attempt.lesson_status)}${session.attempt.score == null ? '' : ` · Nota ${session.attempt.score}%`}. Ya puedes avanzar.` : exhausted ? 'Intentos agotados. Contacta al formador.' : `Estado guardado: ${scormStatusLabel(session.attempt?.lesson_status)}${session.attempt?.score == null ? '' : ` · Nota ${session.attempt.score}%`}`;
+      if (!session.attempt?.completed && ['failed','completed','passed'].includes(session.attempt?.lesson_status) && session.attempt.attempt_no < session.package.attempts_allowed) status.innerHTML += ' <button class="btn btn-outline-info btn-sm ms-2" type="button" onclick="retryScormLesson()">Nuevo intento</button>';
+    }
+  } catch (error) { const status = getStudentPlayerContainer()?.querySelector('.scorm-player-status'); if (status) status.textContent = `No se pudo verificar el guardado: ${error.message}`; }
+});
 
 function toggleStudentOutline(open) {
   AppState.studentOutlineOpen = Boolean(open);

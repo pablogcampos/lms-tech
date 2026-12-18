@@ -31,7 +31,7 @@ const build = () => {
   const vendor=path.join(outputDir,'quality/vendor');
   fs.mkdirSync(path.join(vendor,'lang'),{recursive:true});
   for(const file of ['tesseract.min.js','worker.min.js'])fs.copyFileSync(path.join(root,'node_modules/tesseract.js/dist',file),path.join(vendor,file));
-  fs.cpSync(path.join(root,'node_modules/tesseract.js-core'),path.join(vendor,'core'),{recursive:true});
+  fs.cpSync(fs.realpathSync(path.join(root,'node_modules/tesseract.js-core')),path.join(vendor,'core'),{recursive:true});
   fs.copyFileSync(path.join(root,'node_modules/@tesseract.js-data/spa/4.0.0_best_int/spa.traineddata.gz'),path.join(vendor,'lang/spa.traineddata.gz'));
   if (fs.existsSync(assetsSourceDir)) {
     fs.cpSync(assetsSourceDir, assetsOutputDir, { recursive: true });

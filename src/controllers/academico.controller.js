@@ -128,6 +128,9 @@ const completarLeccion = async (req, res) => {
     const evaluacionesService = require('../services/evaluaciones.service');
     await evaluacionesService.assertLessonUnlocked(req.user.id, req.params.id);
   }
+  const lesson = await supabase.from('lecciones').select('tipo_contenido').eq('id', req.params.id).maybeSingle();
+  if (lesson.error) throw new AppError('No se pudo verificar el tipo del paso', 503, lesson.error.message);
+  if (lesson.data?.tipo_contenido === 'SCORM') throw new AppError('El avance SCORM se registra desde el paquete', 400);
   return ok(res, await academicoService.completeLeccion(req.user.id, req.params.id, req.body.completado !== false));
 };
 

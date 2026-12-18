@@ -62,6 +62,7 @@ app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/cursos', cursosRoutes);
 app.use('/api/modulos', modulosRoutes);
 app.use('/api/lecciones', leccionesRoutes);
+app.use('/api/scorm', require('./scorm/routes'));
 app.use('/api/evaluaciones', evaluacionesRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/estudiante', estudianteRoutes);

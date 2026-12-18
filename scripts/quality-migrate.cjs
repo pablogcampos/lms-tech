@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const sql=['20261204_quality_center.sql','20261205_quality_intake.sql'].map(file=>fs.readFileSync(path.join(__dirname,'../migrations',file),'utf8').replace(/^begin;\s*$/mi,'').replace(/^commit;\s*$/mi,'')).join('\n');
 const certificateSql=fs.readFileSync(path.join(__dirname,'../database/014_certificate_studio.sql'),'utf8');
 const identitySql=fs.readFileSync(path.join(__dirname,'../migrations/20261214_lms_identity_rbac.sql'),'utf8');
+const scormSql=fs.readFileSync(path.join(__dirname,'../migrations/021_scorm_12.sql'),'utf8');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -55,10 +56,18 @@ async function migrate(client){
   await client.query(sql);
   await client.query(certificateSql);
   await client.query(identitySql);
+  await client.query(scormSql);
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
   const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");
   if(!certificate.rows[0]?.rls||bucket.rows[0]?.public!==false)throw Object.assign(Error('Private certificate storage required'),{code:'CERTIFICATE_STORAGE'});
+  for(const table of ['scorm_packages','scorm_attempts','scorm_sessions']){
+    const state=await client.query('select relrowsecurity as rls from pg_class where oid=$1::regclass',['public.'+table]);
+    const rights=await client.query("select has_table_privilege('anon',$1,'SELECT') as anon,has_table_privilege('authenticated',$1,'SELECT') as authenticated,has_table_privilege('service_role',$1,'SELECT,INSERT') as service",['public.'+table]);
+    if(!state.rows[0]?.rls||rights.rows[0]?.anon||rights.rows[0]?.authenticated||!rights.rows[0]?.service)throw Object.assign(Error('Private SCORM tables required'),{code:'SCORM_GRANTS'});
+  }
+  const scormBucket=await client.query("select public from storage.buckets where id='lms-scorm'");
+  if(scormBucket.rows[0]?.public!==false)throw Object.assign(Error('Private SCORM storage required'),{code:'SCORM_STORAGE'});
   await client.query("notify pgrst, 'reload schema'");
   await client.query('commit');
  }catch(error){await client.query('rollback');throw error;}
@@ -74,6 +83,9 @@ async function restCheck(){
   outcomes.push(await db.from('lms_campanas').select('id',{head:true,count:'exact'}).limit(0));
   outcomes.push(await db.from('usuario_roles').select('usuario_id',{head:true,count:'exact'}).limit(0));
   outcomes.push(await db.from('lms_rol_permisos').select('rol_id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('scorm_packages').select('id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('scorm_attempts').select('id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('scorm_sessions').select('id',{head:true,count:'exact'}).limit(0));
   if(outcomes.every(r=>!r.error))return;
   await new Promise(resolve=>setTimeout(resolve,2000));
  }

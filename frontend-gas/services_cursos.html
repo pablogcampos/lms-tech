@@ -37,5 +37,53 @@ const CursosService = {
     return (await ApiService.upload(`/api/lecciones/${leccionId}/archivo`, form)).data;
   },
   async completarLeccion(id, completado = true) { return (await ApiService.request(`/api/lecciones/${id}/completar`, { method: 'PATCH', body: JSON.stringify({ completado }) })).data; },
+  async scormPackage(id) { return (await ApiService.request(`/api/scorm/${id}/package`)).data; },
+  async scormResult(id) { return (await ApiService.request(`/api/scorm/${id}/result`)).data; },
+  async scormSession(id, preview = false, retry = false) { return (await ApiService.request(`/api/scorm/${id}/session`, { method: 'POST', body: JSON.stringify({ preview, retry }) })).data; },
+  async scormConfig(id, config) { return (await ApiService.request(`/api/scorm/${id}/config`, { method: 'PUT', body: JSON.stringify(config) })).data; },
+  async subirScorm(id, file, config, onProgress) {
+    const key = `scorm-upload:${id}:${file.name}:${file.size}:${file.lastModified}:${JSON.stringify(config)}`;
+    let current = null;
+    const saved = sessionStorage.getItem(key);
+    if (saved) {
+      try { current = (await ApiService.request(`/api/scorm/${id}/upload/${saved}/status`)).data; }
+      catch { sessionStorage.removeItem(key); }
+    }
+    if (!current) {
+      current = (await ApiService.request(`/api/scorm/${id}/upload/start`, { method:'POST', body:JSON.stringify({ name:file.name, size:file.size, ...config }) })).data;
+      sessionStorage.setItem(key, current.uploadId);
+    }
+    if (current.size && current.size !== file.size) throw new Error('El archivo cambió desde la carga anterior.');
+    const chunkSize = current.chunkSize;
+    const parts = Math.ceil(file.size / chunkSize);
+    const received = new Set(current.received || []);
+    for (let index=0;index<parts;index++) {
+      if (received.has(index)) { onProgress(Math.round(Math.min(99,(index+1)*chunkSize/file.size*100))); continue; }
+      const chunk = file.slice(index*chunkSize, Math.min(file.size,(index+1)*chunkSize));
+      let lastError;
+      for (let retry=0;retry<3;retry++) {
+        try {
+          await new Promise((resolve,reject)=>{
+            const xhr=new XMLHttpRequest();
+            xhr.open('PUT',`${API_URL}/api/scorm/${id}/upload/${current.uploadId}/${index}`);
+            xhr.timeout = 120000;
+            xhr.setRequestHeader('Authorization',`Bearer ${ApiService.getToken()}`);
+            xhr.setRequestHeader('Content-Type','application/octet-stream');
+            xhr.upload.onprogress=(event)=>{if(event.lengthComputable)onProgress(Math.round(Math.min(99,(index*chunkSize+event.loaded)/file.size*100)));};
+            xhr.onerror=()=>reject(new Error('Se interrumpió la conexión'));
+            xhr.ontimeout=()=>reject(new Error('Se agotó el tiempo de carga del fragmento'));
+            xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let message='No se pudo enviar un fragmento';try{message=JSON.parse(xhr.responseText).message||message}catch{}reject(new Error(message));}};
+            xhr.send(chunk);
+          });
+          lastError=null; break;
+        } catch(error) { lastError=error; await new Promise(resolve=>setTimeout(resolve,1000*(retry+1))); }
+      }
+      if(lastError)throw lastError;
+    }
+    const result=(await ApiService.request(`/api/scorm/${id}/upload/${current.uploadId}/finish`,{method:'POST',body:'{}'})).data;
+    sessionStorage.removeItem(key);
+    onProgress(100);
+    return result;
+  },
 };
 </script>

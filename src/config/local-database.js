@@ -20,7 +20,7 @@ const seed = () => ({
   cursos: [{ id: 1, nombre: 'Induccion a Techcenter+', categoria: 'General', descripcion: 'Curso de demostracion local.', estado: 'Publicado', created_at: new Date().toISOString() }],
   modulos: [{ id: 1, curso_id: 1, nombre: 'Bienvenida', orden: 1 }],
   lecciones: [{ id: 1, modulo_id: 1, titulo: 'Conoce la plataforma', contenido: 'Esta es una instalacion local con datos simulados.', orden: 1 }],
-  recursos: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [],
+  recursos: [], scorm_packages: [], scorm_attempts: [], scorm_sessions: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [],
   foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], certificados: [], certificado_plantillas: [], certificado_firmantes: [], certificado_firmas_auditoria: [],
   home_page_config: [],
   usuario_roles: [{usuario_id:1,rol_id:1}], lms_usuario_alcances: [], lms_acceso_auditoria: [],
@@ -44,7 +44,7 @@ const read = () => {
   }
   const data = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
   const fresh = seed();
-  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos'])if(!Array.isArray(data[key]))data[key]=fresh[key];
+  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos','scorm_packages','scorm_attempts','scorm_sessions'])if(!Array.isArray(data[key]))data[key]=fresh[key];
   for(const role of fresh.roles)if(!data.roles.some(item=>item.nombre===role.nombre))data.roles.push(role);
   return data;
 };
@@ -56,6 +56,8 @@ const projection = (row, fields) => fields.trim()==='*' ? clone(row) : Object.fr
 const defaults = (table) => ({
   curso_asignaciones: {estado:'Asignado',assigned_at:new Date().toISOString()},
   progreso_lecciones: {completado:false},
+  scorm_attempts: {lesson_status:'not attempted',completed:false,cmi:{},total_seconds:0},
+  scorm_sessions: {last_seconds:0},
   evaluacion_intentos: {estado:'EnProgreso',iniciado_at:new Date().toISOString(),puntaje_obtenido:0,puntaje_total:0,porcentaje:0},
   evaluacion_preguntas: {activo:true,puntaje:1,orden:1,calificacion_parcial:false},
   evaluacion_opciones: {es_correcta:false,orden:1},
