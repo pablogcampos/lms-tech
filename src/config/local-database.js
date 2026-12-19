@@ -21,7 +21,7 @@ const seed = () => ({
   modulos: [{ id: 1, curso_id: 1, nombre: 'Bienvenida', orden: 1 }],
   lecciones: [{ id: 1, modulo_id: 1, titulo: 'Conoce la plataforma', contenido: 'Esta es una instalacion local con datos simulados.', orden: 1 }],
   recursos: [], scorm_packages: [], scorm_attempts: [], scorm_sessions: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [],
-  foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], certificados: [], certificado_plantillas: [], certificado_firmantes: [], certificado_firmas_auditoria: [],
+  foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], html_step_tracking: [], certificados: [], certificado_plantillas: [], certificado_firmantes: [], certificado_firmas_auditoria: [],
   home_page_config: [],
   usuario_roles: [{usuario_id:1,rol_id:1}], lms_usuario_alcances: [], lms_acceso_auditoria: [],
   perfiles_laborales: ['Asesor comercial','Formador','Monitor de calidad','Supervisor','Otro'].map((nombre,id)=>({id:id+1,nombre,activo:true})),
@@ -44,7 +44,7 @@ const read = () => {
   }
   const data = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
   const fresh = seed();
-  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos','scorm_packages','scorm_attempts','scorm_sessions'])if(!Array.isArray(data[key]))data[key]=fresh[key];
+  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos','scorm_packages','scorm_attempts','scorm_sessions','html_step_tracking'])if(!Array.isArray(data[key]))data[key]=fresh[key] || [];
   for(const role of fresh.roles)if(!data.roles.some(item=>item.nombre===role.nombre))data.roles.push(role);
   return data;
 };
@@ -134,6 +134,16 @@ class LocalQuery {
 module.exports = {
   from: (table) => new LocalQuery(table),
   rpc: async (name,args) => {
+    if(name==='html_tracking_sync'){
+      const data=read(),lesson=data.lecciones.find(item=>valueEquals(item.id,args.p_lesson_id));
+      if(lesson?.tipo_contenido!=='HTML'||!['start','tick','stop'].includes(args.p_event))return {data:null,error:{message:'Paso o evento HTML inválido'}};
+      const now=new Date(),stamp=now.toISOString();
+      let row=data.html_step_tracking.find(item=>valueEquals(item.usuario_id,args.p_user_id)&&valueEquals(item.leccion_id,args.p_lesson_id));
+      if(!row){row={usuario_id:args.p_user_id,leccion_id:args.p_lesson_id,first_access_at:stamp,last_access_at:stamp,visible_seconds:0,active_session_id:null,last_tick_at:null};data.html_step_tracking.push(row);}
+      if(args.p_event==='start'){row.active_session_id=args.p_session_id;row.last_tick_at=stamp;row.last_access_at=stamp;}
+      else if(row.active_session_id===args.p_session_id){row.visible_seconds+=Math.min(15,Math.max(0,Math.floor((now-new Date(row.last_tick_at))/1000)));row.last_access_at=stamp;row.last_tick_at=args.p_event==='stop'?null:stamp;row.active_session_id=args.p_event==='stop'?null:args.p_session_id;}
+      write(data);return {data:clone(row),error:null};
+    }
     if(name!=='lms_set_user_roles')return {data:null,error:{message:'Función no disponible en modo local'}};
     const data=read(),admin=data.roles.find((role)=>role.nombre==='Administrador');
     const actor=data.usuarios.find((user)=>user.id===args.p_actor&&user.Estado==='Activo');

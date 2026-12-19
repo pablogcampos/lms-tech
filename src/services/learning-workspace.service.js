@@ -48,7 +48,61 @@ function attendance(userId,body,actor){const day=date(body.date);if(!['Pendiente
 function chat(userId,message,answer){return change(s=>{s.chats[userId]=[...(s.chats[userId]||[]),{role:'user',text:message},{role:'assistant',text:answer}].slice(-100);});}
 async function adminOverview(){const users=await rows('usuarios'),roles=await rows('roles'),memberships=await rows('usuario_roles');const studentRole=roles.find(r=>r.nombre==='Estudiante');const students=users.filter(u=>u.rol_id===studentRole?.id||memberships.some(m=>m.usuario_id===u.id&&m.rol_id===studentRole?.id)).map(u=>({id:u.id,name:[u.Nombres,u.apellidos].filter(Boolean).join(' ')||u.usuario}));return {...await read(),students};}
 function settings(body){return change(s=>s.settings={name:text(body.name,100),description:text(body.description,300),color:/^#[0-9a-f]{6}$/i.test(body.color)?body.color:'#FF6B00'});}
-async function reports(){const [users,roles,memberships,courses,assignments,attempts,certificates]=await Promise.all([rows('usuarios'),rows('roles'),rows('usuario_roles'),rows('cursos'),rows('curso_asignaciones'),rows('evaluacion_intentos'),rows('certificados')]);const studentRole=roles.find(r=>r.nombre==='Estudiante');const learners=users.filter(u=>u.rol_id===studentRole?.id||memberships.some(m=>m.usuario_id===u.id&&m.rol_id===studentRole?.id));const progress=await Promise.all(learners.map(async u=>{const d=await student.getDashboard(u.id);return {id:u.id,dni:u.DNI||'',nombre:[u.Nombres,u.apellidos].filter(Boolean).join(' ')||u.usuario,campana:u['Campaña']||'',grupo:u.grupo||'',perfil_laboral_id:u.perfil_laboral_id||null,_course_ids:assignments.filter(a=>a.usuario_id===u.id&&a.estado!=='Cancelado').map(a=>a.curso_id),cursos:d.cursosAsignados,completados:d.cursosCompletados,avance:d.avanceGeneral,horas:d.horasCapacitacion,certificados:d.certificadosObtenidos};}));return {students:progress,courses:courses.map(c=>({id:c.id,nombre:c.nombre,estado:c.estado,creado_por:c.creado_por})),evaluations:attempts.map(a=>({id:a.id,usuario_id:a.usuario_id,evaluacion_id:a.evaluacion_id,estado:a.estado,porcentaje:a.porcentaje})),certificates:certificates.map(c=>({id:c.id,usuario_id:c.usuario_id,curso_id:c.curso_id,codigo:c.codigo,emitido_at:c.emitido_at||c.created_at}))};}
+async function htmlTrackingReport(learners, courses, assignments) {
+ const [modules, lessons, tracking, progress] = await Promise.all([rows('modulos'), rows('lecciones'), rows('html_step_tracking'), rows('progreso_lecciones')]);
+ const courseById = new Map(courses.map(item => [Number(item.id), item]));
+ const moduleById = new Map(modules.map(item => [Number(item.id), item]));
+ const userById = new Map(learners.map(item => [Number(item.id), item]));
+ const trackingByKey = new Map(tracking.map(item => [`${item.usuario_id}:${item.leccion_id}`, item]));
+ const progressByKey = new Map(progress.map(item => [`${item.usuario_id}:${item.leccion_id}`, item]));
+ const lessonsByCourse = new Map();
+ for (const lesson of lessons.filter(item => item.tipo_contenido === 'HTML' && item.estado === 'Publicado')) {
+  const module = moduleById.get(Number(lesson.modulo_id));
+  if (!module || module.estado !== 'Publicado') continue;
+  const courseId = Number(module.curso_id);
+  if (!lessonsByCourse.has(courseId)) lessonsByCourse.set(courseId, []);
+  lessonsByCourse.get(courseId).push(lesson);
+ }
+ const result = [], seen = new Set();
+ for (const assignment of assignments.filter(item => item.estado !== 'Cancelado')) {
+  const user = userById.get(Number(assignment.usuario_id));
+  const course = courseById.get(Number(assignment.curso_id));
+  if (!user || !course || course.estado !== 'Publicado') continue;
+  for (const lesson of lessonsByCourse.get(Number(course.id)) || []) {
+   const key = `${user.id}:${lesson.id}`;
+   if (seen.has(key)) continue;
+   seen.add(key);
+   const visit = trackingByKey.get(key), completion = progressByKey.get(key);
+   result.push({usuario_id:user.id,curso_id:course.id,dni:user.DNI||'',nombre:[user.Nombres,user.apellidos].filter(Boolean).join(' ')||user.usuario,
+    curso:course.nombre,paso:lesson.titulo,estado:completion?.completado?'Completado':visit?'En progreso':'No iniciado',
+    tiempo_segundos:Number(visit?.visible_seconds||0),minimo_segundos:Number(lesson.html_min_visible_seconds||0),
+    primer_acceso:visit?.first_access_at||'',ultimo_acceso:visit?.last_access_at||'',completado_at:completion?.completado_at||''});
+  }
+ }
+ return result;
+}
+async function reports(){
+ const [users,roles,memberships,courses,assignments,attempts,certificates]=await Promise.all([
+  rows('usuarios'),rows('roles'),rows('usuario_roles'),rows('cursos'),rows('curso_asignaciones'),rows('evaluacion_intentos'),rows('certificados')
+ ]);
+ const studentRole=roles.find(role=>role.nombre==='Estudiante');
+ const learners=users.filter(user=>user.rol_id===studentRole?.id||memberships.some(m=>m.usuario_id===user.id&&m.rol_id===studentRole?.id));
+ const html_steps=await htmlTrackingReport(learners,courses,assignments);
+ const secondsByUser=new Map();
+ for(const step of html_steps)secondsByUser.set(Number(step.usuario_id),(secondsByUser.get(Number(step.usuario_id))||0)+step.tiempo_segundos);
+ const progress=await Promise.all(learners.map(async user=>{
+  const dashboard=await student.getDashboard(user.id);
+  return {id:user.id,dni:user.DNI||'',nombre:[user.Nombres,user.apellidos].filter(Boolean).join(' ')||user.usuario,
+   campana:user['Campaña']||'',grupo:user.grupo||'',perfil_laboral_id:user.perfil_laboral_id||null,
+   _course_ids:assignments.filter(item=>item.usuario_id===user.id&&item.estado!=='Cancelado').map(item=>item.curso_id),
+   cursos:dashboard.cursosAsignados,completados:dashboard.cursosCompletados,avance:dashboard.avanceGeneral,
+   horas:dashboard.horasCapacitacion,tiempo_html_min:Math.floor((secondsByUser.get(Number(user.id))||0)/60),certificados:dashboard.certificadosObtenidos};
+ }));
+ return {students:progress,html_steps,
+  courses:courses.map(course=>({id:course.id,nombre:course.nombre,estado:course.estado,creado_por:course.creado_por})),
+  evaluations:attempts.map(attempt=>({id:attempt.id,usuario_id:attempt.usuario_id,evaluacion_id:attempt.evaluacion_id,estado:attempt.estado,porcentaje:attempt.porcentaje})),
+  certificates:certificates.map(certificate=>({id:certificate.id,usuario_id:certificate.usuario_id,curso_id:certificate.curso_id,codigo:certificate.codigo,emitido_at:certificate.emitido_at||certificate.created_at}))};
+}
 function attach(userId,taskId,upload){
  if(!db.isLocalDatabase)return attachRemote(userId,taskId,upload);
  if(!upload||!Buffer.isBuffer(upload.buffer)||upload.size>20*1024*1024||! /\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|webp|zip)$/i.test(upload.originalname))throw new AppError('Adjunta un archivo compatible de hasta 20 MB',400);

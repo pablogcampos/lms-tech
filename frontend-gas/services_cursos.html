@@ -36,7 +36,8 @@ const CursosService = {
     const form = new FormData(); form.append('archivo', file); form.append('curso_id', cursoId); form.append('modulo_id', moduloId);
     return (await ApiService.upload(`/api/lecciones/${leccionId}/archivo`, form)).data;
   },
-  async completarLeccion(id, completado = true) { return (await ApiService.request(`/api/lecciones/${id}/completar`, { method: 'PATCH', body: JSON.stringify({ completado }) })).data; },
+  async completarLeccion(id, completado = true, htmlSessionId = null) { return (await ApiService.request(`/api/lecciones/${id}/completar`, { method: 'PATCH', body: JSON.stringify({ completado, ...(htmlSessionId ? { html_session_id: htmlSessionId } : {}) }) })).data; },
+  async seguirHtml(id, sessionId, event) { return (await ApiService.request(`/api/lecciones/${id}/html-tracking`, { method: 'POST', body: JSON.stringify({ session_id: sessionId, event }) })).data; },
   async scormPackage(id) { return (await ApiService.request(`/api/scorm/${id}/package`)).data; },
   async scormResult(id) { return (await ApiService.request(`/api/scorm/${id}/result`)).data; },
   async scormSession(id, preview = false, retry = false) { return (await ApiService.request(`/api/scorm/${id}/session`, { method: 'POST', body: JSON.stringify({ preview, retry }) })).data; },

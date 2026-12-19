@@ -114,6 +114,7 @@ async function renderStaffDashboard(){let panel=document.getElementById('staffDa
 function operationalTable(rows){if(!rows.length)return '<p>No hay registros todavía.</p>';const keys=Object.keys(rows[0]);return `<div class="sw-table-wrap"><table><thead><tr>${keys.map(k=>`<th>${swSafe(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${keys.map(k=>`<td>${swSafe(row[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
 
 let studentProgressReportRows = [];
+let studentHtmlReportRows = [];
 let studentProgressReportState = { search: '', campaign: '', status: '' };
 
 function studentReportStatusLabel(row) {
@@ -157,13 +158,13 @@ function renderStudentReportResults() {
   document.getElementById('studentReportCount').textContent = 'Mostrando ' + rows.length + ' de ' + studentProgressReportRows.length + ' estudiantes';
 }
 function exportStudentProgressCsv(pendingOnly = false) {
-  const keys = ['DNI', 'Nombre', 'Campaña', 'Cursos asignados', 'Cursos completados', 'Avance (%)', 'Horas', 'Certificados'];
+  const keys = ['DNI', 'Nombre', 'Campaña', 'Cursos asignados', 'Cursos completados', 'Avance (%)', 'Horas', 'Tiempo HTML (min)', 'Certificados'];
   const rows = studentReportFilteredRows(pendingOnly);
   if (pendingOnly && !rows.length) {
     swNotice('Sin pendientes', 'No hay estudiantes pendientes con los filtros actuales.');
     return;
   }
-  const data = rows.map((row) => [row.dni, row.nombre, row.campana, row.cursos, row.completados, studentReportPercent(row.avance), row.horas, row.certificados]);
+  const data = rows.map((row) => [row.dni, row.nombre, row.campana, row.cursos, row.completados, studentReportPercent(row.avance), row.horas, row.tiempo_html_min || 0, row.certificados]);
   const cell = (value) => '"' + String(value ?? '').replace(/^[=+@-]/, "'$&").replaceAll('"', '""') + '"';
   const csv = '\ufeff' + [keys, ...data].map((line) => line.map(cell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -172,6 +173,18 @@ function exportStudentProgressCsv(pendingOnly = false) {
   link.download = pendingOnly ? 'avance_estudiantes_pendientes.csv' : 'avance_estudiantes.csv';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function showHtmlProgressReport() {
+  const visibleStudents = new Set(studentReportFilteredRows().map(row => Number(row.id)));
+  const rows = studentHtmlReportRows.filter(row => visibleStudents.has(Number(row.usuario_id)));
+  if (!rows.length) return swNotice('Seguimiento HTML', 'No hay pasos HTML asignados a estudiantes.');
+  const columns = [['dni','DNI'],['nombre','Nombre'],['curso','Curso'],['paso','Paso HTML'],['estado','Estado'],['tiempo_segundos','Segundos visibles'],['minimo_segundos','Mínimo requerido'],['primer_acceso','Primer acceso'],['ultimo_acceso','Último acceso'],['completado_at','Finalizado']];
+  const result = await showBrandAlert({title:'Seguimiento de pasos HTML',width:1300,html:'<div class="sw-page sw-table-wrap"><table><thead><tr>'+columns.map(([,label])=>'<th>'+swSafe(label)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+columns.map(([key])=>'<td>'+swSafe(row[key]??'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>',confirmButtonText:'Descargar CSV',showCancelButton:true,cancelButtonText:'Cerrar'});
+  if (!result.isConfirmed) return;
+  const cell = value => '"' + String(value??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""') + '"';
+  const csv = '\ufeff' + [columns.map(([,label])=>label),...rows.map(row=>columns.map(([key])=>row[key]))].map(line=>line.map(cell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='seguimiento_html.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderStudentProgressReport(panel, rows) {
   studentProgressReportRows = Array.isArray(rows) ? rows : [];
@@ -189,6 +202,7 @@ function renderStudentProgressReport(panel, rows) {
     '<article class="student-report-kpi"><div class="student-report-kpi-top"><span>Sin cursos</span><span class="student-report-kpi-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span></div><strong class="student-report-kpi-value">' + noCourses + '</strong><small class="student-report-kpi-note">Estudiantes que necesitan asignación</small></article></section>' +
     '<section class="student-report-filters" aria-label="Filtros del reporte"><label class="student-report-field"><span>Buscar</span><input id="studentReportSearch" type="search" placeholder="DNI o nombre" autocomplete="off"></label><label class="student-report-field"><span>Campaña</span><select id="studentReportCampaign"><option value="">Todas las campañas</option>' + campaigns.map((campaign) => '<option value="' + swSafe(campaign) + '">' + swSafe(campaign) + '</option>').join('') + '</select></label><label class="student-report-field"><span>Avance</span><select id="studentReportStatus"><option value="">Todos</option><option value="pending">Sin iniciar</option><option value="active">En curso</option><option value="complete">Completado</option></select></label><p id="studentReportCount" class="student-report-count" aria-live="polite"></p></section>' +
     '<section class="student-report-results" aria-label="Estudiantes y su avance"><div class="student-report-results-head"><div><h2>Estudiantes</h2><p>DNI y nombre completos · orden alfabético</p></div><span class="student-report-kicker">ACTUAL</span></div><div id="studentReportResults"></div></section></div>';
+  panel.querySelector('.student-report-actions').insertAdjacentHTML('beforeend','<button type="button" class="sw-btn secondary" onclick="showHtmlProgressReport()"><i class="fa-solid fa-clock" aria-hidden="true"></i> Detalle HTML</button>');
   document.getElementById('studentReportSearch').addEventListener('input', (event) => {
     studentProgressReportState.search = event.target.value;
     renderStudentReportResults();
@@ -236,6 +250,7 @@ async function showOperationalReport(view) {
   try {
     const data = await learningApi('/reports');
     if (view === 'avance') {
+      studentHtmlReportRows = data.html_steps || [];
       renderStudentProgressReport(panel, data.students || []);
       return;
     }

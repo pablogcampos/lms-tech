@@ -49,6 +49,7 @@ function filterReport(report,actor){
   if(rbac.hasRole(actor,'Administrador'))return {...report,students};
   const ids=new Set(students.map((student)=>Number(student.id)));
   return {...report,students,evaluations:(report.evaluations||[]).filter((item)=>ids.has(Number(item.usuario_id))),
+    html_steps:(report.html_steps||[]).filter((item)=>ids.has(Number(item.usuario_id))&&courses.has(Number(item.curso_id))),
     certificates:(report.certificates||[]).filter((item)=>ids.has(Number(item.usuario_id))),
     courses:(report.courses||[]).filter((item)=>courses.has(Number(item.id)))};
 }

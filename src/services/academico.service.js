@@ -252,7 +252,18 @@ const getCursoEstructura = async (id, { publicado = false, usuarioId = null } = 
     throwSupabaseError(result.error);
     progreso = result.data;
   }
-  const progresoMap = new Map(progreso.map((item) => [item.leccion_id, item]));
+  const progresoMap = new Map(progreso.map((item) => [Number(item.leccion_id), item]));
+  let htmlTracking = [];
+  if (usuarioId) {
+    const htmlIds = lecciones.filter((item) => item.tipo_contenido === 'HTML').map((item) => item.id);
+    if (htmlIds.length) {
+      const result = await supabase.from('html_step_tracking').select('leccion_id,first_access_at,last_access_at,visible_seconds')
+        .eq('usuario_id', usuarioId).in('leccion_id', htmlIds);
+      throwSupabaseError(result.error);
+      htmlTracking = result.data || [];
+    }
+  }
+  const htmlTrackingMap = new Map(htmlTracking.map((item) => [Number(item.leccion_id), item]));
 
   const evaluacionesService = require('./evaluaciones.service');
   const actividades = await evaluacionesService.courseActivities(Number(id), usuarioId, { publishedOnly: publicado });
@@ -302,7 +313,7 @@ const getCursoEstructura = async (id, { publicado = false, usuarioId = null } = 
       ...modulo,
       lecciones: lecciones
         .filter((leccion) => leccion.modulo_id === modulo.id)
-        .map((leccion) => lockedLessonIds.has(leccion.id) ? ({ ...leccion, tutor_lite: null, contenido_texto: null, contenido_html: null, url_externa: null, recursos: [], bloqueado: true, progreso: progresoMap.get(leccion.id) || null }) : ({ ...leccion, bloqueado: false, progreso: progresoMap.get(leccion.id) || null })),
+        .map((leccion) => lockedLessonIds.has(leccion.id) ? ({ ...leccion, tutor_lite: null, contenido_texto: null, contenido_html: null, url_externa: null, recursos: [], bloqueado: true, progreso: progresoMap.get(leccion.id) || null, html_tracking: htmlTrackingMap.get(leccion.id) || null }) : ({ ...leccion, bloqueado: false, progreso: progresoMap.get(leccion.id) || null, html_tracking: htmlTrackingMap.get(leccion.id) || null })),
     })),
   };
 };
@@ -421,6 +432,11 @@ const prepareLeccionPayload = (payload) => {
   assertEstado(clean.estado);
   if (clean.tipo_contenido && !TIPOS_CONTENIDO.includes(clean.tipo_contenido)) throw new AppError('Tipo de contenido invalido', 400);
   if (clean.tipo_contenido === 'HTML' || clean.contenido_html !== undefined) clean.contenido_html = sanitizeEmbeddedHtml(clean.contenido_html);
+  if (clean.html_min_visible_seconds !== undefined) {
+    const seconds = Number(clean.html_min_visible_seconds);
+    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 86400) throw new AppError('El tiempo mínimo HTML debe estar entre 0 y 1440 minutos', 400);
+    clean.html_min_visible_seconds = clean.tipo_contenido === 'HTML' ? seconds : 0;
+  }
   if (clean.url_externa) {
     try { new URL(clean.url_externa); } catch (error) { throw new AppError('La URL no es valida', 400); }
   }

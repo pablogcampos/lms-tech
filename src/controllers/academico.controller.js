@@ -128,10 +128,24 @@ const completarLeccion = async (req, res) => {
     const evaluacionesService = require('../services/evaluaciones.service');
     await evaluacionesService.assertLessonUnlocked(req.user.id, req.params.id);
   }
-  const lesson = await supabase.from('lecciones').select('tipo_contenido').eq('id', req.params.id).maybeSingle();
+  const lesson = await supabase.from('lecciones').select('tipo_contenido,html_min_visible_seconds').eq('id', req.params.id).maybeSingle();
   if (lesson.error) throw new AppError('No se pudo verificar el tipo del paso', 503, lesson.error.message);
   if (lesson.data?.tipo_contenido === 'SCORM') throw new AppError('El avance SCORM se registra desde el paquete', 400);
+  if (lesson.data?.tipo_contenido === 'HTML' && req.body.completado !== false) {
+    const tracking = require('../services/html-tracking.service');
+    await tracking.assertAccess(req.user.id, req.params.id);
+    if (req.body.html_session_id) await tracking.sync(req.user.id, req.params.id, req.body.html_session_id, 'stop');
+    const state = await tracking.progress(req.user.id, req.params.id);
+    if (Number(state?.visible_seconds || 0) < Number(lesson.data.html_min_visible_seconds || 0)) {
+      throw new AppError('Permanece en este material el tiempo mínimo antes de marcarlo como completado', 409);
+    }
+  }
   return ok(res, await academicoService.completeLeccion(req.user.id, req.params.id, req.body.completado !== false));
+};
+
+const seguirHtml = async (req, res) => {
+  const tracking = require('../services/html-tracking.service');
+  return ok(res, await tracking.sync(req.user.id, req.params.id, req.body.session_id, req.body.event));
 };
 
 module.exports = {
@@ -139,5 +153,5 @@ module.exports = {
   subirPortadaCurso,
   listarModulos, crearModulo, actualizarModulo, eliminarModulo, ordenarModulo,
   listarLecciones, crearLeccion, actualizarLeccion, eliminarLeccion, ordenarLeccion,
-  subirArchivo, completarLeccion,assertCourseManager,
+  subirArchivo, completarLeccion, seguirHtml, assertCourseManager,
 };

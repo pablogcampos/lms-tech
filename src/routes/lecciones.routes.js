@@ -17,6 +17,7 @@ const upload = multer({
 });
 
 router.use(requireAuth);
+router.post('/:id/html-tracking', authorizeRoles('Estudiante'), asyncHandler(controller.seguirHtml));
 router.patch('/:id/completar', authorizeRoles('Estudiante'), asyncHandler(controller.completarLeccion));
 router.get('/', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.listarLecciones));
 router.post('/', authorizePermission('courses.update'),requireLessonCourse, asyncHandler(controller.crearLeccion));
