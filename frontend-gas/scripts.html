@@ -2097,7 +2097,7 @@ async function loadIdentityCatalogs() {
 
 function renderAccessControl(){
   const data=AppState.identityCatalogs,roles=(data.roles||[]).filter((role)=>['Estudiante','Trainer','Moderador','Administrador','Instructor','Analista'].includes(role.nombre));
-  const list=(kind,target)=>{document.getElementById(target).innerHTML=(data[kind]||[]).map((item)=>`<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><span>${escapeHtml(item.nombre)} ${item.activo?'':'<small class="text-secondary">Inactivo</small>'}</span><button class="btn btn-sm btn-outline-secondary" type="button" onclick="editIdentityCatalog('${kind}',${item.id})">Editar</button></div>`).join('')||'<p class="text-secondary">No hay registros.</p>';};
+  const list=(kind,target)=>{document.getElementById(target).innerHTML=(data[kind]||[]).map((item)=>`<div class="d-flex justify-content-between align-items-center py-2 border-bottom gap-2"><span>${escapeHtml(item.nombre)} ${item.activo?'':'<small class="text-secondary">Inactivo</small>'}</span><div class="d-flex gap-2"><button class="btn btn-sm btn-outline-secondary" type="button" onclick="editIdentityCatalog('${kind}',${item.id})">Editar</button><button class="btn btn-sm btn-outline-danger" type="button" aria-label="Eliminar ${kind==='profiles'?'perfil laboral':'campaña'} ${escapeHtml(item.nombre)}" onclick="deleteIdentityCatalog('${kind}',${item.id})">Eliminar</button></div></div>`).join('')||'<p class="text-secondary">No hay registros.</p>';};
   list('profiles','identityProfiles');list('campaigns','identityCampaigns');
   const grants=new Set((data.grants||[]).map((item)=>`${item.rol_id}:${item.permiso}`));
   document.getElementById('identityPermissions').innerHTML=`<table class="table align-middle"><thead><tr><th>Permiso</th>${roles.map((role)=>`<th>${escapeHtml(role.nombre)}</th>`).join('')}</tr></thead><tbody>${(data.permissions||[]).map((permission)=>`<tr><th><small class="text-secondary">${escapeHtml(permission.modulo)}</small><br>${escapeHtml(permission.descripcion)}</th>${roles.map((role)=>`<td><input class="form-check-input" type="checkbox" aria-label="${escapeHtml(permission.descripcion)} para ${escapeHtml(role.nombre)}" ${grants.has(`${role.id}:${permission.clave}`)?'checked':''} ${role.nombre==='Administrador'||['roles.manage','permissions.manage','settings.manage'].includes(permission.clave)?'disabled':''} onchange="setRolePermission(${role.id},'${permission.clave}',this.checked)"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -2107,6 +2107,14 @@ async function editIdentityCatalog(kind,id){
   const result=await Swal.fire({title:current?'Editar catálogo':'Nuevo registro',input:'text',inputValue:current?.nombre||'',inputLabel:kind==='profiles'?'Perfil laboral':'Campaña',showCancelButton:true,confirmButtonText:'Guardar',cancelButtonText:'Cancelar',inputValidator:(value)=>!value?.trim()?'Ingresa un nombre':undefined});
   if(!result.isConfirmed)return;
   try{await ApiService.request(`/api/identity/catalogs/${kind}${id?'/'+id:''}`,{method:id?'PUT':'POST',body:JSON.stringify({nombre:result.value,activo:current?.activo!==false})});await loadIdentityCatalogs();toastSuccess('Catálogo guardado');}catch(error){Swal.fire('No se pudo guardar',error.message,'error');}
+}
+async function deleteIdentityCatalog(kind,id){
+  const item=(AppState.identityCatalogs[kind]||[]).find((entry)=>entry.id===id);
+  if(!item)return;
+  const label=kind==='profiles'?'perfil laboral':'campaña';
+  const result=await Swal.fire({title:`¿Eliminar ${label}?`,text:`Se eliminará «${item.nombre}» del catálogo. Esta acción no se puede deshacer.`,icon:'warning',showCancelButton:true,confirmButtonText:'Eliminar',cancelButtonText:'Cancelar',confirmButtonColor:'#d33'});
+  if(!result.isConfirmed)return;
+  try{await ApiService.request(`/api/identity/catalogs/${kind}/${id}`,{method:'DELETE'});await loadIdentityCatalogs();toastSuccess(`${label==='campaña'?'Campaña':'Perfil laboral'} eliminado`);}catch(error){Swal.fire('No se pudo eliminar',error.message,'error');}
 }
 async function setRolePermission(roleId,key,enabled){
   try{await ApiService.request(`/api/identity/roles/${roleId}/permissions/${key}`,{method:'PUT',body:JSON.stringify({enabled})});await loadIdentityCatalogs();await loadIdentityHistory();}catch(error){await loadIdentityCatalogs();Swal.fire('Permiso no guardado',error.message,'error');}

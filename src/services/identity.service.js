@@ -33,6 +33,31 @@ async function saveCatalog(kind, id, body, actor) {
   await rbac.audit(actor.id, null, `catalog.${kind}.${id ? 'update' : 'create'}`, { id: response.data.id, nombre });
   return response.data;
 }
+async function deleteCatalog(kind, id, actor) {
+  rbac.assertPermission(actor, 'settings.manage');
+  if (!rbac.hasRole(actor, 'Administrador')) throw new AppError('Solo administradores pueden eliminar catálogos globales', 403);
+  const table = kind === 'profiles' ? 'perfiles_laborales' : kind === 'campaigns' ? 'lms_campanas' : null;
+  if (!table || !Number.isInteger(Number(id)) || Number(id) <= 0) throw new AppError('Catálogo no válido', 400);
+  const { data: item, error: lookupError } = await db.from(table).select('id,nombre').eq('id', Number(id)).maybeSingle();
+  fail(lookupError);
+  if (!item) throw new AppError('Registro no encontrado', 404);
+  const references = kind === 'profiles'
+    ? [await db.from('usuarios').select('id', { count: 'exact', head: true }).eq('perfil_laboral_id', item.id)]
+    : await Promise.all([
+      db.from('usuarios').select('id', { count: 'exact', head: true }).ilike('Campaña', item.nombre),
+      db.from('usuarios').select('id', { count: 'exact', head: true }).eq('Campaña', String(item.id)),
+      db.from('lms_usuario_alcances').select('usuario_id', { count: 'exact', head: true }).eq('tipo', 'campana').ilike('valor', item.nombre),
+      db.from('lms_usuario_alcances').select('usuario_id', { count: 'exact', head: true }).eq('tipo', 'campana').eq('valor', String(item.id)),
+    ]);
+  references.forEach(({ error }) => fail(error));
+  if (references.some(({ count }) => count > 0)) throw new AppError('Reasigna los usuarios y alcances vinculados antes de eliminar este registro', 409);
+  const { data: deleted, error: deleteError } = await db.from(table).delete().eq('id', item.id).select('id,nombre').maybeSingle();
+  if (deleteError?.code === '23503') throw new AppError('Este registro tiene referencias y no se puede eliminar', 409);
+  fail(deleteError);
+  if (!deleted) throw new AppError('Registro no encontrado', 404);
+  await rbac.audit(actor.id, null, `catalog.${kind}.delete`, { id: deleted.id, nombre: deleted.nombre });
+  return deleted;
+}
 async function setRoles(userId, body, actor, options = {}) {
   rbac.assertPermission(actor, 'roles.manage');
   const roleIds = [...new Set((body.role_ids || []).map(Number))];
@@ -100,4 +125,4 @@ async function history(limit = 100) {
   fail(result.error);
   return result.data;
 }
-module.exports = { catalogs, saveCatalog, setRoles, setScopes, getScopes, setPermission, history };
+module.exports = { catalogs, saveCatalog, deleteCatalog, setRoles, setScopes, getScopes, setPermission, history };

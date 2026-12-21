@@ -82,6 +82,25 @@ async function request(url,method='GET',body,id=1){
   assert.equal((await request(`/api/cursos/${courseId}`,'PUT',{nombre:'Edición asignada'},userId)).status,200);
   assert.equal((await request('/api/identity/users/1/roles','PUT',{primary_role_id:3,role_ids:[3]})).status,503);
   assert.equal((await request('/api/usuarios/1','PUT',{Estado:'Inactivo'})).status,409);
+  const unusedCampaign=await request('/api/identity/catalogs/campaigns','POST',{nombre:'Campaña temporal'});
+  const unusedProfile=await request('/api/identity/catalogs/profiles','POST',{nombre:'Perfil temporal'});
+  assert.equal(unusedCampaign.status,201);
+  assert.equal(unusedProfile.status,201);
+  assert.equal((await request(`/api/identity/catalogs/campaigns/${campaign.body.data.id}`,'DELETE')).status,409);
+  assert.equal((await request('/api/identity/catalogs/profiles/1','DELETE')).status,409);
+  assert.equal((await request(`/api/identity/catalogs/campaigns/${unusedCampaign.body.data.id}`,'DELETE',undefined,userId)).status,403);
+  const scopedCampaign=await request('/api/identity/catalogs/campaigns','POST',{nombre:'Solo alcance'});
+  assert.equal(scopedCampaign.status,201);
+  assert.equal((await request(`/api/identity/users/${userId}/scopes`,'PUT',{scopes:[{tipo:'campana',valor:'Solo alcance'}]})).status,200);
+  assert.equal((await request(`/api/identity/catalogs/campaigns/${scopedCampaign.body.data.id}`,'DELETE')).status,409);
+  assert.equal((await request(`/api/identity/users/${userId}/scopes`,'PUT',{scopes:[]})).status,200);
+  assert.equal((await request(`/api/identity/catalogs/campaigns/${scopedCampaign.body.data.id}`,'DELETE')).status,200);
+  assert.equal((await request(`/api/identity/catalogs/campaigns/${unusedCampaign.body.data.id}`,'DELETE')).status,200);
+  assert.equal((await request(`/api/identity/catalogs/profiles/${unusedProfile.body.data.id}`,'DELETE')).status,200);
+  const catalogs=(await request('/api/identity/catalogs')).body.data;
+  assert(!catalogs.campaigns.some((item)=>item.id===unusedCampaign.body.data.id));
+  assert(!catalogs.profiles.some((item)=>item.id===unusedProfile.body.data.id));
+  assert(catalogs.campaigns.some((item)=>item.id===campaign.body.data.id));
   console.log('PASS HTTP identity: one account per DNI, import confirmation, multi-role, student-only DNI session, scoped users and courses, denied privilege escalation and last-admin safeguards.');
 })().catch((error)=>{console.error(error,serverError);process.exitCode=1;}).finally(()=>{
   server.kill();server.once('exit',()=>fs.rmSync(directory,{recursive:true,force:true}));

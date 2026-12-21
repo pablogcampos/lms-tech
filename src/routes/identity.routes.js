@@ -8,6 +8,7 @@ router.use(requireAuth);
 router.get('/catalogs', authorizePermission('users.read'), asyncHandler(async(req,res) => res.json({ok:true,data:await identity.catalogs(req.user)})));
 router.post('/catalogs/:kind', authorizePermission('settings.manage'), asyncHandler(async(req,res) => res.status(201).json({ok:true,data:await identity.saveCatalog(req.params.kind,null,req.body,req.user)})));
 router.put('/catalogs/:kind/:id', authorizePermission('settings.manage'), asyncHandler(async(req,res) => res.json({ok:true,data:await identity.saveCatalog(req.params.kind,Number(req.params.id),req.body,req.user)})));
+router.delete('/catalogs/:kind/:id', authorizePermission('settings.manage'), asyncHandler(async(req,res) => res.json({ok:true,data:await identity.deleteCatalog(req.params.kind,Number(req.params.id),req.user)})));
 router.put('/users/:id/roles', authorizePermission('roles.manage'), asyncHandler(async(req,res) => res.json({ok:true,data:await identity.setRoles(req.params.id,req.body,req.user)})));
 router.put('/users/:id/scopes', authorizePermission('roles.manage'), asyncHandler(async(req,res) => res.json({ok:true,data:await identity.setScopes(req.params.id,req.body,req.user)})));
 router.get('/users/:id/scopes', authorizePermission('roles.manage'), asyncHandler(async(req,res) => res.json({ok:true,data:await identity.getScopes(req.params.id)})));
