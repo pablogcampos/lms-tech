@@ -27,7 +27,10 @@ function updateHtmlTrackingUi(lesson, error = false) {
   button.disabled = blocked;
   button.setAttribute('aria-disabled', String(blocked));
   const floating = root.querySelector('[data-immersive-complete]');
-  if (floating) floating.disabled = blocked;
+  if (floating) {
+    floating.disabled = blocked;
+    floating.textContent = completed ? 'Paso completado' : seconds < minimum ? `Disponible en ${format(minimum - seconds)}` : 'Marcar como completado';
+  }
 }
 
 function queueHtmlTracking(state, event) {

@@ -25,6 +25,16 @@ const { PGlite } = require('@electric-sql/pglite');
     assert.equal((await sync(session2, 'tick')).visible_seconds, 23, 'a heartbeat is capped at 15 seconds');
     assert.equal((await sync(session2, 'stop')).active_session_id, null);
     assert.equal((await sync(session2, 'tick')).visible_seconds, 23, 'stopped sessions cannot add time');
+    await pg.exec("update html_step_tracking set visible_seconds=0, fractional_seconds=0 where usuario_id=100");
+    await sync(session1, 'start');
+    for (let i = 0; i < 60; i++) {
+      await pg.exec("update html_step_tracking set last_tick_at=clock_timestamp()-interval '4.9 seconds' where usuario_id=100");
+      await sync(session1, 'tick');
+    }
+    const nearMinimum = (await pg.query('select visible_seconds from html_step_tracking where usuario_id=100')).rows[0].visible_seconds;
+    assert.ok(nearMinimum >= 294 && nearMinimum <= 295, 'fractional seconds must carry over across heartbeats');
+    await pg.exec("update html_step_tracking set last_tick_at=clock_timestamp()-interval '6 seconds' where usuario_id=100");
+    assert.ok((await sync(session1, 'tick')).visible_seconds >= 300, 'five visible minutes must satisfy a five-minute minimum');
     const rights = (await pg.query("select has_function_privilege('anon','public.html_tracking_sync(bigint,bigint,uuid,text)','EXECUTE') anon,has_function_privilege('service_role','public.html_tracking_sync(bigint,bigint,uuid,text)','EXECUTE') service")).rows[0];
     assert.deepEqual(rights, { anon: false, service: true });
     console.log('PASS HTML tracking SQL: repeatable migration, timestamps, session takeover, capped heartbeat, stop and private RPC');

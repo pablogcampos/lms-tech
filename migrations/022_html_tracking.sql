@@ -13,10 +13,12 @@ create table if not exists public.html_step_tracking (
   first_access_at timestamptz not null default clock_timestamp(),
   last_access_at timestamptz not null default clock_timestamp(),
   visible_seconds integer not null default 0 check (visible_seconds >= 0),
+  fractional_seconds numeric(6,3) not null default 0 check (fractional_seconds >= 0 and fractional_seconds < 1),
   active_session_id uuid,
   last_tick_at timestamptz,
   primary key (usuario_id, leccion_id)
 );
+alter table public.html_step_tracking add column if not exists fractional_seconds numeric(6,3) not null default 0;
 create index if not exists html_step_tracking_lesson on public.html_step_tracking(leccion_id);
 alter table public.html_step_tracking enable row level security;
 revoke all on public.html_step_tracking from anon, authenticated;
@@ -31,7 +33,8 @@ language plpgsql security definer set search_path = '' as $$
 declare
   current_row public.html_step_tracking;
   v_now timestamptz := clock_timestamp();
-  elapsed integer;
+  elapsed numeric;
+  whole_seconds integer;
 begin
   if p_event not in ('start', 'tick', 'stop') or p_session_id is null then
     raise exception 'Evento de seguimiento HTML inválido';
@@ -49,8 +52,10 @@ begin
       last_tick_at = v_now, last_access_at = v_now
       where usuario_id = p_user_id and leccion_id = p_lesson_id returning * into current_row;
   elsif current_row.active_session_id = p_session_id then
-    elapsed := least(15, greatest(0, floor(extract(epoch from v_now - current_row.last_tick_at))::integer));
-    update public.html_step_tracking set visible_seconds = visible_seconds + elapsed,
+    elapsed := round(least(15, greatest(0, extract(epoch from v_now - current_row.last_tick_at))), 3);
+    whole_seconds := floor(current_row.fractional_seconds + elapsed);
+    update public.html_step_tracking set visible_seconds = visible_seconds + whole_seconds,
+      fractional_seconds = current_row.fractional_seconds + elapsed - whole_seconds,
       last_tick_at = case when p_event = 'stop' then null else v_now end,
       active_session_id = case when p_event = 'stop' then null else p_session_id end,
       last_access_at = v_now
