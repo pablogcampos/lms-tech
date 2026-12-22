@@ -1,8 +1,3 @@
-<style>
-#view-student-course-player [data-html-tracking-status]{font-size:12px;color:#48627e;font-weight:600;white-space:nowrap}
-#view-student-course-player .html-immersive [data-html-tracking-status]{color:#dce8f4}
-@media(max-width:700px){#view-student-course-player [data-html-tracking-status]{width:100%;text-align:center}}
-</style>
 <script>
 const HtmlTracking = { active: null, timer: null };
 
@@ -10,35 +5,11 @@ function htmlTrackingVisible() {
   return document.visibilityState === 'visible' && document.getElementById('view-student-course-player')?.classList.contains('active');
 }
 
-function updateHtmlTrackingUi(lesson, error = false) {
-  if (AppState.studentLessons[AppState.studentLessonIndex] !== lesson) return;
-  const root = getStudentPlayerContainer();
-  const label = root?.querySelector('[data-html-tracking-status]');
-  const button = root?.querySelector('.student-player-actions [onclick="completeHtmlLesson()"],.student-player-actions [onclick="completeStudentLesson()"]');
-  if (!label || !button) return;
-  const completed = Boolean(lesson.progreso?.completado || lesson.completada);
-  const seconds = Number(lesson.html_tracking?.visible_seconds || 0);
-  const minimum = Number(lesson.html_min_visible_seconds || 0);
-  const format = value => `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
-  label.textContent = error ? 'No se pudo guardar el tiempo. Reintentando…' : `${completed ? 'Completado' : lesson.html_tracking ? 'En progreso' : 'No iniciado'}${minimum ? ` · ${format(seconds)} / ${format(minimum)}` : ''}`;
-  const blocked = completed || seconds < minimum || (!HtmlTracking.active?.ready && !completed)
-    || (typeof studentLessonCompletionInFlight !== 'undefined' && studentLessonCompletionInFlight)
-    || (typeof HtmlViewer !== 'undefined' && HtmlViewer.saving);
-  button.disabled = blocked;
-  button.setAttribute('aria-disabled', String(blocked));
-  const floating = root.querySelector('[data-immersive-complete]');
-  if (floating) {
-    floating.disabled = blocked;
-    floating.textContent = completed ? 'Paso completado' : seconds < minimum ? `Disponible en ${format(minimum - seconds)}` : 'Marcar como completado';
-  }
-}
-
 function queueHtmlTracking(state, event) {
   const task = state.chain.then(async () => {
     const result = await CursosService.seguirHtml(state.lesson.id, state.session, event);
     state.ready = true;
     state.lesson.html_tracking = result;
-    if (HtmlTracking.active === state) updateHtmlTrackingUi(state.lesson);
     return result;
   });
   state.chain = task.catch(() => {});
@@ -51,14 +22,13 @@ function startHtmlTracking(lesson) {
   stopHtmlTracking();
   const state = { lesson, session: crypto.randomUUID(), chain: Promise.resolve(), ready: false, closed: false, busy: false };
   HtmlTracking.active = state;
-  updateHtmlTrackingUi(lesson);
-  queueHtmlTracking(state, 'start').catch(() => updateHtmlTrackingUi(lesson, true));
+  queueHtmlTracking(state, 'start').catch(() => {});
   HtmlTracking.timer = setInterval(async () => {
     if (HtmlTracking.active !== state || !htmlTrackingVisible()) { stopHtmlTracking(); return; }
     if (state.busy) return;
     state.busy = true;
     try { await queueHtmlTracking(state, state.ready ? 'tick' : 'start'); }
-    catch { updateHtmlTrackingUi(lesson, true); }
+    catch { /* El seguimiento no bloquea el avance del estudiante. */ }
     finally { state.busy = false; }
   }, 5000);
 }
@@ -71,13 +41,6 @@ function stopHtmlTracking() {
   HtmlTracking.timer = null;
   state.closed = true;
   queueHtmlTracking(state, 'stop').catch(() => {});
-}
-
-async function flushHtmlTracking(lessonId) {
-  const state = HtmlTracking.active;
-  if (!state || Number(state.lesson.id) !== Number(lessonId)) return null;
-  await queueHtmlTracking(state, state.ready ? 'tick' : 'start');
-  return state.session;
 }
 
 document.addEventListener('visibilitychange', () => {

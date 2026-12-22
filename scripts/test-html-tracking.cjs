@@ -11,6 +11,8 @@ const { PGlite } = require('@electric-sql/pglite');
     await pg.exec(migration);
     await pg.exec(migration);
     await pg.exec("insert into usuarios(id,usuario) values(100,'html-test'); insert into cursos(id,nombre,estado) values(100,'HTML','Publicado'); insert into modulos(id,curso_id,nombre,estado) values(100,100,'Módulo','Publicado'); insert into lecciones(id,modulo_id,titulo,tipo_contenido,estado,html_min_visible_seconds) values(100,100,'Genially','HTML','Publicado',60)");
+    await pg.exec(migration);
+    assert.equal((await pg.query('select html_min_visible_seconds from lecciones where id=100')).rows[0].html_min_visible_seconds,0);
     const session1 = '11111111-1111-4111-8111-111111111111';
     const session2 = '22222222-2222-4222-8222-222222222222';
     const sync = async (session, event) => (await pg.query('select (public.html_tracking_sync($1,$2,$3,$4)).*', [100,100,session,event])).rows[0];

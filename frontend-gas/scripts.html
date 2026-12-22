@@ -3047,7 +3047,7 @@ function findLesson(id) { for (const modulo of AppState.cursoActual.modulos) { c
 function openEditLessonModal(id) {
   const leccion = findLesson(id); if (!leccion) return;
   fillTutorEditor(leccion);
-  document.getElementById('lessonModalTitle').textContent = 'Editar paso'; document.getElementById('lessonId').value = leccion.id; document.getElementById('lessonModuleId').value = leccion.modulo_id; document.getElementById('lessonTitle').value = leccion.titulo || ''; document.getElementById('lessonType').value = leccion.tipo_contenido; document.getElementById('lessonDescription').value = leccion.descripcion || ''; document.getElementById('lessonText').value = leccion.contenido_texto || ''; document.getElementById('lessonUrl').value = leccion.url_externa || ''; document.getElementById('lessonUrlType').value = leccion.tipo_url || 'otro'; document.getElementById('lessonNewTab').checked = leccion.abrir_nueva_pestana; document.getElementById('lessonEmbedded').checked = leccion.mostrar_embebido; document.getElementById('lessonHtml').value = leccion.contenido_html || ''; document.getElementById('lessonHtmlMinMinutes').value = Number(leccion.html_min_visible_seconds || 0) / 60; document.getElementById('lessonDuration').value = leccion.tiempo_estimado_min || 0; document.getElementById('lessonRequirement').value = leccion.requisito_avance || 'Libre'; document.getElementById('lessonStatus').value = leccion.estado; document.getElementById('lessonScormPreview').classList.add('d-none'); document.getElementById('lessonScormMeta').textContent = 'Consultando paquete…'; renderLessonTypeFields(); AppState.lessonModal.show(); if(leccion.tipo_contenido==='SCORM')loadLessonScormPackage(leccion.id);
+  document.getElementById('lessonModalTitle').textContent = 'Editar paso'; document.getElementById('lessonId').value = leccion.id; document.getElementById('lessonModuleId').value = leccion.modulo_id; document.getElementById('lessonTitle').value = leccion.titulo || ''; document.getElementById('lessonType').value = leccion.tipo_contenido; document.getElementById('lessonDescription').value = leccion.descripcion || ''; document.getElementById('lessonText').value = leccion.contenido_texto || ''; document.getElementById('lessonUrl').value = leccion.url_externa || ''; document.getElementById('lessonUrlType').value = leccion.tipo_url || 'otro'; document.getElementById('lessonNewTab').checked = leccion.abrir_nueva_pestana; document.getElementById('lessonEmbedded').checked = leccion.mostrar_embebido; document.getElementById('lessonHtml').value = leccion.contenido_html || ''; document.getElementById('lessonDuration').value = leccion.tiempo_estimado_min || 0; document.getElementById('lessonRequirement').value = leccion.requisito_avance || 'Libre'; document.getElementById('lessonStatus').value = leccion.estado; document.getElementById('lessonScormPreview').classList.add('d-none'); document.getElementById('lessonScormMeta').textContent = 'Consultando paquete…'; renderLessonTypeFields(); AppState.lessonModal.show(); if(leccion.tipo_contenido==='SCORM')loadLessonScormPackage(leccion.id);
 }
 
 function renderLessonTypeFields() {
@@ -3078,7 +3078,7 @@ function getLessonPayload() {
     tipo_contenido: type,
     contenido_texto: type === 'Texto' || type === 'Evaluacion' ? document.getElementById('lessonText').value : '',
     contenido_html: type === 'HTML' ? document.getElementById('lessonHtml').value : '',
-    html_min_visible_seconds: type === 'HTML' ? Math.round(Number(document.getElementById('lessonHtmlMinMinutes').value || 0) * 60) : 0,
+    html_min_visible_seconds: 0,
     url_externa: type === 'URL' ? document.getElementById('lessonUrl').value.trim() || null : null,
     tipo_url: type === 'Video' ? 'video' : document.getElementById('lessonUrlType').value,
     abrir_nueva_pestana: type === 'URL' ? document.getElementById('lessonNewTab').checked : false,
@@ -3398,12 +3398,7 @@ function renderStudentCurrentAction(leccion) {
   if (leccion.es_actividad) return `<button class="btn btn-outline-info" onclick="openJourneyActivity(${AppState.studentLessonIndex})">${uiIcon('list-checks')} ${leccion.completada ? 'Ver actividad' : 'Completar actividad'}</button>`;
   const completed = isJourneyItemComplete(leccion);
   if (leccion.tipo_contenido === 'HTML') {
-    const minimum = Number(leccion.html_min_visible_seconds || 0);
-    const recorded = Number(leccion.html_tracking?.visible_seconds || 0);
-    const waiting = !completed && minimum > recorded;
-    const status = completed ? 'Completado' : leccion.html_tracking ? 'En progreso' : 'No iniciado';
-    const detail = minimum ? ` · ${Math.floor(recorded / 60)}:${String(recorded % 60).padStart(2, '0')} / ${Math.floor(minimum / 60)}:${String(minimum % 60).padStart(2, '0')}` : '';
-    return `<span data-html-tracking-status role="status">${status}${detail}</span><button type="button" class="btn btn-outline-success" ${completed || waiting ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()">${uiIcon('circle-check')} ${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
+    return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()">${uiIcon('circle-check')} ${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
   }
   return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()">${uiIcon('circle-check')} ${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
 }
@@ -3729,7 +3724,7 @@ function renderStudentCourseOutline() {
     const moduleTitle = lesson.modulo_nombre || 'Modulo';
     const heading = moduleTitle !== lastModule ? `<div class="student-outline-module">${escapeHtml(moduleTitle)}</div>` : '';
     lastModule = moduleTitle;
-    return `${heading}<button class="student-outline-step ${index === AppState.studentLessonIndex ? 'active' : ''}" type="button" onclick="selectStudentLesson(${index})"><span>${index + 1}</span><div><strong>${escapeHtml(lesson.titulo)}</strong><small>${escapeHtml(lesson.tipo_contenido)} · ${lesson.tiempo_estimado_min || 0} min</small></div>${lesson.progreso && lesson.progreso.completado ? '<i class="fa-solid fa-circle-check"></i>' : ''}</button>`;
+    return `${heading}<button class="student-outline-step ${index === AppState.studentLessonIndex ? 'active' : ''}" type="button" onclick="selectStudentLesson(${index})"><span>${index + 1}</span><div><strong>${escapeHtml(lesson.titulo)}</strong><small>${escapeHtml(lesson.tipo_contenido)}${lesson.tipo_contenido==='HTML'?'':` · ${lesson.tiempo_estimado_min || 0} min`}</small></div>${lesson.progreso && lesson.progreso.completado ? '<i class="fa-solid fa-circle-check"></i>' : ''}</button>`;
   }).join('');
 }
 
@@ -3740,7 +3735,7 @@ function renderStudentJourneyOutline() {
     const heading = moduleTitle !== lastModule ? `<div class="student-outline-module">${escapeHtml(moduleTitle)}</div>` : '';
     lastModule = moduleTitle;
     const completed = item.completada || (item.progreso && item.progreso.completado);
-    const type = item.es_actividad ? item.tipo_actividad : `${item.tipo_contenido} / ${item.tiempo_estimado_min || 0} min`;
+    const type = item.es_actividad ? item.tipo_actividad : item.tipo_contenido === 'HTML' ? 'HTML' : `${item.tipo_contenido} / ${item.tiempo_estimado_min || 0} min`;
     return `${heading}<button class="student-outline-step ${index === AppState.studentLessonIndex ? 'active' : ''} ${item.bloqueado ? 'locked' : ''}" type="button" onclick="selectStudentLesson(${index})"><span>${item.bloqueado ? '<i class="fa-solid fa-lock"></i>' : index + 1}</span><div><strong>${escapeHtml(item.titulo)}</strong><small>${escapeHtml(type)}</small></div>${completed ? '<i class="fa-solid fa-circle-check"></i>' : ''}</button>`;
   }).join('');
 }
@@ -3778,8 +3773,7 @@ async function completeStudentLesson() {
   try {
     let savedProgress = null;
     if (shouldPersist) {
-      const htmlSessionId = lesson.tipo_contenido === 'HTML' && typeof flushHtmlTracking === 'function' ? await flushHtmlTracking(lesson.id) : null;
-      savedProgress = await CursosService.completarLeccion(lesson.id, true, htmlSessionId);
+      savedProgress = await CursosService.completarLeccion(lesson.id, true);
       if (!savedProgress || savedProgress.completado !== true) {
         throw new Error('El servidor no confirmó que el paso quedó completado. Vuelve a intentarlo.');
       }

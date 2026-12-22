@@ -432,11 +432,7 @@ const prepareLeccionPayload = (payload) => {
   assertEstado(clean.estado);
   if (clean.tipo_contenido && !TIPOS_CONTENIDO.includes(clean.tipo_contenido)) throw new AppError('Tipo de contenido invalido', 400);
   if (clean.tipo_contenido === 'HTML' || clean.contenido_html !== undefined) clean.contenido_html = sanitizeEmbeddedHtml(clean.contenido_html);
-  if (clean.html_min_visible_seconds !== undefined) {
-    const seconds = Number(clean.html_min_visible_seconds);
-    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 86400) throw new AppError('El tiempo mínimo HTML debe estar entre 0 y 1440 minutos', 400);
-    clean.html_min_visible_seconds = clean.tipo_contenido === 'HTML' ? seconds : 0;
-  }
+  clean.html_min_visible_seconds = 0;
   if (clean.url_externa) {
     try { new URL(clean.url_externa); } catch (error) { throw new AppError('La URL no es valida', 400); }
   }

@@ -6,6 +6,7 @@ do $$ begin
       check (html_min_visible_seconds between 0 and 86400);
   end if;
 end $$;
+update public.lecciones set html_min_visible_seconds = 0 where html_min_visible_seconds <> 0;
 
 create table if not exists public.html_step_tracking (
   usuario_id bigint not null references public.usuarios(id) on delete cascade,
