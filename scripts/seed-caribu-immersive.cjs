@@ -45,7 +45,12 @@ function sourceHash(courseName, material, question, alternative) {
 
 async function seed(client) {
   if (BANK.length !== 10 || BANK.some(q => q[1].length !== 3 || q[2] < 1 || q[2] > 3)) throw new Error('Caribú: banco inválido');
-  const course = requireOne((await client.query('select id,nombre,creado_por from public.cursos where nombre=$1', [COURSE])).rows, 'curso');
+  const courseMatches = (await client.query('select id,nombre,creado_por from public.cursos where nombre=$1', [COURSE])).rows;
+  if (!courseMatches.length) {
+    const candidates = (await client.query("select id,nombre from public.cursos where nombre ilike '%carib%' order by id limit 20")).rows;
+    throw new Error(`Caribú: curso exacto ausente; candidatos ${JSON.stringify(candidates)}`);
+  }
+  const course = requireOne(courseMatches, 'curso');
   const module = requireOne((await client.query('select id,nombre from public.modulos where curso_id=$1 and nombre in ($2,$3)', [course.id, MODULE, `Módulo 1: ${MODULE}`])).rows, 'módulo');
   const lessons = (await client.query('select id,titulo,orden,tipo_contenido from public.lecciones where modulo_id=$1 order by orden,id', [module.id])).rows;
   if (lessons.length !== 2 || lessons.some((l,i) => l.titulo !== LESSONS[i] || l.tipo_contenido !== 'HTML')) throw new Error(`Caribú: los dos pasos HTML no coinciden (curso ${course.id}, módulo ${module.id})`);
