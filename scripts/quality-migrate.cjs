@@ -63,7 +63,8 @@ async function migrate(client){
   await client.query(immersiveSql);
   // Seed only the explicitly requested Caribú assessment in the production Railway environment.
   if(process.env.RAILWAY_PROJECT_ID==='fbb95522-f806-4fd7-aa1b-6d960b1f9aa0'&&process.env.RAILWAY_ENVIRONMENT_ID==='20aefff9-4888-4253-afa8-29c582348778'){
-   await require('./seed-caribu-immersive.cjs').seed(client);
+   try{await require('./seed-caribu-immersive.cjs').seed(client);}
+   catch(error){console.error('Caribú seed: '+String(error.message).slice(0,250));throw error;}
   }
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
