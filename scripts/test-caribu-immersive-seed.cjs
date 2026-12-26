@@ -18,13 +18,15 @@ const { sourceHash: appHash } = require('../src/services/immersive-feedback.serv
     insert into cursos values(10,'Migración de Pre a Post | Movistar Caribú',null);
     insert into modulos values(20,10,'Producto, promociones y proceso de venta');
     insert into lecciones values(30,20,'Conocimiento de producto y promociones Caribú',null,'Material de producto',null,'HTML',1),(31,20,'Proceso de llamada comercial Caribú',null,'Material de proceso',null,'HTML',2);
+    insert into evaluaciones(id,curso_id,modulo_id,orden,titulo,estado,modalidad) values(99,10,20,3,'Evaluación de conocimientos Caribú','Publicada','Tradicional');
   `);
   const first = await seed(db);
   assert.equal(first.evaluationId, 1);
   const second = await seed(db);
   assert.deepEqual(second, first);
   const q = async sql => (await db.query(sql)).rows;
-  assert.equal((await q('select count(*)::int as n from evaluaciones'))[0].n, 1);
+  assert.equal((await q('select count(*)::int as n from evaluaciones'))[0].n, 2);
+  assert.equal((await q("select estado from evaluaciones where id=99"))[0].estado, 'Publicada');
   assert.equal((await q('select count(*)::int as n from evaluacion_preguntas'))[0].n, 10);
   assert.equal((await q('select count(*)::int as n from evaluacion_opciones'))[0].n, 30);
   assert.equal((await q('select count(*)::int as n from evaluacion_feedback_ia'))[0].n, 30);

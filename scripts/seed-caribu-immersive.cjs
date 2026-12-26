@@ -6,7 +6,8 @@ const { validate } = require('../src/services/immersive-feedback.service');
 
 const COURSE = 'Migración de Pre a Post | Movistar Caribú';
 const MODULE = 'Producto, promociones y proceso de venta';
-const TITLE = 'Evaluación de conocimientos Caribú';
+const TITLE = 'Evaluación inmersiva Caribú';
+const LEGACY_TITLE = 'Evaluación de conocimientos Caribú';
 const LESSONS = ['Conocimiento de producto y promociones Caribú', 'Proceso de llamada comercial Caribú'];
 
 function requireOne(rows, label) {
@@ -57,8 +58,8 @@ async function seed(client) {
   const lessons = (await client.query('select id,titulo,orden,tipo_contenido from public.lecciones where modulo_id=$1 order by orden,id', [module.id])).rows;
   if (lessons.length !== 2 || lessons.some((l,i) => l.titulo !== LESSONS[i] || l.tipo_contenido !== 'HTML')) throw new Error(`Caribú: los dos pasos HTML no coinciden: ${JSON.stringify(lessons)}`);
   const existing = (await client.query('select id,titulo,estado,modalidad,curso_id,modulo_id,leccion_id,ubicacion,orden from public.evaluaciones where modulo_id=$1 for update', [module.id])).rows;
-  if (existing.length > 1 || (existing.length === 1 && existing[0].titulo !== TITLE)) throw new Error(`Caribú: el módulo ${module.id} ya tiene otra evaluación`);
-  let evaluation = existing[0];
+  if (existing.some(e => ![TITLE,LEGACY_TITLE].includes(e.titulo)) || existing.filter(e => e.titulo === TITLE).length > 1 || existing.filter(e => e.titulo === LEGACY_TITLE).length > 1) throw new Error(`Caribú: evaluaciones ambiguas en el módulo ${module.id}`);
+  let evaluation = existing.find(e => e.titulo === TITLE);
   if (evaluation && (evaluation.modalidad !== 'Inmersiva' || evaluation.estado !== 'Borrador' || Number(evaluation.leccion_id) !== Number(lessons[1].id))) {
     const attempts = (await client.query('select count(*)::int as n from public.evaluacion_intentos where evaluacion_id=$1', [evaluation.id])).rows[0].n;
     throw new Error(`Caribú: evaluación existente ${JSON.stringify(evaluation)}, intentos ${attempts}; no se modificó`);
