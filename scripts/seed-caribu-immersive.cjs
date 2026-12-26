@@ -4,7 +4,7 @@ const sanitize = require('sanitize-html');
 const BANK = require('./caribu-bank.cjs');
 const { validate } = require('../src/services/immersive-feedback.service');
 
-const COURSE = 'Fundamentos comerciales | Movistar Caribú';
+const COURSE = 'Migración de Pre a Post | Movistar Caribú';
 const MODULE = 'Producto, promociones y proceso de venta';
 const TITLE = 'Evaluación de conocimientos Caribú';
 const LESSONS = ['Conocimiento de producto y promociones Caribú', 'Proceso de llamada comercial Caribú'];
@@ -51,13 +51,18 @@ async function seed(client) {
     throw new Error(`Caribú: curso exacto ausente; candidatos ${JSON.stringify(candidates)}`);
   }
   const course = requireOne(courseMatches, 'curso');
-  const module = requireOne((await client.query('select id,nombre from public.modulos where curso_id=$1 and nombre in ($2,$3)', [course.id, MODULE, `Módulo 1: ${MODULE}`])).rows, 'módulo');
+  const moduleMatches = (await client.query('select id,nombre from public.modulos where curso_id=$1 and nombre in ($2,$3)', [course.id, MODULE, `Módulo 1: ${MODULE}`])).rows;
+  if (!moduleMatches.length) throw new Error(`Caribú: módulo ausente; módulos ${JSON.stringify((await client.query('select id,nombre from public.modulos where curso_id=$1 order by id', [course.id])).rows)}`);
+  const module = requireOne(moduleMatches, 'módulo');
   const lessons = (await client.query('select id,titulo,orden,tipo_contenido from public.lecciones where modulo_id=$1 order by orden,id', [module.id])).rows;
-  if (lessons.length !== 2 || lessons.some((l,i) => l.titulo !== LESSONS[i] || l.tipo_contenido !== 'HTML')) throw new Error(`Caribú: los dos pasos HTML no coinciden (curso ${course.id}, módulo ${module.id})`);
+  if (lessons.length !== 2 || lessons.some((l,i) => l.titulo !== LESSONS[i] || l.tipo_contenido !== 'HTML')) throw new Error(`Caribú: los dos pasos HTML no coinciden: ${JSON.stringify(lessons)}`);
   const existing = (await client.query('select id,titulo,estado,modalidad,curso_id,modulo_id,leccion_id,ubicacion,orden from public.evaluaciones where modulo_id=$1 for update', [module.id])).rows;
   if (existing.length > 1 || (existing.length === 1 && existing[0].titulo !== TITLE)) throw new Error(`Caribú: el módulo ${module.id} ya tiene otra evaluación`);
   let evaluation = existing[0];
-  if (evaluation && (evaluation.modalidad !== 'Inmersiva' || evaluation.estado !== 'Borrador' || Number(evaluation.leccion_id) !== Number(lessons[1].id))) throw new Error(`Caribú: la evaluación existente ${evaluation.id} requiere revisión; no se modificó`);
+  if (evaluation && (evaluation.modalidad !== 'Inmersiva' || evaluation.estado !== 'Borrador' || Number(evaluation.leccion_id) !== Number(lessons[1].id))) {
+    const attempts = (await client.query('select count(*)::int as n from public.evaluacion_intentos where evaluacion_id=$1', [evaluation.id])).rows[0].n;
+    throw new Error(`Caribú: evaluación existente ${JSON.stringify(evaluation)}, intentos ${attempts}; no se modificó`);
+  }
   if (!evaluation) {
     const order = (await client.query(`select max(orden) as n from (
       select orden from public.lecciones where modulo_id=$1 union all
