@@ -1,6 +1,8 @@
 const service = require('../services/evaluaciones.service');
 const supabase = require('../services/supabase.service');
 const AppError = require('../utils/AppError');
+const immersiveFeedback=require('../services/immersive-feedback.service');
+const immersiveAttempt=require('../services/immersive-attempt.service');
 
 const ok = (res, data, message) => res.json({ ok: true, message, data });
 
@@ -14,6 +16,12 @@ module.exports = {
   duplicar: async (req, res) => res.status(201).json({ ok: true, data: await service.duplicate(req.user, req.params.id) }),
   iniciarIntento: async (req, res) => res.status(201).json({ ok: true, data: await service.startAttempt(req.user, req.params.id) }),
   enviarIntento: async (req, res) => ok(res, await service.submitAttempt(req.user, req.params.id, req.params.intentoId, req.body.respuestas), 'Evaluacion enviada'),
+  listarFeedback: async(req,res)=>ok(res,await immersiveFeedback.rows(req.user,req.params.id)),
+  generarFeedback: async(req,res)=>ok(res,await immersiveFeedback.generate(req.user,req.params.id,req.params.preguntaOrden,req.params.opcionOrden)),
+  guardarFeedback: async(req,res)=>ok(res,await immersiveFeedback.save(req.user,req.params.id,req.params.preguntaOrden,req.params.opcionOrden,req.body)),
+  estadoInmersivo: async(req,res)=>ok(res,await immersiveAttempt.state(req.user,req.params.id,req.params.intentoId)),
+  confirmarInmersivo: async(req,res)=>ok(res,await immersiveAttempt.confirm(req.user,req.params.id,req.params.intentoId,req.body)),
+  finalizarInmersivo: async(req,res)=>ok(res,await immersiveAttempt.finish(req.user,req.params.id,req.params.intentoId)),
   resultados: async (req, res) => ok(res, await service.results(req.user, req.params.id)),
   calificarRespuesta: async (req, res) => ok(res, await service.gradeAnswer(req.user, req.params.id, req.body), 'Respuesta calificada'),
   listarForos: async (req, res) => ok(res, await service.listForums(req.user)),

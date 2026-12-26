@@ -5,6 +5,7 @@ const certificateSql=fs.readFileSync(path.join(__dirname,'../database/014_certif
 const identitySql=fs.readFileSync(path.join(__dirname,'../migrations/20261214_lms_identity_rbac.sql'),'utf8');
 const scormSql=fs.readFileSync(path.join(__dirname,'../migrations/021_scorm_12.sql'),'utf8');
 const htmlTrackingSql=fs.readFileSync(path.join(__dirname,'../migrations/022_html_tracking.sql'),'utf8');
+const immersiveSql=fs.readFileSync(path.join(__dirname,'../migrations/023_immersive_evaluations.sql'),'utf8');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -59,6 +60,7 @@ async function migrate(client){
   await client.query(identitySql);
   await client.query(scormSql);
   await client.query(htmlTrackingSql);
+  await client.query(immersiveSql);
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
   const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");
@@ -73,6 +75,9 @@ async function migrate(client){
   const htmlRights=await client.query("select has_table_privilege('anon','public.html_step_tracking','SELECT') as anon,has_table_privilege('service_role','public.html_step_tracking','SELECT,INSERT,UPDATE') as service");
   const htmlFunction=await client.query("select has_function_privilege('anon','public.html_tracking_sync(bigint,bigint,uuid,text)','EXECUTE') as anon,has_function_privilege('service_role','public.html_tracking_sync(bigint,bigint,uuid,text)','EXECUTE') as service");
   if(htmlRights.rows[0]?.anon||!htmlRights.rows[0]?.service||htmlFunction.rows[0]?.anon||!htmlFunction.rows[0]?.service)throw Object.assign(Error('Private HTML tracking required'),{code:'HTML_TRACKING_GRANTS'});
+  const immersiveRights=await client.query("select has_table_privilege('anon','public.evaluacion_feedback_ia','SELECT') as anon,has_table_privilege('authenticated','public.evaluacion_feedback_ia','SELECT') as authenticated,has_table_privilege('service_role','public.evaluacion_feedback_ia','SELECT,INSERT,UPDATE') as service");
+  const immersiveFunction=await client.query("select has_function_privilege('anon','public.evaluacion_immersive_confirm(bigint,bigint,bigint,bigint,bigint,bigint[],text)','EXECUTE') as anon,has_function_privilege('service_role','public.evaluacion_immersive_confirm(bigint,bigint,bigint,bigint,bigint,bigint[],text)','EXECUTE') as service");
+  if(immersiveRights.rows[0]?.anon||immersiveRights.rows[0]?.authenticated||!immersiveRights.rows[0]?.service||immersiveFunction.rows[0]?.anon||!immersiveFunction.rows[0]?.service)throw Object.assign(Error('Private immersive evaluations required'),{code:'IMMERSIVE_GRANTS'});
   await client.query("notify pgrst, 'reload schema'");
   await client.query('commit');
  }catch(error){await client.query('rollback');throw error;}
@@ -92,6 +97,7 @@ async function restCheck(){
   outcomes.push(await db.from('scorm_attempts').select('id',{head:true,count:'exact'}).limit(0));
   outcomes.push(await db.from('scorm_sessions').select('id',{head:true,count:'exact'}).limit(0));
   outcomes.push(await db.from('html_step_tracking').select('leccion_id',{head:true,count:'exact'}).limit(0));
+  outcomes.push(await db.from('evaluacion_feedback_ia').select('id',{head:true,count:'exact'}).limit(0));
   if(outcomes.every(r=>!r.error))return;
   await new Promise(resolve=>setTimeout(resolve,2000));
  }

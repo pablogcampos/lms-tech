@@ -16,4 +16,18 @@ async function answer(message) {
   if(!text)throw new AppError('La IA no pudo generar una respuesta. Consulta al formador.',502);
   return text.split(/\s+/).slice(0,100).join(' ');
 }
-module.exports={answer};
+async function generateStructured(prompt) {
+  if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL) throw new AppError('La IA requiere GEMINI_API_KEY y GEMINI_MODEL.',503);
+  let response;
+  try {
+    response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(process.env.GEMINI_MODEL)+':generateContent',{
+      method:'POST',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
+      body:JSON.stringify({systemInstruction:{parts:[{text:'Eres un diseñador instruccional de Techcenter+ Learning. Devuelve solo JSON válido. Usa exclusivamente el material de referencia proporcionado; si es insuficiente, indica requiere_revision=true. No cambies la respuesta correcta ni incluyas HTML, código o enlaces.'}]},contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:1400,responseMimeType:'application/json'}})
+    });
+  } catch { throw new AppError('La IA no respondió a tiempo. Intenta de nuevo.',502); }
+  if (!response.ok) throw new AppError(response.status===429?'La IA alcanzó su límite temporal.':'No se pudo consultar Gemini.',response.status===429?429:502);
+  const body=await response.json().catch(()=>({}));
+  const raw=body.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+  try { return JSON.parse(raw); } catch { throw new AppError('Gemini no devolvió una retroalimentación válida.',502); }
+}
+module.exports={answer,generateStructured};

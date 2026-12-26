@@ -178,7 +178,9 @@ const detail = async (user, id) => {
   const evaluation = await getEvaluation(id);
   await assertCourseAccess(user, evaluation.curso_id);
   if (roleName(user) === 'Estudiante' && evaluation.estado !== 'Publicada') throw new AppError('Evaluacion no disponible', 404);
-  const questions = await getQuestions(id, isManager(user));
+  const visibleQuestions = await getQuestions(id, isManager(user));
+  const questions = roleName(user)==='Estudiante' && evaluation.modalidad==='Inmersiva'
+    ? visibleQuestions.map(({explicacion,criterios_evaluacion,guia_instructor,...question})=>question) : visibleQuestions;
   let attempts = [];
   if (roleName(user) === 'Estudiante') {
     const result = await supabase.from('evaluacion_intentos').select('*').eq('evaluacion_id', id).eq('usuario_id', user.id).order('numero_intento', { ascending: false });
@@ -197,6 +199,7 @@ const normalizeEvaluation = (payload) => ({
   curso_id: Number(payload.curso_id), modulo_id: payload.modulo_id ? Number(payload.modulo_id) : null, leccion_id: payload.leccion_id ? Number(payload.leccion_id) : null,
   orden: payload.orden ? Number(payload.orden) : null,
   titulo: String(payload.titulo || '').trim(), descripcion: payload.descripcion || null, ubicacion: payload.ubicacion || 'FinModulo', estado: payload.estado || 'Borrador',
+  modalidad: payload.modalidad === 'Inmersiva' ? 'Inmersiva' : 'Tradicional', retroalimentacion_momento: payload.retroalimentacion_momento === 'Inmediata' ? 'Inmediata' : 'AlFinal',
   fecha_inicio: normalizeDate(payload.fecha_inicio), fecha_limite: normalizeDate(payload.fecha_limite), tiempo_limite_min: payload.tiempo_limite_min ? Number(payload.tiempo_limite_min) : null,
   intentos_permitidos: Math.max(1, Number(payload.intentos_permitidos || 1)), puntaje_minimo: Number(payload.puntaje_minimo ?? 70),
   mostrar_resultado: payload.mostrar_resultado !== false, mostrar_correctas: Boolean(payload.mostrar_correctas), permitir_retroalimentacion: payload.permitir_retroalimentacion !== false,
@@ -262,7 +265,8 @@ const replaceQuestions = async (evaluationId, questions = [], preserveHistory = 
   for (let index = 0; index < questions.length; index += 1) {
     const question = questions[index];
     if (!question.enunciado || !question.tipo) throw new AppError('Cada pregunta requiere enunciado y tipo', 400);
-    const questionPayload = { enunciado: question.enunciado, tipo: question.tipo, puntaje: Number(question.puntaje || 1), explicacion: question.explicacion || null, criterios_evaluacion: question.criterios_evaluacion || null, guia_instructor: question.guia_instructor || null, calificacion_parcial: Boolean(question.calificacion_parcial), orden: index + 1, activo: question.activo !== false };
+    if (question.recurso_url && !/^https:\/\//i.test(question.recurso_url)) throw new AppError('El recurso visual debe usar HTTPS',400);
+    const questionPayload = { enunciado: question.enunciado, tipo: question.tipo, puntaje: Number(question.puntaje || 1), recurso_url: question.recurso_url || null, explicacion: question.explicacion || null, criterios_evaluacion: question.criterios_evaluacion || null, guia_instructor: question.guia_instructor || null, calificacion_parcial: Boolean(question.calificacion_parcial), orden: index + 1, activo: question.activo !== false };
     let data;
     if (preserveHistory && question.id) {
       await updateRows('evaluacion_preguntas', questionPayload, (query) => query.eq('id', question.id).eq('evaluacion_id', evaluationId));
@@ -279,7 +283,9 @@ const replaceQuestions = async (evaluationId, questions = [], preserveHistory = 
 
 const create = async (user, payload) => {
   if (!isManager(user)) throw new AppError('No tienes permisos para crear evaluaciones', 403);
+  if (payload.modalidad && !['Tradicional','Inmersiva'].includes(payload.modalidad)) throw new AppError('Modalidad no válida',400);
   const clean = normalizeEvaluation(payload);
+  if (clean.modalidad === 'Inmersiva' && clean.estado === 'Publicada') throw new AppError('Guarda la evaluación como borrador, genera y aprueba las retroalimentaciones antes de publicar', 400);
   if(clean.estado==='Publicada'&&user.permissions)rbac.assertPermission(user,'assessments.publish');
   if (!clean.curso_id || !clean.titulo) throw new AppError('Curso y titulo son obligatorios', 400);
   await assertCourseAccess(user, clean.curso_id);
@@ -293,16 +299,25 @@ const create = async (user, payload) => {
 };
 
 const update = async (user, id, payload) => {
+  if (payload.modalidad && !['Tradicional','Inmersiva'].includes(payload.modalidad)) throw new AppError('Modalidad no válida',400);
   const current = await getEvaluation(id);
   await assertCourseAccess(user, current.curso_id);
   const clean = normalizeEvaluation({ ...current, ...payload });
+  const questionsChanged = Boolean(payload.preguntas) && JSON.stringify(payload.preguntas.map((q) => [q.enunciado,q.tipo,Number(q.puntaje),q.recurso_url||null,q.explicacion||null,(q.opciones||[]).map((o) => [o.texto,Boolean(o.es_correcta)])])) !== JSON.stringify((await getQuestions(id,true)).map((q) => [q.enunciado,q.tipo,Number(q.puntaje),q.recurso_url||null,q.explicacion||null,(q.opciones||[]).map((o) => [o.texto,Boolean(o.es_correcta)])]));
+  if (clean.modalidad === 'Inmersiva' && clean.estado === 'Publicada') {
+    if (Number(clean.curso_id)!==Number(current.curso_id)) throw new AppError('Guarda el cambio de curso como borrador y actualiza las retroalimentaciones',400);
+    if (questionsChanged) throw new AppError('Guarda los cambios como borrador y actualiza las retroalimentaciones antes de publicar', 400);
+    await require('./immersive-feedback.service').assertReady(user,id);
+  }
   if(clean.estado==='Publicada'&&current.estado!=='Publicada'&&user.permissions)rbac.assertPermission(user,'assessments.publish');
   await assertCourseAccess(user, clean.curso_id);
   const { count: attemptCount, error: attemptsError } = await supabase.from('evaluacion_intentos').select('id', { count: 'exact', head: true }).eq('evaluacion_id', id);
   fail(attemptsError);
+  if (attemptCount > 0 && clean.modalidad !== (current.modalidad || 'Tradicional')) throw new AppError('No se puede cambiar la modalidad de una evaluación con intentos',409);
+  if (clean.modalidad === 'Inmersiva' && questionsChanged && attemptCount > 0 && clean.estado !== 'Publicada') throw new AppError('No se pueden cambiar las preguntas de una evaluación inmersiva que ya tiene intentos',409);
   if (clean.modulo_id && Number(clean.modulo_id) !== Number(current.modulo_id) && !payload.orden) clean.orden = await courseSequence.nextOrder(clean.modulo_id);
   await updateRows('evaluaciones', { ...clean, nombre: clean.titulo, updated_at: new Date().toISOString() }, (query) => query.eq('id', id));
-  if (payload.preguntas) await replaceQuestions(id, payload.preguntas, attemptCount > 0);
+  if (questionsChanged) await replaceQuestions(id, payload.preguntas, attemptCount > 0);
   return detail(user, id);
 };
 
@@ -364,6 +379,7 @@ const recalculateAttempt = async (attemptId) => {
 
 const submitAttempt = async (user, evaluationId, attemptId, submittedAnswers) => {
   const evaluation = await detail(user, evaluationId);
+  if (evaluation.modalidad === 'Inmersiva') throw new AppError('Confirma cada pregunta desde la evaluación inmersiva', 409);
   const { data: attempt, error } = await supabase.from('evaluacion_intentos').select('*').eq('id', attemptId).eq('evaluacion_id', evaluationId).eq('usuario_id', user.id).maybeSingle();
   fail(error);
   if (!attempt || attempt.estado !== 'EnProgreso') throw new AppError('El intento no esta disponible para envio', 409);
@@ -516,4 +532,4 @@ const assertLessonUnlocked = async (userId, lessonId) => {
 
 const assertActivityUnlocked = async (userId, courseId, activityType, activityId) => assertJourneyUnlocked(userId, courseId, (item) => item.tipo === 'Actividad' && item.activity.tipo_actividad === activityType && Number(item.activity.id) === Number(activityId));
 
-module.exports = { list, listStudent, detail, create, update, remove, reorder, duplicate, startAttempt, submitAttempt, results, gradeAnswer, listForums, getForum, forumDetail, saveForum, removeForum, reorderForum, respondForum, forumResults, gradeForum, moderateForum, courseActivities, assertLessonUnlocked };
+module.exports = { list, listStudent, detail, create, update, remove, reorder, duplicate, startAttempt, submitAttempt, recalculateAttempt, results, gradeAnswer, listForums, getForum, forumDetail, saveForum, removeForum, reorderForum, respondForum, forumResults, gradeForum, moderateForum, courseActivities, assertLessonUnlocked };

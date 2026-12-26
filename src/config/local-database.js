@@ -20,7 +20,7 @@ const seed = () => ({
   cursos: [{ id: 1, nombre: 'Induccion a Techcenter+', categoria: 'General', descripcion: 'Curso de demostracion local.', estado: 'Publicado', created_at: new Date().toISOString() }],
   modulos: [{ id: 1, curso_id: 1, nombre: 'Bienvenida', orden: 1 }],
   lecciones: [{ id: 1, modulo_id: 1, titulo: 'Conoce la plataforma', contenido: 'Esta es una instalacion local con datos simulados.', orden: 1 }],
-  recursos: [], scorm_packages: [], scorm_attempts: [], scorm_sessions: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [],
+  recursos: [], scorm_packages: [], scorm_attempts: [], scorm_sessions: [], evaluaciones: [], evaluacion_preguntas: [], evaluacion_opciones: [], evaluacion_respuestas: [], evaluacion_intentos: [], evaluacion_feedback_ia: [],
   foros_evaluables: [], foro_respuestas: [], curso_asignaciones: [], progreso_lecciones: [], html_step_tracking: [], certificados: [], certificado_plantillas: [], certificado_firmantes: [], certificado_firmas_auditoria: [],
   home_page_config: [],
   usuario_roles: [{usuario_id:1,rol_id:1}], lms_usuario_alcances: [], lms_acceso_auditoria: [],
@@ -44,7 +44,7 @@ const read = () => {
   }
   const data = JSON.parse(fs.readFileSync(databasePath, 'utf8'));
   const fresh = seed();
-  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos','scorm_packages','scorm_attempts','scorm_sessions','html_step_tracking'])if(!Array.isArray(data[key]))data[key]=fresh[key] || [];
+  for(const key of ['usuario_roles','lms_usuario_alcances','lms_acceso_auditoria','perfiles_laborales','lms_campanas','lms_permisos','lms_rol_permisos','scorm_packages','scorm_attempts','scorm_sessions','html_step_tracking','evaluacion_feedback_ia'])if(!Array.isArray(data[key]))data[key]=fresh[key] || [];
   for(const role of fresh.roles)if(!data.roles.some(item=>item.nombre===role.nombre))data.roles.push(role);
   return data;
 };
@@ -61,7 +61,7 @@ const defaults = (table) => ({
   evaluacion_intentos: {estado:'EnProgreso',iniciado_at:new Date().toISOString(),puntaje_obtenido:0,puntaje_total:0,porcentaje:0},
   evaluacion_preguntas: {activo:true,puntaje:1,orden:1,calificacion_parcial:false},
   evaluacion_opciones: {es_correcta:false,orden:1},
-  evaluaciones: {estado:'Borrador',intentos_permitidos:1,puntaje_minimo:70,mostrar_resultado:true,permitir_reintentos:true},
+  evaluaciones: {estado:'Borrador',modalidad:'Tradicional',retroalimentacion_momento:'AlFinal',intentos_permitidos:1,puntaje_minimo:70,mostrar_resultado:true,permitir_reintentos:true},
   certificados: {emitido_at:new Date().toISOString()},
 }[table] || {});
 
@@ -134,6 +134,27 @@ class LocalQuery {
 module.exports = {
   from: (table) => new LocalQuery(table),
   rpc: async (name,args) => {
+    if(name==='evaluacion_immersive_confirm'||name==='evaluacion_immersive_finish'){
+      const data=read(),attempt=data.evaluacion_intentos.find(x=>valueEquals(x.id,args.p_attempt_id)&&valueEquals(x.evaluacion_id,args.p_evaluation_id)&&valueEquals(x.usuario_id,args.p_user_id)),evaluation=data.evaluaciones.find(x=>valueEquals(x.id,args.p_evaluation_id));
+      const invalid=message=>({data:null,error:{message}});
+      if(!attempt||attempt.estado!=='EnProgreso'||evaluation?.modalidad!=='Inmersiva')return invalid('Intento no disponible');
+      const questions=data.evaluacion_preguntas.filter(q=>valueEquals(q.evaluacion_id,evaluation.id)&&q.activo!==false).sort((a,b)=>a.orden-b.orden);
+      const answers=data.evaluacion_respuestas.filter(r=>valueEquals(r.intento_id,attempt.id));
+      if(name==='evaluacion_immersive_finish'){
+        if(answers.length!==questions.length&&!(evaluation.tiempo_limite_min&&Date.now()>new Date(attempt.iniciado_at).getTime()+Number(evaluation.tiempo_limite_min)*60000))return invalid('Confirma todas las preguntas');
+        attempt.estado='Enviado';attempt.enviado_at=new Date().toISOString();write(data);return {data:clone(attempt),error:null};
+      }
+      if(evaluation.estado!=='Publicada')return invalid('Evaluación no disponible');
+      if(evaluation.tiempo_limite_min&&Date.now()>new Date(attempt.iniciado_at).getTime()+Number(evaluation.tiempo_limite_min)*60000)return invalid('El tiempo de evaluación terminó');
+      const existing=answers.find(r=>valueEquals(r.pregunta_id,args.p_question_id));if(existing)return {data:clone(existing),error:null};
+      const question=questions.find(q=>!answers.some(r=>valueEquals(r.pregunta_id,q.id)));if(!question||!valueEquals(question.id,args.p_question_id))return invalid('Confirma las preguntas en orden');
+      const options=data.evaluacion_opciones.filter(o=>valueEquals(o.pregunta_id,question.id));const review=['TextoCorto','TextoLargo'].includes(question.tipo);
+      const selected=review?[]:question.tipo==='OpcionMultiple'?(args.p_option_ids||[]).map(Number):[Number(args.p_option_id)];
+      if(review?!(String(args.p_text||'').trim()&&String(args.p_text).length<=10000):(!selected.length||new Set(selected).size!==selected.length||selected.some(id=>!options.some(o=>Number(o.id)===id))))return invalid('Respuesta no válida');
+      const correct=options.filter(o=>o.es_correcta).map(o=>Number(o.id)).sort((a,b)=>a-b),chosen=selected.slice().sort((a,b)=>a-b),right=review?null:JSON.stringify(chosen)===JSON.stringify(correct);
+      const row={id:Math.max(0,...data.evaluacion_respuestas.map(r=>Number(r.id)||0))+1,intento_id:attempt.id,pregunta_id:question.id,opcion_id:review||question.tipo==='OpcionMultiple'?null:chosen[0],opciones_ids:question.tipo==='OpcionMultiple'?chosen:null,respuesta_texto:review?String(args.p_text).trim():options.filter(o=>chosen.includes(Number(o.id))).map(o=>o.texto).join('; '),puntaje_obtenido:review?null:right?Number(question.puntaje):0,correcta:right,requiere_revision:review};
+      data.evaluacion_respuestas.push(row);write(data);return {data:clone(row),error:null};
+    }
     if(name==='html_tracking_sync'){
       const data=read(),lesson=data.lecciones.find(item=>valueEquals(item.id,args.p_lesson_id));
       if(lesson?.tipo_contenido!=='HTML'||!['start','tick','stop'].includes(args.p_event))return {data:null,error:{message:'Paso o evento HTML inválido'}};

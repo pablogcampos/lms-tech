@@ -30,6 +30,12 @@ router.delete('/:id', authorizePermission('assessments.delete'), asyncHandler(co
 router.post('/:id/duplicar', authorizePermission('assessments.create'), asyncHandler(controller.duplicar));
 router.post('/:id/intentos', authorizeRoles('Estudiante'), asyncHandler(controller.iniciarIntento));
 router.post('/:id/intentos/:intentoId/enviar', authorizeRoles('Estudiante'), asyncHandler(controller.enviarIntento));
+router.get('/:id/retroalimentaciones',authorizePermission('assessments.update'),asyncHandler(controller.listarFeedback));
+router.post('/:id/retroalimentaciones/:preguntaOrden/:opcionOrden/generar',authorizePermission('assessments.update'),asyncHandler(controller.generarFeedback));
+router.put('/:id/retroalimentaciones/:preguntaOrden/:opcionOrden',authorizePermission('assessments.update'),asyncHandler(controller.guardarFeedback));
+router.get('/:id/intentos/:intentoId/inmersivo',authorizeRoles('Estudiante'),asyncHandler(controller.estadoInmersivo));
+router.post('/:id/intentos/:intentoId/inmersivo/confirmar',authorizeRoles('Estudiante'),asyncHandler(controller.confirmarInmersivo));
+router.post('/:id/intentos/:intentoId/inmersivo/finalizar',authorizeRoles('Estudiante'),asyncHandler(controller.finalizarInmersivo));
 router.get('/:id/resultados', authorizePermission('grades.read'), asyncHandler(controller.resultados));
 router.patch('/respuestas/:id/calificar', authorizePermission('grades.update'), asyncHandler(controller.calificarRespuesta));
 
