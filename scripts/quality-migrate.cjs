@@ -61,9 +61,6 @@ async function migrate(client){
   await client.query(scormSql);
   await client.query(htmlTrackingSql);
   await client.query(immersiveSql);
-  if(process.env.RAILWAY_PROJECT_ID==='fbb95522-f806-4fd7-aa1b-6d960b1f9aa0'&&process.env.RAILWAY_ENVIRONMENT_ID==='20aefff9-4888-4253-afa8-29c582348778'){
-   await require('./publish-caribu-immersive.cjs').publish(client);
-  }
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
   const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");
