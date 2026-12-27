@@ -3634,7 +3634,7 @@ function renderIntegratedEvaluationQuestions(evaluation, answers = [], disabled 
   }).join('');
 }
 
-async function loadIntegratedEvaluation(id) {
+async function loadIntegratedEvaluation(id, startNew = false) {
   const target = document.getElementById(`integratedEvaluation-${id}`);
   if (!target) return;
   if (AppState.previewMode) {
@@ -3649,8 +3649,13 @@ async function loadIntegratedEvaluation(id) {
   }
   try {
     const immersiveMeta = await EvaluacionesService.obtener(id);
+    const latest = immersiveMeta.intentos?.[0];
+    if (immersiveMeta.modalidad !== 'Inmersiva' && latest && latest.estado !== 'EnProgreso' && !startNew) {
+      const canRetry = immersiveMeta.permitir_reintentos && immersiveMeta.intentos.length < immersiveMeta.intentos_permitidos;
+      target.innerHTML = `<div class="journey-activity completed"><div class="journey-activity-icon">${uiIcon('circle-check')}</div><div><span class="eyebrow">EVALUACIÓN</span><h2>${escapeHtml(immersiveMeta.titulo)}</h2><p>Intento finalizado: ${escapeHtml(latest.estado)}${immersiveMeta.mostrar_resultado === false ? '' : ` · ${Number(latest.porcentaje || 0)}%`}</p>${canRetry ? `<button class="btn btn-gold" type="button" onclick="loadIntegratedEvaluation(${id}, true)">Nuevo intento</button>` : ''}</div></div>`;
+      return;
+    }
     if (immersiveMeta.modalidad === 'Inmersiva') {
-      const latest = immersiveMeta.intentos?.[0];
       if (latest && latest.estado !== 'EnProgreso') {
         target.innerHTML = `<div class="journey-activity completed"><div class="journey-activity-icon">${uiIcon('circle-check')}</div><div><span class="eyebrow">EVALUACIÓN INMERSIVA</span><h2>${escapeHtml(immersiveMeta.titulo)}</h2><p>Intento finalizado: ${escapeHtml(latest.estado)}${immersiveMeta.mostrar_resultado === false ? '' : ` · ${Number(latest.porcentaje || 0)}%`}</p>${immersiveMeta.permitir_reintentos && immersiveMeta.intentos.length < immersiveMeta.intentos_permitidos ? `<button class="btn btn-gold" onclick="ImmersiveEvaluation.retryCourse(${id})">Nuevo intento</button>` : ''}</div></div>`;
         return;
