@@ -6,6 +6,7 @@ const identitySql=fs.readFileSync(path.join(__dirname,'../migrations/20261214_lm
 const scormSql=fs.readFileSync(path.join(__dirname,'../migrations/021_scorm_12.sql'),'utf8');
 const htmlTrackingSql=fs.readFileSync(path.join(__dirname,'../migrations/022_html_tracking.sql'),'utf8');
 const immersiveSql=fs.readFileSync(path.join(__dirname,'../migrations/023_immersive_evaluations.sql'),'utf8');
+const feedbackVersionsSql=fs.readFileSync(path.join(__dirname,'../migrations/024_feedback_versions.sql'),'utf8');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -61,6 +62,7 @@ async function migrate(client){
   await client.query(scormSql);
   await client.query(htmlTrackingSql);
   await client.query(immersiveSql);
+  await client.query(feedbackVersionsSql);
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
   const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");

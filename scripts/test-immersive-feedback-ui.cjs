@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+(async()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../frontend-gas/immersive_evaluation.html'),'utf8');
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script,'Immersive script exists');
+  new Function(script);
+  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:900}});
+    await page.setContent(`<script>function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</script>${html}`);
+    await page.evaluate(()=>{
+      window.spoken=[];
+      window.SpeechSynthesisUtterance=function(text){this.text=text;};
+      Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{paused:false,getVoices:()=>[{name:'Latina',lang:'es-MX'},{name:'Perú',lang:'es-PE'}],speak(u){window.spoken.push(u);},cancel(){},pause(){this.paused=true;},resume(){this.paused=false;}}});
+      ImmersiveEvaluation.data={evaluacion:{titulo:'Curso',preguntas:[{id:1}],intentos_permitidos:1},intento:{numero_intento:1,estado:'EnProgreso'}};
+      ImmersiveEvaluation.feedback={concepto:'Un concepto',mensaje_final:'Idea clave',escenas:[
+        {narracion:'Primera explicación.',intencion:'correccion',conceptos_clave:['Diferencia'],elementos:[{tipo:'texto',texto:'Opción elegida'},{tipo:'flecha',texto:'Opción correcta',mencion:'explicación'}],animacion:'deslizar',pose:'explicacion'},
+        {narracion:'Segunda aplicación.',intencion:'ejemplo',conceptos_clave:['Aplicación'],elementos:[{tipo:'diagrama',texto:'Inicio → Acción → Resultado'}],animacion:'resaltar',pose:'enfasis'}]};
+      ImmersiveEvaluation.root.hidden=false;ImmersiveEvaluation.phase='board';ImmersiveEvaluation.render();
+    });
+    assert.equal(await page.locator('#ieSceneCaption').textContent(),'Primera explicación.');
+    assert.equal(await page.locator('.ie-board-item.visible').count(),1);
+    assert.equal(await page.locator('.ie-board-item strong').count(),0);
+    assert.equal(await page.evaluate(()=>window.spoken[0].voice.lang),'es-PE');
+    await page.evaluate(()=>window.spoken[0].onboundary({charIndex:3}));
+    assert.equal(await page.locator('.ie-board-item.visible').count(),1);
+    await page.evaluate(()=>{ImmersiveEvaluation.toggleSpeech();window.spoken[0].onboundary({charIndex:17});});
+    assert.equal(await page.locator('.ie-board-item.visible').count(),1);
+    await page.evaluate(()=>{ImmersiveEvaluation.toggleSpeech();window.spoken[0].onboundary({charIndex:17});window.spoken[0].onend();});
+    assert.equal(await page.locator('#ieSceneCaption').textContent(),'Segunda aplicación.');
+    assert.equal(await page.locator('.ie-avatar').getAttribute('data-pose'),'enfasis');
+    await page.evaluate(()=>ImmersiveEvaluation.replay());
+    assert.equal(await page.locator('#ieSceneCaption').textContent(),'Primera explicación.');
+    assert.equal(await page.locator('.ie-board-item.visible').count(),1);
+    await page.evaluate(()=>{ImmersiveEvaluation.mute();ImmersiveEvaluation.nextScene();});
+    assert.equal(await page.locator('#ieSceneCaption').textContent(),'Segunda aplicación.');
+    assert.equal(await page.locator('.ie-board-item.visible').count(),1);
+    await page.evaluate(()=>ImmersiveEvaluation.replay());
+    await page.waitForTimeout(1000);
+    assert.equal(await page.locator('.ie-board-item.visible').count(),2);
+    assert.equal(await page.locator('.ie-board-item.visible').first().evaluate(el=>getComputedStyle(el).opacity),'1');
+    fs.mkdirSync(path.join(__dirname,'../data'),{recursive:true});
+    await page.screenshot({path:path.join(__dirname,'../data/immersive-feedback-preview.png')});
+    await page.evaluate(async()=>{
+      window.EvaluacionesService={feedback:async()=>({items:[{pregunta:'Pregunta piloto',opcion:'Opción elegida',pregunta_orden:1,opcion_orden:1,es_correcta:false,estado:'Aprobada',borrador_pendiente:true,contenido:ImmersiveEvaluation.feedback,historial:[{aprobado_at:'2026-01-01',contenido:{narracion:'Versión anterior'}}]}]})};
+      await ImmersiveEvaluation.refreshFeedbackAdmin(10);
+    });
+    assert.equal(await page.locator('#ie-scenes-0').count(),1);
+    assert.match(await page.locator('.ie-admin-card summary').first().textContent(),/borrador pendiente/);
+    assert.equal(await page.evaluate(()=>ImmersiveEvaluation.editorContent(0).escenas.length),2);
+    await page.evaluate(()=>ImmersiveEvaluation.previewFeedbackItem(0));
+    assert.equal(await page.locator('#ieSceneCaption').textContent(),'Primera explicación.');
+    await page.close();
+    console.log('Immersive feedback scene, voice, pause, replay UI OK');
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
