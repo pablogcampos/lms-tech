@@ -9,6 +9,7 @@ const {chromium}=require('playwright');
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});
     await page.setContent(`<script>function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</script>${html}<div id="integratedEvaluation-40"></div><input id="evaluationId"><input id="evaluationTitle" value="Evaluación Caribú"><select id="evaluationFeedbackTiming"><option value="AlFinal">Al final</option></select>`);
+    await page.addStyleTag({content:'h1{color:#071b34}'});
     await page.evaluate(()=>{
       window.writeCalls=0;window.modalShows=0;
       window.AppState={evaluationQuestions:[{tipo:'OpcionUnica',enunciado:'¿Qué acción corresponde?',orden:1,opciones:[{texto:'Primera acción',es_correcta:false},{texto:'Segunda acción',es_correcta:true}]}],evaluationModal:{hide(){},show(){window.modalShows++;}}};
@@ -19,9 +20,11 @@ const {chromium}=require('playwright');
       ImmersiveEvaluation.muted=true;
     });
     await page.evaluate(()=>ImmersiveEvaluation.open({evaluacion:window.sampleEvaluation,intento:{id:5,numero_intento:1,estado:'EnProgreso'}},'course'));
+    assert.equal(await page.locator('.ie-prompt').evaluate(el=>getComputedStyle(el).color),'rgb(255, 152, 69)');
     const student=await page.locator('.ie-main').evaluate(el=>({question:el.querySelector('.ie-question').textContent,options:el.querySelectorAll('.ie-option').length,avatar:!!el.querySelector('.ie-avatar')}));
     await page.evaluate(()=>{ImmersiveEvaluation.clean();ImmersiveEvaluation.root.hidden=true;document.body.classList.remove('immersive-evaluation-open');});
     await page.evaluate(()=>ImmersiveEvaluation.previewSaved(window.sampleEvaluation));
+    assert.equal(await page.locator('.ie-prompt').evaluate(el=>getComputedStyle(el).color),'rgb(255, 152, 69)');
     const preview=await page.locator('.ie-main').evaluate(el=>({question:el.querySelector('.ie-question').textContent,options:el.querySelectorAll('.ie-option').length,avatar:!!el.querySelector('.ie-avatar')}));
     assert.deepEqual(preview,student);
     assert.match(await page.locator('.ie-head').textContent(),/Vista previa · sin registros académicos/);
@@ -35,6 +38,7 @@ const {chromium}=require('playwright');
     await page.locator('input[name=ieOption][value="102"]').check();
     await page.getByRole('button',{name:'Confirmar respuesta'}).click();
     assert.match(await page.locator('#ieContent').textContent(),/Correcto/);
+    assert.equal(await page.locator('.ie-prompt').count(),0);
     await page.getByRole('button',{name:'Ver explicación'}).click();
     assert.match(await page.locator('#ieSceneCaption').textContent(),/identifica la necesidad/);
     await page.getByRole('button',{name:'Finalizar evaluación'}).click();
