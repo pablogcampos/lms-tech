@@ -1,0 +1,67 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+(async()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../frontend-gas/immersive_evaluation.html'),'utf8');
+  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
+  try{
+    const page=await browser.newPage({viewport:{width:1366,height:768}});
+    await page.setContent(`<script>function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</script>${html}<div id="integratedEvaluation-40"></div><input id="evaluationId"><input id="evaluationTitle" value="Evaluación Caribú"><select id="evaluationFeedbackTiming"><option value="AlFinal">Al final</option></select>`);
+    await page.evaluate(()=>{
+      window.writeCalls=0;window.modalShows=0;
+      window.AppState={evaluationQuestions:[{tipo:'OpcionUnica',enunciado:'¿Qué acción corresponde?',orden:1,opciones:[{texto:'Primera acción',es_correcta:false},{texto:'Segunda acción',es_correcta:true}]}],evaluationModal:{hide(){},show(){window.modalShows++;}}};
+      window.syncEvaluationQuestions=()=>{};
+      window.EvaluacionesService={estadoInmersivo:async()=>({intento:{id:5,numero_intento:1,estado:'EnProgreso'},respuestas:[]}),feedback:async()=>({items:[{estado:'Aprobada',desactualizada:false,pregunta_orden:1,opcion_orden:2,contenido_aprobado:{mensaje_inicial:'Correcto',concepto:'Secuencia',escenas:[{narracion:'Primero identifica la necesidad.',elementos:[{tipo:'texto',texto:'Necesidad'}],pose:'explicacion'}]}}]}),confirmarInmersivo:async()=>{window.writeCalls++;throw Error('No debe guardar');},finalizarInmersivo:async()=>{window.writeCalls++;throw Error('No debe finalizar');}};
+      window.Swal={fire:()=>{}};
+      window.sampleEvaluation={id:40,modalidad:'Inmersiva',titulo:'Evaluación Caribú',intentos_permitidos:1,preguntas:[{id:100,orden:1,tipo:'OpcionUnica',enunciado:'¿Qué acción corresponde?',opciones:[{id:101,orden:1,texto:'Primera acción',es_correcta:false},{id:102,orden:2,texto:'Segunda acción',es_correcta:true}]}]};
+      ImmersiveEvaluation.muted=true;
+    });
+    await page.evaluate(()=>ImmersiveEvaluation.open({evaluacion:window.sampleEvaluation,intento:{id:5,numero_intento:1,estado:'EnProgreso'}},'course'));
+    const student=await page.locator('.ie-main').evaluate(el=>({question:el.querySelector('.ie-question').textContent,options:el.querySelectorAll('.ie-option').length,avatar:!!el.querySelector('.ie-avatar')}));
+    await page.evaluate(()=>{ImmersiveEvaluation.clean();ImmersiveEvaluation.root.hidden=true;document.body.classList.remove('immersive-evaluation-open');});
+    await page.evaluate(()=>ImmersiveEvaluation.previewSaved(window.sampleEvaluation));
+    const preview=await page.locator('.ie-main').evaluate(el=>({question:el.querySelector('.ie-question').textContent,options:el.querySelectorAll('.ie-option').length,avatar:!!el.querySelector('.ie-avatar')}));
+    assert.deepEqual(preview,student);
+    assert.match(await page.locator('.ie-head').textContent(),/Vista previa · sin registros académicos/);
+    assert.match(await page.locator('#ieContent').textContent(),/tus respuestas no se guardarán/);
+    fs.mkdirSync(path.join(__dirname,'../data'),{recursive:true});
+    await page.screenshot({path:path.join(__dirname,'../data/immersive-course-preview-desktop.png')});
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.screenshot({path:path.join(__dirname,'../data/immersive-course-preview-mobile.png')});
+    await page.setViewportSize({width:1366,height:768});
+    await page.locator('input[name=ieOption][value="102"]').check();
+    await page.getByRole('button',{name:'Confirmar respuesta'}).click();
+    assert.match(await page.locator('#ieContent').textContent(),/Correcto/);
+    await page.getByRole('button',{name:'Ver explicación'}).click();
+    assert.match(await page.locator('#ieSceneCaption').textContent(),/identifica la necesidad/);
+    await page.getByRole('button',{name:'Finalizar evaluación'}).click();
+    assert.match(await page.locator('#ieContent').textContent(),/Simulación completada/);
+    assert.equal(await page.evaluate(()=>window.writeCalls),0);
+    await page.getByRole('button',{name:'Volver al curso'}).click();
+    assert.equal(await page.locator('#immersiveEvaluationRoot').isHidden(),true);
+    assert.equal(await page.evaluate(()=>window.modalShows),0);
+    const source=fs.readFileSync(path.join(__dirname,'../frontend-gas/scripts.html'),'utf8');
+    const start=source.indexOf('async function loadIntegratedEvaluation('),end=source.indexOf('\nasync function submitIntegratedEvaluationAttempt(',start);
+    assert.ok(start>0&&end>start);
+    await page.evaluate(functionSource=>{window.AppState.previewMode=true;window.uiIcon=()=>'';window.renderIntegratedEvaluationQuestions=()=>'';window.EvaluacionesService.obtener=async()=>window.sampleEvaluation;window.loadIntegratedEvaluation=eval('('+functionSource+')');},source.slice(start,end));
+    await page.evaluate(()=>loadIntegratedEvaluation(40));
+    assert.match(await page.locator('#integratedEvaluation-40').textContent(),/Abrir evaluación inmersiva/);
+    assert.equal(await page.locator('.ie-overlay').count(),1);
+    await page.getByRole('button',{name:'Salir'}).click();
+    await page.getByRole('button',{name:'Abrir evaluación inmersiva'}).click();
+    assert.equal(await page.locator('.ie-overlay').count(),1);
+    await page.getByRole('button',{name:'Salir'}).click();
+    await page.evaluate(()=>ImmersiveEvaluation.previewFromEditor());
+    assert.equal(await page.locator('.ie-overlay').count(),1);
+    await page.getByRole('button',{name:'Salir'}).click();
+    assert.equal(await page.evaluate(()=>window.modalShows),1);
+    await page.evaluate(()=>{document.getElementById('evaluationId').value='40';AppState.loadedEvaluation={preguntas:AppState.evaluationQuestions};EvaluacionesService.feedback=async()=>{throw Error('Servicio de retroalimentación temporalmente indisponible');};return ImmersiveEvaluation.previewFromEditor();});
+    assert.equal(await page.locator('.ie-overlay').count(),1);
+    await page.getByRole('button',{name:'Salir'}).click();
+    assert.equal(await page.evaluate(()=>window.modalShows),2);
+    console.log('Immersive course/editor preview: student renderer, feedback, no academic writes, close behavior OK');
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

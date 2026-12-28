@@ -3647,6 +3647,11 @@ async function loadIntegratedEvaluation(id, startNew = false) {
     try {
       const evaluation = await EvaluacionesService.obtener(id);
       if (!target.isConnected || !AppState.previewMode) return;
+      if (evaluation.modalidad === 'Inmersiva') {
+        target.innerHTML = `<div class="journey-activity"><div class="journey-activity-icon">${uiIcon('clipboard-check')}</div><div><span class="eyebrow">EVALUACIÓN INMERSIVA · VISTA PREVIA</span><h2>${escapeHtml(evaluation.titulo)}</h2><p>Recorre la evaluación como estudiante, sin registrar intentos ni calificaciones.</p><button class="btn btn-gold" type="button" onclick="ImmersiveEvaluation.previewSavedFromCourse(${Number(id)})">Abrir evaluación inmersiva</button></div></div>`;
+        if (!(ImmersiveEvaluation.preview && ImmersiveEvaluation.origin === 'course-preview' && !ImmersiveEvaluation.root.hidden)) await ImmersiveEvaluation.previewSaved(evaluation,()=>target.isConnected && AppState.previewMode);
+        return;
+      }
       target.innerHTML = `<div class="journey-activity"><div class="journey-activity-icon">${uiIcon('clipboard-check')}</div><div><span class="eyebrow">EVALUACIÓN${evaluation.obligatoria ? ' / OBLIGATORIA' : ''}</span><h2>${escapeHtml(evaluation.titulo)}</h2><p>${escapeHtml(evaluation.descripcion || 'Responde las preguntas para completar esta actividad.')}</p><span class="text-info">${uiIcon('eye')} Preguntas en solo lectura</span></div></div><div class="student-integrated-evaluation-form readonly">${renderIntegratedEvaluationQuestions(evaluation, [], true)}</div>`;
     } catch (error) {
       target.innerHTML = `<div class="alert alert-warning mb-0" role="alert">${escapeHtml(error.message)}</div>`;
