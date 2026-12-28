@@ -71,6 +71,13 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/tutor-lite', require('./routes/tutor-lite.routes')); 
 app.use('/api/learning', require('./routes/learning-workspace.routes'));
 app.use('/api/quality', require('./quality/routes').createRouter());
+app.use('/api/rooms', require('./rooms/routes').createRouter());
+app.get(['/reservar-ambiente','/reservar-ambiente/cancelar'],(req,res)=>{
+  res.set('Cache-Control','no-store');
+  res.set('Referrer-Policy','no-referrer');
+  res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  res.sendFile(path.join(publicDir,'rooms','index.html'));
+});
 app.use(['/centro-calidad','/quality'],(req,res,next)=>{
   res.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
   next();

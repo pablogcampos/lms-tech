@@ -28,6 +28,7 @@ const build = () => {
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(path.join(outputDir, 'index.html'), html, 'utf8');
   fs.cpSync(path.join(sourceDir, 'quality'), path.join(outputDir, 'quality'), { recursive: true });
+  fs.cpSync(path.join(sourceDir, 'rooms'), path.join(outputDir, 'rooms'), { recursive: true });
   const vendor=path.join(outputDir,'quality/vendor');
   fs.mkdirSync(path.join(vendor,'lang'),{recursive:true});
   for(const file of ['tesseract.min.js','worker.min.js'])fs.copyFileSync(path.join(root,'node_modules/tesseract.js/dist',file),path.join(vendor,file));

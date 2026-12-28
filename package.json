@@ -18,7 +18,8 @@
     "migration:upload": "node scripts/supabase/target.cjs upload",
     "migration:verify": "node scripts/supabase/target.cjs verify",
     "test:migration": "node scripts/test-supabase-migration.cjs",
-    "test:quality": "node scripts/test-quality.cjs"
+    "test:quality": "node scripts/test-quality.cjs",
+    "test:rooms": "node scripts/build-frontend.js && node scripts/test-room-reservations.cjs && node scripts/test-room-http.cjs && node scripts/test-room-browser.cjs"
   },
   "keywords": [
     "lms",

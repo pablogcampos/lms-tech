@@ -96,6 +96,7 @@ const MENUS = {
     ['usuarios', 'fa-users', 'Usuarios'],
     ['access-control','fa-user-shield','Roles y permisos'],
     ['reportes', 'fa-file-lines', 'Reportes'],
+    ['rooms-admin', 'fa-calendar-days', 'Reserva de Ambientes'],
     ['home-config', 'fa-house-chimney-window', 'Página inicial'],
     ['configuracion', 'fa-gear', 'Configuracion'],
   ],
@@ -134,6 +135,7 @@ const MENUS = {
     ['dashboard','fa-chart-line','Seguimiento'],['avance','fa-bars-progress','Avance'],
     ['reportes','fa-file-lines','Reportes'],
   ],
+  GestorAmbientes: [['rooms-admin','fa-calendar-days','Reserva de Ambientes']],
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -400,7 +402,8 @@ async function startSession(usuario) {
     enforcePasswordChangeIfNeeded();
     return;
   }
-  showView(canManageCourses() ? 'admin-center' : 'dashboard');
+  showView(usuario.rol?.nombre==='GestorAmbientes'?'rooms-admin':canManageCourses() ? 'admin-center' : 'dashboard');
+  if(usuario.rol?.nombre==='GestorAmbientes'){enforcePasswordChangeIfNeeded();return;}
   await Promise.allSettled(isStudent() ? [loadDashboard(), loadCourses()] : [loadDashboard(), loadRoles(), loadUsers(), loadCourses()]);
   enforcePasswordChangeIfNeeded();
 }
@@ -425,7 +428,7 @@ function switchLmsContext(value) {
   if(value==='gestion'&&!roles.some((role)=>role&&role.nombre!=='Estudiante'))return;
   AppState.context=value;
   renderContextSwitcher();renderMenu();configureRoleInterface();
-  showView(value==='aprendizaje'?'dashboard':'admin-center');
+  showView(value==='aprendizaje'?'dashboard':AppState.usuario?.rol?.nombre==='GestorAmbientes'?'rooms-admin':'admin-center');
   if(value==='aprendizaje')Promise.allSettled([loadDashboard(),loadCourses()]);
   else Promise.allSettled([loadDashboard(),loadRoles(),loadUsers(),loadCourses()]);
 }
@@ -1165,12 +1168,13 @@ async function restoreHomeDefaults() {
 function renderMenu() {
   const rol = isStudent() ? 'Estudiante' : (AppState.usuario?.rol?.nombre === 'Estudiante' ?
     (AppState.usuario.roles||[]).find((role)=>role.nombre!=='Estudiante')?.nombre : AppState.usuario?.rol?.nombre) || 'Estudiante';
-  const items = MENUS[rol] || MENUS.Estudiante;
+  const items = [...(MENUS[rol] || MENUS.Estudiante)].filter(([view])=>view!=='rooms-admin'||AppState.usuario?.permissions?.includes('rooms.manage'));
+  if(rol!=='Estudiante'&&AppState.usuario?.permissions?.includes('rooms.manage')&&!items.some(([view])=>view==='rooms-admin'))items.push(['rooms-admin','fa-calendar-days','Reserva de Ambientes']);
   const nav = document.getElementById('sideNav');
 
-  const groups = rol === 'Estudiante' ? {dashboard:'Aprendizaje', 'student-progress':'Progreso y logros', 'student-assistant':'Soporte'} : rol === 'Administrador' ? {'admin-center':'General',cursos:'Gestión académica',usuarios:'Gestión de personas',reportes:'Analítica','home-config':'Plataforma'} : {};
+  const groups = rol === 'Estudiante' ? {dashboard:'Aprendizaje', 'student-progress':'Progreso y logros', 'student-assistant':'Soporte'} : rol === 'Administrador' ? {'admin-center':'General',cursos:'Gestión académica',usuarios:'Gestión de personas',reportes:'Analítica','rooms-admin':'Gestión de espacios','home-config':'Plataforma'} : {};
   const studentIcons={dashboard:'house',plan:'route','student-courses':'book-open',evaluaciones:'clipboard-check','student-progress':'chart-no-axes-combined','student-coins':'coins',certificados:'award','student-assistant':'sparkles'};
-  const adminIcons={'admin-center':'layout-dashboard',dashboard:'chart-no-axes-combined',cursos:'book-open','learning-management':'route',evaluaciones:'clipboard-check',certificados:'award',usuarios:'users',reportes:'file-text','home-config':'palette',configuracion:'settings'};
+  const adminIcons={'admin-center':'layout-dashboard',dashboard:'chart-no-axes-combined',cursos:'book-open','learning-management':'route',evaluaciones:'clipboard-check',certificados:'award',usuarios:'users',reportes:'file-text','rooms-admin':'calendar-days','home-config':'palette',configuracion:'settings'};
   nav.innerHTML = items.map(([view, icon, label]) => `${groups[view] ? `<div class="side-nav-group" aria-hidden="true">${groups[view]}</div>` : ''}` + `
     <button class="side-link" type="button" data-view="${view}" title="${label}" aria-label="${label}">
       ${rol==='Estudiante'?uiIcon(studentIcons[view],'side-icon'):rol==='Administrador'?uiIcon(adminIcons[view],'side-icon'):`<i class="fa-solid ${icon}" aria-hidden="true"></i>`}
@@ -1197,9 +1201,10 @@ function showView(viewName) {
   if (!isStudent() && !AppState.previewMode && typeof restoreStudentSidebar === 'function') restoreStudentSidebar();
   if (!isStudent() && typeof setAdminInterface === 'function') setAdminInterface();
   if (isStudent() && typeof showStudentWorkspace === 'function' && showStudentWorkspace(viewName)) return;
-  const studentBlockedViews = ['usuarios', 'cursos', 'modulos', 'lecciones', 'reportes', 'configuracion', 'administracion', 'home-config'];
+  const studentBlockedViews = ['usuarios', 'cursos', 'modulos', 'lecciones', 'reportes', 'configuracion', 'administracion', 'home-config','rooms-admin'];
   if (isStudent() && studentBlockedViews.includes(viewName)) viewName = 'student-courses';
   if (viewName === 'home-config' && !(AppState.usuario && AppState.usuario.rol && AppState.usuario.rol.nombre === 'Administrador')) viewName = 'dashboard';
+  if (viewName === 'rooms-admin' && !AppState.usuario?.permissions?.includes('rooms.manage')) viewName = 'dashboard';
   if (!isStudent() && viewName === 'student-courses') viewName = 'cursos';
   let target = document.getElementById(`view-${viewName}`);
   if (!target) {
@@ -1218,6 +1223,7 @@ function showView(viewName) {
   if (viewName === 'plan') renderCurrentPlan();
   if (viewName === 'configuracion' && typeof loadLearningSettings === 'function') loadLearningSettings();
   if (viewName === 'home-config') loadHomeAdminConfig();
+  if (viewName === 'rooms-admin' && typeof loadRoomAdmin === 'function') loadRoomAdmin();
   if (viewName === 'access-control') {loadIdentityCatalogs();loadIdentityHistory();}
   if (viewName === 'student-course-player') document.getElementById('sidebar').classList.add('collapsed');
   if (isStudent() && viewName === 'student-courses') loadStudentCourses();
