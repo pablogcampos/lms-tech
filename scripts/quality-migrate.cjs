@@ -7,6 +7,7 @@ const scormSql=fs.readFileSync(path.join(__dirname,'../migrations/021_scorm_12.s
 const htmlTrackingSql=fs.readFileSync(path.join(__dirname,'../migrations/022_html_tracking.sql'),'utf8');
 const immersiveSql=fs.readFileSync(path.join(__dirname,'../migrations/023_immersive_evaluations.sql'),'utf8');
 const feedbackVersionsSql=fs.readFileSync(path.join(__dirname,'../migrations/024_feedback_versions.sql'),'utf8');
+const roomExperienceSql=fs.readFileSync(path.join(__dirname,'../migrations/026_room_experience.sql'),'utf8');
 const tables=['campaigns','supervisors','advisors','members','templates','settings','types','alerts','events','evidence','access_log'];
 function clientConfig(value){
  const url=new URL(value);
@@ -63,6 +64,14 @@ async function migrate(client){
   await client.query(htmlTrackingSql);
   await client.query(immersiveSql);
   await client.query(feedbackVersionsSql);
+  // The room schema is deployed separately. Upgrade it before the new service
+  // starts, while leaving installations without that module untouched.
+  const roomBase=await client.query("select to_regclass('public.room_spaces') as name");
+  if(roomBase.rows[0]?.name){
+    await client.query(roomExperienceSql);
+    const roomColumns=await client.query("select column_name from information_schema.columns where table_schema='public' and table_name='room_spaces' and column_name in ('equipment','areas','photo_type','photo_bytes')");
+    if(roomColumns.rows.length!==4)throw Object.assign(Error('Room experience schema incomplete'),{code:'ROOMS_SCHEMA'});
+  }
   await inspect(client,'public');
   const certificate=await client.query("select relrowsecurity as rls from pg_class where oid='public.certificado_firmantes'::regclass");
   const bucket=await client.query("select public from storage.buckets where id='certificados-privados'");
