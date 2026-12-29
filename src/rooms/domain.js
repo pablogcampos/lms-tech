@@ -32,7 +32,12 @@ function bookingInput(input,room,now=new Date(),admin=false){
   if(!input||typeof input!=='object'||Array.isArray(input))fail('Completa los datos de la reserva.');
   const slot=slotData(room,input.date,input.start,input.end,now,admin);
   if(input.commitment!==true)fail('Acepta el compromiso de uso del ambiente.');
-  return {...slot,space_id:room.id,requester_name:text(input.name,'nombres y apellidos',120),area:text(input.area,'área',100),email:email(input.email,room.email_domain),purpose:text(input.purpose,'motivo',500),commitment:true,status:slot.exception||room.approval_required?'Pendiente':'Confirmada',exception_reason:slot.exception?'Horario fuera de la atención habitual':room.approval_required?'Requiere autorización según la configuración':null};
+  const participants=Number(input.participants);
+  if(!Number.isInteger(participants)||participants<1||participants>1000)fail('Indica una cantidad válida de participantes.');
+  if(room.capacity&&participants>Number(room.capacity))fail(`El aforo máximo de ${room.name} es ${room.capacity} personas.`);
+  const area=text(input.area,'área',100);
+  if(!admin&&room.areas?.length&&!room.areas.includes(area))fail('Selecciona un área de la lista.');
+  return {...slot,space_id:room.id,requester_name:text(input.name,'nombres y apellidos',120),area,email:email(input.email,room.email_domain),participants,purpose:text(input.purpose,'motivo',500),commitment:true,status:slot.exception||room.approval_required?'Pendiente':'Confirmada',exception_reason:slot.exception?'Horario fuera de la atención habitual':room.approval_required?'Requiere autorización según la configuración':null};
 }
 function configuration(input,current){
   if(!input||typeof input!=='object'||Array.isArray(input))fail('Configuración inválida.');
@@ -46,9 +51,10 @@ function configuration(input,current){
   if(min>max||min%slot||max%slot)fail('Las duraciones deben respetar el intervalo configurado.');
   const domain=text(input.email_domain,'dominio corporativo',100,false).toLowerCase();
   if(domain&&!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain))fail('El dominio corporativo es inválido.');
-  return {name:text(input.name,'nombre del ambiente',100),capacity:input.capacity===''||input.capacity==null?null:int(input.capacity,'capacidad',1,1000),active:input.active===true,open_time:open,close_time:close,weekdays,slot_minutes:slot,min_minutes:min,max_minutes:max,min_notice_minutes:int(input.min_notice_minutes,'anticipación mínima',0,10080),max_notice_days:int(input.max_notice_days,'anticipación máxima',1,365),approval_required:input.approval_required===true,allow_outside_hours_request:input.allow_outside_hours_request===true,email_domain:domain||null,priority_note:text(input.priority_note,'prioridad',300,false),use_rules:text(input.use_rules,'normas de uso',2000,false),updated_at:new Date().toISOString()};
+  const list=(value,label)=>{if(!Array.isArray(value)||value.length>30)fail(`Revisa ${label}.`);return [...new Set(value.map(item=>text(item,label,100)))];};
+  return {name:text(input.name,'nombre del ambiente',100),capacity:input.capacity===''||input.capacity==null?null:int(input.capacity,'capacidad',1,1000),equipment:list(input.equipment||[],'equipamiento'),areas:list(input.areas||[],'áreas'),active:input.active===true,open_time:open,close_time:close,weekdays,slot_minutes:slot,min_minutes:min,max_minutes:max,min_notice_minutes:int(input.min_notice_minutes,'anticipación mínima',0,10080),max_notice_days:int(input.max_notice_days,'anticipación máxima',1,365),approval_required:input.approval_required===true,allow_outside_hours_request:input.allow_outside_hours_request===true,email_domain:domain||null,priority_note:text(input.priority_note,'prioridad',300,false),use_rules:text(input.use_rules,'normas de uso',2000,false),updated_at:new Date().toISOString()};
 }
-function publicRoom(room){return {id:room.id,name:room.name,capacity:room.capacity,active:room.active,open_time:room.open_time,close_time:room.close_time,weekdays:room.weekdays,slot_minutes:room.slot_minutes,min_minutes:room.min_minutes,max_minutes:room.max_minutes,min_notice_minutes:room.min_notice_minutes,max_notice_days:room.max_notice_days,allow_outside_hours_request:room.allow_outside_hours_request,priority_note:room.priority_note,use_rules:room.use_rules};}
+function publicRoom(room){return {id:room.id,name:room.name,capacity:room.capacity,equipment:room.equipment||[],areas:room.areas||[],photo_url:room.photo_type?`/api/rooms/public/rooms/${encodeURIComponent(room.id)}/photo?v=${encodeURIComponent(new Date(room.updated_at).getTime())}`:`/rooms/${room.id}.webp`,active:room.active,approval_required:room.approval_required,open_time:room.open_time,close_time:room.close_time,weekdays:room.weekdays,slot_minutes:room.slot_minutes,min_minutes:room.min_minutes,max_minutes:room.max_minutes,min_notice_minutes:room.min_notice_minutes,max_notice_days:room.max_notice_days,allow_outside_hours_request:room.allow_outside_hours_request,priority_note:room.priority_note,use_rules:room.use_rules};}
 function code(){return 'RA-'+crypto.randomBytes(5).toString('hex').toUpperCase();}
 function token(){return crypto.randomBytes(32).toString('base64url');}
 function hash(value){return crypto.createHash('sha256').update(value).digest('hex');}
