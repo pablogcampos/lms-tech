@@ -18,8 +18,11 @@ async function main(){
     await client.query('begin');
     await client.query("set local lock_timeout='15s';set local statement_timeout='90s'");
     await client.query(fs.readFileSync(path.join(__dirname,'../migrations/025_room_reservations.sql'),'utf8'));
+    await client.query(fs.readFileSync(path.join(__dirname,'../migrations/026_room_experience.sql'),'utf8'));
     const result=await client.query("select count(*)::integer as total from public.room_spaces where id in ('capacitacion','directorio')");
     if(result.rows[0].total!==2)throw Error('No se pudieron verificar los dos ambientes.');
+    const columns=await client.query("select column_name from information_schema.columns where table_schema='public' and table_name='room_spaces' and column_name in ('equipment','areas','photo_type','photo_bytes')");
+    if(columns.rows.length!==4)throw Error('La configuración visual de ambientes no quedó completa.');
     await client.query("notify pgrst, 'reload schema'");
     await client.query('commit');
     console.log('Reserva de Ambientes: migración aditiva verificada y aplicada.');
