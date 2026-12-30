@@ -4,6 +4,7 @@ const controller = require('../controllers/evaluaciones.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
 const { authorizeRoles,authorizePermission } = require('../middlewares/role.middleware');
 const asyncHandler = require('../utils/asyncHandler');
+const immersiveVoice = require('../services/immersive-voice.service');
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 }, fileFilter: (req, file, callback) => callback(null, /\.(pdf|doc|docx|ppt|pptx|jpg|jpeg|png|webp|xlsx|xls)$/i.test(file.originalname)) });
@@ -34,6 +35,16 @@ router.get('/:id/retroalimentaciones',authorizePermission('assessments.update'),
 router.post('/:id/retroalimentaciones/:preguntaOrden/:opcionOrden/generar',authorizePermission('assessments.update'),asyncHandler(controller.generarFeedback));
 router.put('/:id/retroalimentaciones/:preguntaOrden/:opcionOrden',authorizePermission('assessments.update'),asyncHandler(controller.guardarFeedback));
 router.get('/:id/intentos/:intentoId/inmersivo',authorizeRoles('Estudiante'),asyncHandler(controller.estadoInmersivo));
+router.get('/:id/intentos/:intentoId/inmersivo/audio/:questionId/:sceneIndex',authorizeRoles('Estudiante'),asyncHandler(async(req,res)=>{
+  const scene=await immersiveVoice.studentScene(req.user,req.params.id,req.params.intentoId,req.params.questionId,Number(req.params.sceneIndex));
+  const result=await immersiveVoice.synthesize(scene);
+  res.set({'Content-Type':result.mime,'Cache-Control':'private, max-age=3600','Content-Length':String(result.audio.length)}).send(result.audio);
+}));
+router.post('/:id/inmersivo/preview-audio',authorizePermission('assessments.update'),asyncHandler(async(req,res)=>{
+  const scene=await immersiveVoice.previewScene(req.user,req.params.id,req.body);
+  const result=await immersiveVoice.synthesize(scene);
+  res.set({'Content-Type':result.mime,'Cache-Control':'no-store','Content-Length':String(result.audio.length)}).send(result.audio);
+}));
 router.post('/:id/intentos/:intentoId/inmersivo/confirmar',authorizeRoles('Estudiante'),asyncHandler(controller.confirmarInmersivo));
 router.post('/:id/intentos/:intentoId/inmersivo/finalizar',authorizeRoles('Estudiante'),asyncHandler(controller.finalizarInmersivo));
 router.get('/:id/resultados', authorizePermission('grades.read'), asyncHandler(controller.resultados));

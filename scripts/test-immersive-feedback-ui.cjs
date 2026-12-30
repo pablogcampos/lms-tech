@@ -54,6 +54,25 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>ImmersiveEvaluation.editorContent(0).escenas.length),2);
     await page.evaluate(()=>ImmersiveEvaluation.previewFeedbackItem(0));
     assert.equal(await page.locator('#ieSceneCaption').textContent(),'Primera explicación.');
+    await page.evaluate(()=>{
+      window.API_URL='';window.ApiService={getToken:()=> 'test-token'};
+      window.audioRequests=[];window.audioPlayed=0;window.audioPaused=0;
+      window.fetch=async(path,options)=>{window.audioRequests.push({path,method:options.method,body:options.body});return {ok:true,blob:async()=>new Blob([new Uint8Array(2000)],{type:'audio/wav'})};};
+      window.Audio=function(){this.duration=2;this.currentTime=0;this.play=()=>{window.audioPlayed++;return Promise.resolve();};this.pause=()=>{window.audioPaused++;};};
+      ImmersiveEvaluation.data.evaluacion.id=10;
+      ImmersiveEvaluation.muted=false;
+      ImmersiveEvaluation.animateBoard();
+    });
+    await page.waitForFunction(()=>document.querySelector('#ieVoiceStatus')?.textContent==='Voz natural');
+    assert.equal(await page.evaluate(()=>window.audioRequests[0].path),'/api/evaluaciones/10/inmersivo/preview-audio');
+    assert.equal(await page.evaluate(()=>window.audioRequests[0].method),'POST');
+    assert.equal(await page.evaluate(()=>window.audioPlayed),1);
+    await page.evaluate(()=>{ImmersiveEvaluation.toggleSpeech();ImmersiveEvaluation.toggleSpeech();ImmersiveEvaluation.audio.currentTime=2;ImmersiveEvaluation.audio.ontimeupdate();});
+    assert.equal(await page.locator('.ie-board-item.visible').count(),2);
+    await page.evaluate(()=>ImmersiveEvaluation.audio.onended());
+    await page.waitForFunction(()=>document.querySelector('#ieSceneCaption')?.textContent==='Segunda aplicación.'&&window.audioPlayed===3);
+    await page.evaluate(()=>ImmersiveEvaluation.clean());
+    assert.ok(await page.evaluate(()=>window.audioPaused)>=2);
     await page.close();
     console.log('Immersive feedback scene, voice, pause, replay UI OK');
   }finally{await browser.close();}
