@@ -1440,6 +1440,7 @@ async function openStudentCourse(id) {
     document.querySelectorAll('.modal-backdrop').forEach((element) => element.remove());
     document.body.classList.remove('modal-open');
     showView('student-course-player');
+    resetStudentPlayerScroll();
   } catch (error) {
     if (error.status === 401) return;
     Swal.fire('No se pudo abrir el curso', error.message, 'error');
@@ -3231,6 +3232,7 @@ async function openAdminCoursePreview() {
     AppState.studentOutlineOpen = !window.matchMedia('(max-width: 900px)').matches;
     showView('student-course-player');
     renderStudentCoursePlayer();
+    resetStudentPlayerScroll();
   } catch (error) {
     showView('student-course-player');
     container.innerHTML = `<div class="empty-state m-4" role="alert">No se pudo abrir la vista previa: ${escapeHtml(error.message)}</div>`;
@@ -3772,9 +3774,10 @@ function renderStudentJourneyOutline() {
   }).join('');
 }
 
-function selectStudentLesson(index) { if (!AppState.studentLessons[index]) return; if (!AppState.previewMode && AppState.studentLessons[index].bloqueado) { Swal.fire('Contenido bloqueado', 'Completa primero el paso anterior para desbloquear esta actividad.', 'warning'); return; } AppState.studentLessonIndex = index; renderStudentCoursePlayer(); }
+function resetStudentPlayerScroll(){window.scrollTo({top:0,left:0,behavior:'instant'});document.querySelectorAll('#appShell .workspace,#appShell .content-wrap,#view-student-course-player .student-player-content').forEach(node=>node.scrollTo({top:0,left:0,behavior:'instant'}));}
+function selectStudentLesson(index) { if (!AppState.studentLessons[index]) return; if (!AppState.previewMode && AppState.studentLessons[index].bloqueado) { Swal.fire('Contenido bloqueado', 'Completa primero el paso anterior para desbloquear esta actividad.', 'warning'); return; } AppState.studentLessonIndex = index; renderStudentCoursePlayer(); resetStudentPlayerScroll(); }
 
-function navigateStudentLesson(offset) { const target = AppState.studentLessonIndex + offset; if (!AppState.studentLessons[target]) return; if (!AppState.previewMode && AppState.studentLessons[target].bloqueado) { Swal.fire('Contenido bloqueado', 'Completa primero el paso anterior para desbloquear esta actividad.', 'warning'); return; } AppState.studentLessonIndex = target; renderStudentCoursePlayer(); }
+function navigateStudentLesson(offset) { const target = AppState.studentLessonIndex + offset; if (!AppState.studentLessons[target]) return; if (!AppState.previewMode && AppState.studentLessons[target].bloqueado) { Swal.fire('Contenido bloqueado', 'Completa primero el paso anterior para desbloquear esta actividad.', 'warning'); return; } AppState.studentLessonIndex = target; renderStudentCoursePlayer(); resetStudentPlayerScroll(); }
 let studentLessonCompletionInFlight = false;
 
 async function completeStudentLesson() {
