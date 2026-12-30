@@ -76,15 +76,21 @@ const viewports = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, {
           fs.mkdirSync(process.env.PREVIEW_SCREENSHOTS, { recursive: true });
           await page.screenshot({ path: path.join(process.env.PREVIEW_SCREENSHOTS, (preview ? 'preview-' : 'student-') + viewport.width + '.png'), fullPage: true });
         }
-        await page.evaluate(() => { window.viewerBeforeOutline = document.querySelector('.lesson-content iframe'); });
+        const viewerBeforeOutline = await page.evaluate(() => { window.viewerBeforeOutline = document.querySelector('.lesson-content iframe'); const r=document.querySelector('.lesson-content').getBoundingClientRect(),resource=document.querySelector('.html-resource').getBoundingClientRect(),frame=document.querySelector('.lesson-content iframe').getBoundingClientRect(); return {left:r.left,width:r.width,height:r.height,resourceWidth:resource.width,resourceHeight:resource.height,frameWidth:frame.width,frameHeight:frame.height}; });
         if (viewport.width > 900) {
           await page.locator('.student-player-sidebar-title button').click();
           assert(await page.locator('.premium-intro-controls [data-focus-toggle]').isVisible(), 'Syllabus reopen control must appear when collapsed');
-          await page.locator('.premium-intro-controls [data-focus-toggle]').click();
         } else {
           await page.locator('.premium-intro-controls [data-focus-toggle]').click();
           await page.locator('.student-player-sidebar-title button').click();
         }
+        await page.waitForTimeout(300);
+        const collapsed = await page.evaluate(() => { const r=document.querySelector('.lesson-content').getBoundingClientRect(),resource=document.querySelector('.html-resource').getBoundingClientRect(),frame=document.querySelector('.lesson-content iframe').getBoundingClientRect(),layout=document.querySelector('.student-player-layout').getBoundingClientRect(); return {left:r.left,width:r.width,height:r.height,resourceWidth:resource.width,resourceHeight:resource.height,frameWidth:frame.width,frameHeight:frame.height,leftGap:r.left-layout.left,rightGap:layout.right-r.right}; });
+        if(viewport.width>900){
+          assert(Math.abs(viewerBeforeOutline.width-collapsed.width)<1 && Math.abs(viewerBeforeOutline.height-collapsed.height)<1 && Math.abs(viewerBeforeOutline.resourceWidth-collapsed.resourceWidth)<1 && Math.abs(viewerBeforeOutline.resourceHeight-collapsed.resourceHeight)<1 && Math.abs(viewerBeforeOutline.frameWidth-collapsed.frameWidth)<1 && Math.abs(viewerBeforeOutline.frameHeight-collapsed.frameHeight)<1,'Closing the outline must not resize the viewer: '+JSON.stringify({viewerBeforeOutline,collapsed}));
+          assert(Math.abs(collapsed.leftGap-collapsed.rightGap)<1,'Collapsed viewer must be centered');
+        }
+        if(process.env.PREVIEW_SCREENSHOTS)await page.screenshot({path:path.join(process.env.PREVIEW_SCREENSHOTS,(preview?'preview-':'student-')+viewport.width+'-collapsed.png'),fullPage:true});
         assert(await page.evaluate(() => window.viewerBeforeOutline === document.querySelector('.lesson-content iframe')), 'Toggling the syllabus must keep the viewer mounted');
         await page.evaluate(() => { window.viewerBeforeToggle = document.querySelector('.lesson-content iframe'); });
         await page.getByRole('button', { name: 'Modo inmersivo', exact: true }).click();
@@ -95,6 +101,9 @@ const viewports = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, {
         await page.getByRole('button', { name: 'Salir del modo inmersivo' }).click();
         assert.equal(await page.locator('.student-course-player.html-immersive').count(), 0, 'Immersive mode must close without rerendering');
         assert(await page.evaluate(() => window.viewerBeforeToggle === document.querySelector('.lesson-content iframe')), 'Toggling immersive mode must keep the embedded viewer mounted');
+        const restored=await page.evaluate(()=>{const r=document.querySelector('.lesson-content').getBoundingClientRect();return{width:r.width,height:r.height,outline:AppState.studentOutlineOpen};});
+        assert(!restored.outline&&Math.abs(restored.width-collapsed.width)<1&&Math.abs(restored.height-collapsed.height)<1,'Leaving immersive mode must restore the closed outline and normal viewer size');
+        if(viewport.width>900){await page.locator('.premium-intro-controls [data-focus-toggle]').click();await page.waitForTimeout(300);const reopened=await page.evaluate(()=>{const r=document.querySelector('.lesson-content').getBoundingClientRect();return{left:r.left,width:r.width,height:r.height};});assert(Math.abs(reopened.left-viewerBeforeOutline.left)<1&&Math.abs(reopened.width-viewerBeforeOutline.width)<1&&Math.abs(reopened.height-viewerBeforeOutline.height)<1,'Reopening the outline must restore the original position and size');}
         if (preview) {
           const previewUrl = await page.evaluate(() => { const original = window.open; let opened; window.open = (url, target, features) => { opened = { url, target, features }; }; previewCurrentCourse(1); window.open = original; return opened; });
           assert.equal(new URL(previewUrl.url).searchParams.get('previewCourse'), '1');
@@ -140,6 +149,36 @@ const viewports = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, {
         assert(Math.abs(embed.outer.width / embed.outer.height - 16 / 9) < .03, 'The authored 16:9 ratio must be preserved');
         assert(Math.abs(embed.inner.width - embed.outer.width) < 2 && Math.abs(embed.inner.height - embed.outer.height) < 2, 'The iframe must fit its frame without clipping');
         assert(embed.scrollWidth <= viewport.width + 1, 'The authored frame must not overflow the page');
+        if(!preview&&viewport.width===1366){
+          const completion=await page.evaluate(async()=>{
+            window.saveCalls=0;window.alerts=[];window.CursosService={};
+            window.Swal={fire:(...args)=>{alerts.push(args);return Promise.resolve({});}};
+            window.toastSuccess=()=>{};window.loadStudentCourses=async()=>{};
+            const frame=document.querySelector('.lesson-content iframe');
+            const visibleOpen=!!document.querySelector('.student-player-actions [onclick="completeHtmlLesson()"]');
+            CursosService.completarLeccion=async()=>{saveCalls++;throw new Error('Fallo simulado');};
+            await completeHtmlLesson();
+            const failed={calls:saveCalls,complete:isJourneyItemComplete(AppState.studentLessons[0]),button:!!document.querySelector('.student-player-actions [onclick="completeHtmlLesson()"]'),frame:frame===document.querySelector('.lesson-content iframe'),alert:alerts.at(-1)?.[0]};
+            toggleStudentOutline(false);
+            CursosService.completarLeccion=async()=>{saveCalls++;return{completado:true,completado_at:new Date().toISOString()};};
+            await Promise.all([completeHtmlLesson(),completeHtmlLesson()]);
+            const saved={calls:saveCalls,complete:isJourneyItemComplete(AppState.studentLessons[0]),nextUnlocked:!AppState.studentLessons[1].bloqueado,frame:frame===document.querySelector('.lesson-content iframe'),progress:document.querySelector('.course-progress-labels').textContent,module:document.querySelector('.focus-module summary small').textContent,next:!!document.querySelector('.student-next-action [onclick="navigateStudentLesson(1)"]'),status:document.querySelector('.student-current-status.is-complete')?.textContent};
+            navigateStudentLesson(1);toggleHtmlImmersive(true);
+            const immersiveButton=document.querySelector('[data-immersive-complete]');
+            immersiveButton.click();
+            await new Promise(resolve=>setTimeout(resolve,20));
+            const immersive={complete:isJourneyItemComplete(AppState.studentLessons[1]),finish:!!document.querySelector('[data-immersive-finish]'),calls:saveCalls};
+            await completeStudentLesson();const repeatedCalls=saveCalls;
+            AppState.studentLessons[1]={...AppState.studentLessons[1],es_actividad:true,tipo_actividad:'Evaluacion',completada:false,progreso:{completado:false}};
+            await completeStudentLesson();
+            return {visibleOpen,failed,saved,immersive,repeatedCalls,evaluationCalls:saveCalls};
+          });
+          assert(completion.visibleOpen,'Manual completion must be available with the outline open');
+          assert(completion.failed.calls===1&&!completion.failed.complete&&completion.failed.button&&completion.failed.frame&&completion.failed.alert==='No se pudo registrar el avance','Failed save must keep the old progress, viewer and retry action');
+          assert(completion.saved.calls===2&&completion.saved.complete&&completion.saved.nextUnlocked&&completion.saved.frame&&completion.saved.progress.includes('1 de 2 actividades')&&completion.saved.progress.includes('50%')&&completion.saved.module.includes('1/2')&&completion.saved.next&&completion.saved.status.includes('Paso completado'),'Normal completion with closed outline must save once and update progress without reloading the viewer');
+          assert(completion.immersive.complete&&completion.immersive.finish&&completion.immersive.calls===3,'Immersive completion must reuse the same save action and reveal course finish');
+          assert(completion.repeatedCalls===3&&completion.evaluationCalls===3,'Completed lessons and evaluations must not be manually saved again');
+        }
         assert.deepEqual(errors, [], 'Browser errors: ' + errors.join('; '));
         await page.close();
       }

@@ -3408,10 +3408,8 @@ function renderStudentCurrentAction(leccion) {
   if (leccion.es_actividad && leccion.tipo_actividad === 'Evaluacion') return `<span class="preview-mode-label">${uiIcon('clipboard-check')} Responde la evaluación en esta sección</span>`;
   if (leccion.es_actividad) return `<button class="btn btn-outline-info" onclick="openJourneyActivity(${AppState.studentLessonIndex})">${uiIcon('list-checks')} ${leccion.completada ? 'Ver actividad' : 'Completar actividad'}</button>`;
   const completed = isJourneyItemComplete(leccion);
-  if (leccion.tipo_contenido === 'HTML') {
-    return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()">${uiIcon('circle-check')} ${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
-  }
-  return `<button type="button" class="btn btn-outline-success" ${completed ? 'disabled aria-disabled="true"' : ''} onclick="completeStudentLesson()">${uiIcon('circle-check')} ${completed ? 'Paso completado' : 'Marcar como completado'}</button>`;
+  if (completed) return `<span class="student-current-status is-complete" role="status">${uiIcon('circle-check')} <strong>Paso completado</strong></span>`;
+  return `<button type="button" class="btn btn-outline-success" onclick="completeStudentLesson()">${uiIcon('circle-check')} Marcar como completado</button>`;
 }
 function studentNextActionHint(current, next, isLast) {
   if (!current) return '';
@@ -3461,9 +3459,33 @@ function renderStudentNextAction() {
     return '<div class="student-next-action ' + (isLast ? 'is-blocked' : 'is-available') + '"><button class="btn btn-gold" type="button" ' + previewDisabled + ' onclick="navigateStudentLesson(1)">Siguiente' + uiIcon('arrow-right') + '</button><span class="student-next-action-hint" role="status">' + escapeHtml(studentNextActionHint(current, next, isLast)) + '</span></div>';
   }
   const blocked = isLast || !isJourneyItemComplete(current) || Boolean(next && next.bloqueado);
-  const disabled = blocked ? 'disabled aria-disabled="true"' : '';
   const hint = studentNextActionHint(current, next, isLast);
-  return '<div class="student-next-action ' + (blocked ? 'is-blocked' : 'is-available') + '"><button class="btn btn-gold" type="button" ' + disabled + ' onclick="navigateStudentLesson(1)">Siguiente' + uiIcon('arrow-right') + '</button><span class="student-next-action-hint" role="status">' + escapeHtml(hint) + '</span></div>';
+  if (blocked) return '<div class="student-next-action is-blocked"><span class="student-next-action-hint" role="status">' + escapeHtml(hint) + '</span></div>';
+  return '<div class="student-next-action is-available"><button class="btn btn-gold" type="button" onclick="navigateStudentLesson(1)">Siguiente actividad' + uiIcon('arrow-right') + '</button><span class="student-next-action-hint" role="status">' + escapeHtml(hint) + '</span></div>';
+}
+
+function syncStudentLessonCompletion(lesson) {
+  const root=getStudentPlayerContainer()?.querySelector('.student-course-player');
+  const active=AppState.studentLessons[AppState.studentLessonIndex];
+  if(!root||!root.isConnected||!active||active.id!==lesson.id||Boolean(active.es_actividad)!==Boolean(lesson.es_actividad))return;
+  lesson=active;
+  const completed=AppState.studentLessons.filter(isJourneyItemComplete).length,total=AppState.studentLessons.length,percent=total?Math.round(completed/total*100):0;
+  const actions=root.querySelector('.student-player-actions');
+  const current=actions?.querySelector('[onclick="completeStudentLesson()"],[onclick="completeHtmlLesson()"]');
+  if(current)current.outerHTML=renderStudentCurrentAction(lesson);
+  const next=actions?.querySelector('.student-next-action');if(next)next.outerHTML=renderStudentNextAction();
+  const status=root.querySelector('.premium-status');if(status){status.textContent='Completado';status.className='premium-status is-complete';}
+  const sidebar=root.querySelector('.student-player-sidebar');
+  if(sidebar){
+    const labels=sidebar.querySelector('.course-progress-labels');if(labels){labels.querySelector('span').textContent=`${completed} de ${total} actividades`;labels.querySelector('strong').textContent=`${percent}%`;}
+    sidebar.querySelectorAll('.focus-module').forEach(node=>node.remove());
+    sidebar.insertAdjacentHTML('beforeend',focusOutline());
+  }
+  root.querySelectorAll('.course-sidebar-course .focus-progress,.focus-header-progress>.focus-progress').forEach(bar=>{bar.setAttribute('aria-valuenow',String(percent));bar.querySelector('span')?.style.setProperty('width',`${percent}%`);bar.classList.toggle('is-complete',percent===100);});
+  const guide=root.querySelector('[data-student-step-guide]');if(guide)guide.outerHTML=focusStepGuide(lesson);
+  const immersiveIndex=root.querySelector('.immersive-index');if(immersiveIndex){immersiveIndex.querySelectorAll('.focus-module').forEach(node=>node.remove());immersiveIndex.insertAdjacentHTML('beforeend',focusOutline());}
+  if(typeof refreshImmersiveChromeActions==='function')refreshImmersiveChromeActions(root);
+  if(typeof updateFocusCoins==='function')updateFocusCoins();
 }
 
 function renderStudentCoursePlayer() {
@@ -3789,7 +3811,7 @@ async function completeStudentLesson() {
   // Recompute sequential locks even when the current step was already saved.
   if (isJourneyItemComplete(lesson)) {
     AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
-    renderStudentCoursePlayer();
+    syncStudentLessonCompletion(lesson);
     return;
   }
 
@@ -3797,6 +3819,8 @@ async function completeStudentLesson() {
   const container = getStudentPlayerContainer();
   const button = container && container.querySelector('[onclick="completeStudentLesson()"], [onclick="completeHtmlLesson()"]');
   const previousButtonState = button ? { disabled: button.disabled, html: button.innerHTML } : null;
+  const immersiveButton=container?.querySelector('[data-immersive-complete]');
+  const previousImmersiveState=immersiveButton?{disabled:immersiveButton.disabled,html:immersiveButton.innerHTML}:null;
   let completionSaved = !shouldPersist;
   studentLessonCompletionInFlight = true;
   if (button) {
@@ -3804,6 +3828,7 @@ async function completeStudentLesson() {
     button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando…';
     button.setAttribute('aria-busy', 'true');
   }
+  if(immersiveButton){immersiveButton.disabled=true;immersiveButton.textContent='Guardando…';immersiveButton.setAttribute('aria-busy','true');}
 
   try {
     let savedProgress = null;
@@ -3822,7 +3847,7 @@ async function completeStudentLesson() {
       completado_at: savedProgress?.completado_at || new Date().toISOString(),
     };
     AppState.studentLessons = applySequentialLocks(AppState.studentLessons);
-    renderStudentCoursePlayer();
+    syncStudentLessonCompletion(lesson);
     if (isStudent()) {
       loadStudentCourses().catch((refreshError) => console.warn('No se pudo actualizar el resumen de cursos.', refreshError));
     }
@@ -3841,6 +3866,7 @@ async function completeStudentLesson() {
       button.innerHTML = previousButtonState.html;
       button.removeAttribute('aria-busy');
     }
+    if(immersiveButton?.isConnected&&previousImmersiveState){immersiveButton.disabled=previousImmersiveState.disabled;immersiveButton.innerHTML=previousImmersiveState.html;immersiveButton.removeAttribute('aria-busy');}
   }
 }
 

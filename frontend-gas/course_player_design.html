@@ -336,5 +336,13 @@ body.course-focus .modal-content{border-radius:24px}
 @media(max-width:600px){#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-sidebar{padding:20px}.student-course-player:not(.html-immersive) .premium-intro-controls .focus-button span{display:inline}.student-course-player:not(.html-immersive) .premium-lesson-intro h1{font-size:23px}}
 @media(max-width:600px){body.course-preview #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-sidebar{top:56px;height:calc(100dvh - 56px)!important;max-height:calc(100dvh - 56px)}}
 @media(max-width:600px){#view-student-course-player #studentCoursePlayerBody .learning-studio.html-player:not(.html-immersive) .student-player-content{min-height:0!important}#view-student-course-player #studentCoursePlayerBody .learning-studio.html-player:not(.html-immersive) .student-player-actions{margin-top:0!important}}
+/* The normal viewer keeps the same grid track when the right outline closes. */
+@media(min-width:901px){
+ #view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-layout.outline-collapsed{grid-template-columns:minmax(0,min(calc(66.6667% - 16px),calc(100% - 324px)))!important;justify-content:center}
+}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-actions:has([onclick="completeHtmlLesson()"],[onclick="completeStudentLesson()"]):not(:has(.preview-mode-label)) .student-next-action.is-blocked{display:none}
+#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-actions [onclick="completeHtmlLesson()"],#view-student-course-player #studentCoursePlayerBody .student-course-player:not(.html-immersive) .student-player-actions [onclick="completeStudentLesson()"]{margin-left:auto}
+.student-course-player:not(.html-immersive) .student-current-status.is-complete{color:#6ee7a0!important}
+.student-course-player:not(.html-immersive) .student-next-action.is-available{margin-left:auto}
 @media(prefers-reduced-motion:reduce){.student-course-player:not(.html-immersive) :is(.student-outline-step,.premium-intro-controls .focus-button,.premium-player-utility button,.student-player-actions .btn){transition:none!important}.student-course-player:not(.html-immersive) :is(.premium-intro-controls .focus-button,.premium-player-utility button,.student-player-actions .btn):active{transform:none}}
 </style>

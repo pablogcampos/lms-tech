@@ -101,7 +101,7 @@ function focusTypeIcon(item){
 }
 function focusOutline(){
  const groups=new Map();AppState.studentLessons.forEach((l,index)=>{const key=l.modulo_id||l.modulo_nombre||'Actividades finales';if(!groups.has(key))groups.set(key,[]);groups.get(key).push({l,index});});
- return [...groups.values()].map(items=>`<details class="focus-module" ${items.some(x=>x.index===AppState.studentLessonIndex)?'open':''}><summary><span>${escapeHtml(items[0].l.modulo_nombre||'Actividades finales')}</span><small>${items.length} actividades</small>${uiIcon('chevron-down')}</summary>${items.map(({l,index})=>{
+ return [...groups.values()].map(items=>`<details class="focus-module" ${items.some(x=>x.index===AppState.studentLessonIndex)?'open':''}><summary><span>${escapeHtml(items[0].l.modulo_nombre||'Actividades finales')}</span><small>${items.filter(x=>isJourneyItemComplete(x.l)).length}/${items.length} completadas</small>${uiIcon('chevron-down')}</summary>${items.map(({l,index})=>{
   const complete=isJourneyItemComplete(l),active=index===AppState.studentLessonIndex,state=l.bloqueado?'Bloqueada':complete?'Completada':active?'En curso':'Pendiente';
   return `<button class="student-outline-step ${active?'active':''} ${complete?'completed':''} ${l.bloqueado?'locked':''}" type="button" ${l.bloqueado?'disabled':''} ${active?'aria-current="step"':''} onclick="selectFocusLesson(${index})"><span class="focus-type-icon">${uiIcon(focusTypeIcon(l))}</span><span class="focus-step-copy"><strong>${escapeHtml(l.titulo)}</strong><small>${escapeHtml(focusContentLabel(l))}${l.tiempo_estimado_min?' · '+Number(l.tiempo_estimado_min)+' min':''}</small></span><span class="focus-step-state" title="${state}" aria-label="${state}">${uiIcon(l.bloqueado?'lock':complete?'circle-check':active?'circle-play':'circle')}</span></button>`;
  }).join('')}</details>`).join('');
@@ -143,7 +143,20 @@ function focusStepGuide(lesson){
  const guideIcon=icon==='fa-comments'?'messages-square':icon==='fa-clipboard-check'?'clipboard-check':icon==='fa-hand-pointer'?'gamepad-2':icon==='fa-file-lines'?'file-text':'circle-question-mark';
  return `<aside class="student-step-guide" data-student-step-guide role="status">${uiIcon(guideIcon)}<div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(message)}</p></div></aside>`;
 }
-function toggleFocusOutline(open){if(open&&typeof setTutorOpen==='function')setTutorOpen(false,false);const container=document.getElementById('studentCoursePlayerBody'),layout=container.querySelector('.student-player-layout');if(!layout)return;layout.classList.toggle('outline-open',Boolean(open));layout.classList.toggle('outline-collapsed',!open);container.querySelector('[data-focus-toggle]')?.setAttribute('aria-expanded',String(Boolean(open)));if(open){document.getElementById('sidebar')?.classList.remove('mobile-open');container.querySelector('.student-player-sidebar-title button')?.focus();}else container.querySelector('[data-focus-toggle]')?.focus();}
+function toggleFocusOutline(open){
+ if(open&&typeof setTutorOpen==='function')setTutorOpen(false,false);
+ const container=document.getElementById('studentCoursePlayerBody'),layout=container.querySelector('.student-player-layout');if(!layout)return;
+ CourseFocus.layoutAnimation?.cancel();
+ const main=layout.querySelector('.student-player-content'),before=main.getBoundingClientRect().left;
+ layout.classList.toggle('outline-open',Boolean(open));layout.classList.toggle('outline-collapsed',!open);
+ container.querySelector('[data-focus-toggle]')?.setAttribute('aria-expanded',String(Boolean(open)));
+ if(window.matchMedia('(min-width:901px) and (prefers-reduced-motion:no-preference)').matches){
+  const delta=before-main.getBoundingClientRect().left;
+  if(Math.abs(delta)>1)CourseFocus.layoutAnimation=main.animate([{transform:`translateX(${delta}px)`},{transform:'translateX(0)'}],{duration:200,easing:'ease-out'});
+ }
+ if(open){document.getElementById('sidebar')?.classList.remove('mobile-open');container.querySelector('.student-player-sidebar-title button')?.focus();}
+ else container.querySelector('[data-focus-toggle]')?.focus();
+}
 function focusContentLabel(lesson){if(lesson.es_actividad)return lesson.tipo_actividad||'Actividad';const type=String(lesson.tipo_contenido||'').toLowerCase();if(type==='html'&&/(genially\.com|genial\.ly)/i.test(String(lesson.contenido_html||'')))return 'Interactivo';return ({html:'Interactivo',archivo:'Documento',url:'Enlace',video:'Video',audio:'Audio',scorm:'SCORM',texto:'Lectura'})[type]||'Contenido';}
 function enhanceCourseFocus(){
  if(!isStudent()&&!AppState.previewMode)return;
