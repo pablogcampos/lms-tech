@@ -26,13 +26,21 @@ const voice=require('../src/services/immersive-voice.service');
     assert.equal(calls,1,'concurrent and repeated requests share one synthesis');
     await voice.synthesize({text:narration.text,intention:'correccion'});
     assert.equal(calls,2,'speaking style has its own cached audio');
+    const tried=[];
+    global.fetch=async(_url,options)=>{
+      const model=JSON.parse(options.body).model;tried.push(model);
+      if(model==='gemini-3.8-flash-tts')return {ok:false,status:502};
+      return {ok:true,json:async()=>({steps:[{type:'model_output',content:[{type:'audio',data:Buffer.alloc(2000).toString('base64')}]}]})};
+    };
+    assert.equal((await voice.synthesize({text:'Otra explicación',intention:'ejemplo'})).audio.length,2000);
+    assert.deepEqual(tried,['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts']);
     global.fetch=async()=>({ok:false,status:429});
     await assert.rejects(voice.synthesize({text:'Otra escena',intention:'ejemplo'}),/no está disponible/);
   } finally {global.fetch=oldFetch;}
   const attempts=require('../src/services/immersive-attempt.service');
   const evaluations=require('../src/services/evaluaciones.service');
   const feedback=require('../src/services/immersive-feedback.service');
-  const originals=[attempts.state,evaluations.detail,feedback.approvedFeedback,feedback.rows];
+  const originals=[attempts.state,evaluations.detail,feedback.approvedFeedback,feedback.rows,feedback.approvedForAnswers];
   try {
     attempts.state=async()=>({intento:{estado:'EnProgreso'},respuestas:[{pregunta_id:7,opcion_id:3}]});
     evaluations.detail=async()=>({permitir_retroalimentacion:true,retroalimentacion_momento:'Inmediata'});
@@ -43,6 +51,12 @@ const voice=require('../src/services/immersive-voice.service');
     await assert.rejects(voice.studentScene({id:1},9,11,7,0),/aún no está disponible/);
     feedback.rows=async()=>({items:[]});
     assert.deepEqual(await voice.previewScene({rol:{nombre:'Administrador'}},9,{text:'Vista previa.',intention:'pregunta'}),{text:'Vista previa.',intention:'pregunta'});
-  } finally {attempts.state=originals[0];evaluations.detail=originals[1];feedback.approvedFeedback=originals[2];feedback.rows=originals[3];}
+    let firstChoice=null,prewarmCalls=0;
+    evaluations.detail=async()=>({permitir_retroalimentacion:true,retroalimentacion_momento:'Inmediata',preguntas:[{id:7,opciones:[{id:1,es_correcta:false},{id:2,es_correcta:true}]}]});
+    feedback.approvedForAnswers=async(_user,_id,choices)=>{firstChoice=choices[0].opcion_id;return [{contenido:{escenas:[{narracion:'Narración precalentada.',intencion:'explicacion'}]}}]};
+    global.fetch=async()=>{prewarmCalls++;return {ok:true,json:async()=>({steps:[{type:'model_output',content:[{type:'audio',data:Buffer.alloc(2000).toString('base64')}]}]})};};
+    await voice.prewarmNext({id:1},9,{intento:{estado:'EnProgreso'},respuestas:[]});
+    assert.equal(firstChoice,2,'prewarm prioritizes the correct option');assert.equal(prewarmCalls,1);
+  } finally {attempts.state=originals[0];evaluations.detail=originals[1];feedback.approvedFeedback=originals[2];feedback.rows=originals[3];feedback.approvedForAnswers=originals[4];global.fetch=oldFetch;}
   console.log('Immersive voice TTS request, cache, scene validation and failure handling OK');
 })().catch(error=>{console.error(error);process.exitCode=1;});

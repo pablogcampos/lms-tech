@@ -44,6 +44,36 @@ async function previewScene(user,id,payload) {
   return scene({escenas:[{narracion:payload?.text,intencion:payload?.intention}]},0);
 }
 
+async function prewarmNext(user,id,current){
+  if(!process.env.GEMINI_API_KEY||current.intento.estado!=='EnProgreso')return;
+  const evaluation=await evaluations.detail(user,id);
+  if(!evaluation.permitir_retroalimentacion||evaluation.retroalimentacion_momento!=='Inmediata')return;
+  const answered=new Set(current.respuestas.map(x=>Number(x.pregunta_id)));
+  const question=evaluation.preguntas.find(x=>!answered.has(Number(x.id)));
+  if(!question||!Array.isArray(question.opciones))return;
+  const choices=question.opciones.slice().sort((a,b)=>Number(b.es_correcta)-Number(a.es_correcta)).slice(0,5).map(x=>({pregunta_id:question.id,opcion_id:x.id}));
+  const approved=await feedback.approvedForAnswers(user,id,choices);
+  const ready=approved.filter(x=>x.contenido);
+  for(let i=0;i<ready.length;i+=2)await Promise.allSettled(ready.slice(i,i+2).map(x=>synthesize(scene(x.contenido,0))));
+}
+
+async function generateAudio(model,style,text){
+  let response;
+  try {
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
+      method:'POST', signal:AbortSignal.timeout(30000),
+      headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
+      body:JSON.stringify({model,input:[{type:'user_input',content:[{type:'text',text,annotations:[{type:'speech_metadata',style}]}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice:VOICE}]}})
+    });
+  } catch { throw new AppError('La voz natural no respondió a tiempo',502); }
+  if (!response.ok) throw new AppError('La voz natural no está disponible en este momento',response.status===429?429:502);
+  const body = await response.json().catch(()=>({}));
+  const output = body.steps?.flatMap(item=>item.type==='model_output'?item.content||[]:[]).find(item=>item.type==='audio' && item.data);
+  const audio = output?.data ? Buffer.from(output.data,'base64') : null;
+  if (!audio || audio.length < 1000 || audio.length > 5*1024*1024) throw new AppError('La voz natural devolvió audio inválido',502);
+  return {audio,mime:'audio/wav'};
+}
+
 async function synthesize({text,intention}) {
   if (!process.env.GEMINI_API_KEY) throw new AppError('La voz natural no está configurada',503);
   const style = styles[intention] || styles.explicacion;
@@ -52,26 +82,15 @@ async function synthesize({text,intention}) {
   if (saved) { cache.delete(key); cache.set(key,saved); return saved; }
   if (pending.has(key)) return pending.get(key);
   const task = (async()=>{
-    let response;
-    try {
-      response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
-        method:'POST', signal:AbortSignal.timeout(30000),
-        headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
-        body:JSON.stringify({model:MODEL,input:[{type:'user_input',content:[{type:'text',text,annotations:[{type:'speech_metadata',style}]}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice:VOICE}]}})
-      });
-    } catch { throw new AppError('La voz natural no respondió a tiempo',502); }
-    if (!response.ok) throw new AppError('La voz natural no está disponible en este momento',response.status===429?429:502);
-    const body = await response.json().catch(()=>({}));
-    const output = body.steps?.flatMap(item=>item.type==='model_output'?item.content||[]:[]).find(item=>item.type==='audio' && item.data);
-    const audio = output?.data ? Buffer.from(output.data,'base64') : null;
-    if (!audio || audio.length < 1000 || audio.length > 5*1024*1024) throw new AppError('La voz natural devolvió audio inválido',502);
-    const result = {audio,mime:'audio/wav'};
+    let result;
+    try { result=await generateAudio(MODEL,style,text); }
+    catch(error){if(MODEL==='gemini-3.8-flash-lite-tts')throw error;result=await generateAudio('gemini-3.8-flash-lite-tts',style,text);}
     cache.set(key,result);
-    while (cache.size > 24 || [...cache.values()].reduce((bytes,item)=>bytes+item.audio.length,0) > 24*1024*1024) cache.delete(cache.keys().next().value);
+    while (cache.size > 80 || [...cache.values()].reduce((bytes,item)=>bytes+item.audio.length,0) > 32*1024*1024) cache.delete(cache.keys().next().value);
     return result;
   })();
   pending.set(key,task);
   try { return await task; } finally { pending.delete(key); }
 }
 
-module.exports={scene,studentScene,previewScene,synthesize};
+module.exports={scene,studentScene,previewScene,prewarmNext,synthesize};

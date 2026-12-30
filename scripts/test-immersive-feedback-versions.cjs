@@ -34,7 +34,10 @@ const user={id:1,rol:{nombre:'Administrador'}};
 (async()=>{
   const old={resultado:'incorrecto',mensaje_inicial:'Antes',concepto:'Confirmación',narracion:'Versión aprobada anterior.',mensaje_final:'Confirma',palabras_clave:['confirmar'],elementos:[{tipo:'texto',texto:'Confirmar'}]};
   stored={evaluacion_id:10,pregunta_orden:1,opcion_orden:1,source_hash:feedback.sourceHash(evaluation,'',question,question.opciones[0]),contenido:old,estado:'Aprobada',aprobado_por:1,aprobado_at:'2026-01-01T00:00:00Z',historial:[]};
-  assert.equal((await feedback.approvedFeedback(user,10,101,1001)).narracion,old.narracion);
+  const extended=await feedback.approvedFeedback(user,10,101,1001);
+  assert.equal(extended.narracion,old.narracion);
+  assert.equal(extended.escenas.length,2);
+  assert.match(extended.escenas[1].narracion,/Omitir la confirmación.*Confirmar los datos/);
   await feedback.generate(user,10,1,1);
   assert.equal(stored.contenido.narracion,old.narracion);
   assert.equal(stored.estado,'Aprobada');

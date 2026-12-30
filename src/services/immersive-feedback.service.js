@@ -49,10 +49,24 @@ async function context(user,id){
   return {evaluation,material:await materialFor(evaluation)};
 }
 function sourceHash(evaluation,material,q,o){return crypto.createHash('sha256').update(JSON.stringify({curso:evaluation.curso?.nombre,material,pregunta:q.enunciado,tipo:q.tipo,recurso:q.recurso_url,opciones:q.opciones.slice().sort((a,b)=>a.orden-b.orden).map(x=>[x.texto,x.es_correcta]),alternativa:o.texto,explicacion:q.explicacion})).digest('hex');}
+function expanded(content,q,selected){
+  if(!content||content.escenas?.length>=2)return content;
+  const correct=q?.opciones?.find(x=>x.es_correcta),contrast=selected?.es_correcta?q.opciones.find(x=>!x.es_correcta):selected;
+  if(!correct||!contrast)return content;
+  const first=content.escenas?.[0]||{narracion:content.narracion,intencion:'explicacion',conceptos_clave:content.palabras_clave||[],elementos:content.elementos||[],animacion:'aparecer',pose:'explicacion'};
+  const opening=String(content.mensaje_inicial||'').trim(),base=String(first.narracion||'').trim();
+  const firstText=(opening&&!base.toLocaleLowerCase().startsWith(opening.toLocaleLowerCase())?opening+' ':'')+base;
+  const selectedText=String(contrast.texto||'').slice(0,70),correctText=String(correct.texto||'').slice(0,70);
+  const explanation=String(q.explicacion||'').trim();
+  const extra=explanation?' La idea clave: '+explanation.slice(0,100):'';
+  const secondText=(`Miremos la diferencia. «${selectedText}» no equivale a «${correctText}».${extra} ¿Cómo lo explicarías con tus palabras?`).slice(0,320);
+  const scenes=[{...first,narracion:firstText.slice(0,320),orden:1},{orden:2,narracion:secondText,intencion:'refuerzo',conceptos_clave:['Diferencia clave'],elementos:[{tipo:'texto',texto:'La clave: '+correctText}],animacion:'resaltar',pose:'abiertos'}];
+  return {...content,escenas:scenes};
+}
 async function rows(user,id){
   const {evaluation,material}=await context(user,id);
   const {data,error}=await db.from('evaluacion_feedback_ia').select('*').eq('evaluacion_id',id);check(error);
-  return {evaluation,material,items:evaluation.preguntas.flatMap(q=>(q.opciones||[]).map(o=>{const current=(data||[]).find(x=>x.pregunta_orden===q.orden&&x.opcion_orden===o.orden);const hash=sourceHash(evaluation,material,q,o);return {pregunta_orden:q.orden,opcion_orden:o.orden,pregunta:q.enunciado,opcion:o.texto,es_correcta:o.es_correcta,source_hash:hash,estado:current?.estado||'Pendiente',desactualizada:Boolean(current&&current.source_hash!==hash),borrador_pendiente:Boolean(current?.borrador_contenido),borrador_desactualizado:Boolean(current?.borrador_contenido&&current.borrador_source_hash!==hash),contenido:current?.borrador_contenido||current?.contenido||null,contenido_aprobado:current?.estado==='Aprobada'?current.contenido:null,historial:Array.isArray(current?.historial)?current.historial:[]};}))};
+  return {evaluation,material,items:evaluation.preguntas.flatMap(q=>(q.opciones||[]).map(o=>{const current=(data||[]).find(x=>x.pregunta_orden===q.orden&&x.opcion_orden===o.orden);const hash=sourceHash(evaluation,material,q,o);return {pregunta_orden:q.orden,opcion_orden:o.orden,pregunta:q.enunciado,opcion:o.texto,es_correcta:o.es_correcta,source_hash:hash,estado:current?.estado||'Pendiente',desactualizada:Boolean(current&&current.source_hash!==hash),borrador_pendiente:Boolean(current?.borrador_contenido),borrador_desactualizado:Boolean(current?.borrador_contenido&&current.borrador_source_hash!==hash),contenido:current?.borrador_contenido||current?.contenido||null,contenido_aprobado:current?.estado==='Aprobada'?expanded(current.contenido,q,o):null,historial:Array.isArray(current?.historial)?current.historial:[]};}))};
 }
 async function assertReady(user,id){const data=await rows(user,id);if(data.evaluation.preguntas.some(q=>!['OpcionUnica','VerdaderoFalso'].includes(q.tipo)||q.opciones.filter(o=>o.es_correcta).length!==1))throw new AppError('La modalidad inmersiva admite preguntas de opción única o verdadero/falso con una respuesta correcta',400);if(!data.items.length||data.items.some(x=>x.estado!=='Aprobada'||x.desactualizada))throw new AppError('Genera, revisa y aprueba todas las retroalimentaciones antes de publicar',409);return true;}
 async function generate(user,id,questionOrder,optionOrder){
@@ -100,7 +114,7 @@ async function approvedForAnswers(user,id,answers){
   const evaluation=await evaluations.detail(user,id);
   const [questions,records,material]=await Promise.all([db.from('evaluacion_preguntas').select('*,opciones:evaluacion_opciones(*)').eq('evaluacion_id',id).eq('activo',true),db.from('evaluacion_feedback_ia').select('pregunta_orden,opcion_orden,contenido,estado,source_hash').eq('evaluacion_id',id),materialFor(evaluation)]);
   check(questions.error);check(records.error);
-  return answers.map(answer=>{const q=(questions.data||[]).find(x=>Number(x.id)===Number(answer.pregunta_id));const o=q?.opciones?.find(x=>Number(x.id)===Number(answer.opcion_id));if(!o)return {pregunta_id:answer.pregunta_id,contenido:null};const row=(records.data||[]).find(x=>x.pregunta_orden===q.orden&&x.opcion_orden===o.orden);return {pregunta_id:answer.pregunta_id,contenido:row?.estado==='Aprobada'&&row.source_hash===sourceHash(evaluation,material,q,o)?row.contenido:null};});
+  return answers.map(answer=>{const q=(questions.data||[]).find(x=>Number(x.id)===Number(answer.pregunta_id));const o=q?.opciones?.find(x=>Number(x.id)===Number(answer.opcion_id));if(!o)return {pregunta_id:answer.pregunta_id,contenido:null};const row=(records.data||[]).find(x=>x.pregunta_orden===q.orden&&x.opcion_orden===o.orden);return {pregunta_id:answer.pregunta_id,contenido:row?.estado==='Aprobada'&&row.source_hash===sourceHash(evaluation,material,q,o)?expanded(row.contenido,q,o):null};});
 }
 async function approvedFeedback(user,id,questionId,optionId){return (await approvedForAnswers(user,id,[{pregunta_id:questionId,opcion_id:optionId}]))[0]?.contenido||null;}
-module.exports={rows,assertReady,generate,save,approvedFeedback,approvedForAnswers,validate,sourceHash};
+module.exports={rows,assertReady,generate,save,approvedFeedback,approvedForAnswers,validate,sourceHash,expanded};

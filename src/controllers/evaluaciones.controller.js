@@ -3,6 +3,7 @@ const supabase = require('../services/supabase.service');
 const AppError = require('../utils/AppError');
 const immersiveFeedback=require('../services/immersive-feedback.service');
 const immersiveAttempt=require('../services/immersive-attempt.service');
+const immersiveVoice=require('../services/immersive-voice.service');
 
 const ok = (res, data, message) => res.json({ ok: true, message, data });
 
@@ -19,8 +20,8 @@ module.exports = {
   listarFeedback: async(req,res)=>ok(res,await immersiveFeedback.rows(req.user,req.params.id)),
   generarFeedback: async(req,res)=>ok(res,await immersiveFeedback.generate(req.user,req.params.id,req.params.preguntaOrden,req.params.opcionOrden)),
   guardarFeedback: async(req,res)=>ok(res,await immersiveFeedback.save(req.user,req.params.id,req.params.preguntaOrden,req.params.opcionOrden,req.body)),
-  estadoInmersivo: async(req,res)=>ok(res,await immersiveAttempt.state(req.user,req.params.id,req.params.intentoId)),
-  confirmarInmersivo: async(req,res)=>ok(res,await immersiveAttempt.confirm(req.user,req.params.id,req.params.intentoId,req.body)),
+  estadoInmersivo: async(req,res)=>{const state=await immersiveAttempt.state(req.user,req.params.id,req.params.intentoId);ok(res,state);void immersiveVoice.prewarmNext(req.user,req.params.id,state).catch(()=>{});},
+  confirmarInmersivo: async(req,res)=>{const result=await immersiveAttempt.confirm(req.user,req.params.id,req.params.intentoId,req.body);ok(res,result);void immersiveAttempt.state(req.user,req.params.id,req.params.intentoId).then(state=>immersiveVoice.prewarmNext(req.user,req.params.id,state)).catch(()=>{});},
   finalizarInmersivo: async(req,res)=>ok(res,await immersiveAttempt.finish(req.user,req.params.id,req.params.intentoId)),
   resultados: async (req, res) => ok(res, await service.results(req.user, req.params.id)),
   calificarRespuesta: async (req, res) => ok(res, await service.gradeAnswer(req.user, req.params.id, req.body), 'Respuesta calificada'),
