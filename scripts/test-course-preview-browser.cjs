@@ -47,21 +47,28 @@ const viewports = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, {
           document.body.className = 'course-focus' + (previewMode ? ' course-preview tc-admin-mode' : '');
           renderStudentCoursePlayer();
         }, preview);
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(350);
         const layout = await page.evaluate(() => {
           const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
           const player = rect('.student-course-player');
           const material = rect('.lesson-content');
           const banner = rect('.course-preview-banner');
           const sidebar = rect('.student-player-sidebar');
-          return { playerWidth: player.width, materialWidth: material.width, materialBottom: material.bottom, sidebarLeft: sidebar.left, sidebarWidth: sidebar.width, actionTop: rect('.student-player-actions').top, bannerHeight: banner.height, bannerY: banner.y, topbarY: rect('.studio-topbar').y, learningStudio: document.querySelector('.student-course-player').classList.contains('learning-studio'), scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth, background: getComputedStyle(document.querySelector('.student-course-player')).backgroundColor, heading: getComputedStyle(document.querySelector('.premium-lesson-intro h1')).color };
+          const radius = selector => parseFloat(getComputedStyle(document.querySelector(selector)).borderTopLeftRadius);
+          return { playerWidth: player.width, materialWidth: material.width, materialBottom: material.bottom, sidebarLeft: sidebar.left, sidebarWidth: sidebar.width, actionTop: rect('.student-player-actions').top, bannerHeight: banner.height, bannerY: banner.y, topbarY: rect('.studio-topbar').y, learningStudio: document.querySelector('.student-course-player').classList.contains('learning-studio'), scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth, background: getComputedStyle(document.querySelector('.student-course-player')).backgroundColor, heading: getComputedStyle(document.querySelector('.premium-lesson-intro h1')).color, viewerRadius: radius('.lesson-content'), documentRadius: radius('.html-document'), sidebarRadius: radius('.student-player-sidebar'), moduleRadius: radius('.focus-module summary'), activeRadius: radius('.student-outline-step.active'), sidebarTitle: document.querySelector('.student-player-sidebar-title strong').textContent, stepType: document.querySelector('.student-outline-step.active small').textContent, progress: document.querySelector('.course-progress-labels').textContent };
         });
         assert(layout.learningStudio, 'The shared lesson studio must render in both modes');
         assert(layout.materialWidth > viewport.width * (viewport.width < 600 ? .65 : .45), 'Material should use the available width');
         assert(layout.scrollWidth <= viewport.width + 1, 'The page must not overflow horizontally');
         assert.equal(layout.background, 'rgb(11, 32, 53)', 'The course shell uses the reference navy');
         assert.equal(layout.heading, 'rgb(241, 245, 249)', 'Activity title must contrast with the dark shell');
+        assert(layout.viewerRadius === 20 && layout.documentRadius === 20 && layout.sidebarRadius === 20, 'Viewer, embedded document and syllabus must share the rounded geometry');
+        assert(layout.moduleRadius === 12 && layout.activeRadius === 12, 'Module and selected activity must use consistent corners');
+        assert.equal(layout.sidebarTitle, 'Contenido del curso', 'The syllabus must have one heading');
+        assert(layout.stepType.includes('Interactivo') && !layout.stepType.includes('HTML'), 'HTML activity must have a human-readable label');
+        assert(layout.progress.includes('0 de 2 actividades') && layout.progress.includes('0%'), 'Progress labels must reflect learner data');
         assert(layout.actionTop >= layout.materialBottom, 'Controls must follow the viewer');
+        assert(layout.actionTop < viewport.height, 'Primary controls must begin inside the viewport');
         if (viewport.width > 900) assert(layout.sidebarLeft >= layout.materialWidth, 'Outline must appear to the right of the viewer');
         assert(preview ? layout.bannerHeight >= 40 && layout.bannerHeight <= 75 : layout.bannerHeight === 0, 'The preview banner must only appear for administrators');
         if (preview) assert(layout.bannerY <= 1 && layout.topbarY >= layout.bannerHeight - 1 && layout.topbarY <= layout.bannerHeight + 1, 'Preview banner should be the first visible row: ' + JSON.stringify(layout));
@@ -69,6 +76,16 @@ const viewports = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, {
           fs.mkdirSync(process.env.PREVIEW_SCREENSHOTS, { recursive: true });
           await page.screenshot({ path: path.join(process.env.PREVIEW_SCREENSHOTS, (preview ? 'preview-' : 'student-') + viewport.width + '.png'), fullPage: true });
         }
+        await page.evaluate(() => { window.viewerBeforeOutline = document.querySelector('.lesson-content iframe'); });
+        if (viewport.width > 900) {
+          await page.locator('.student-player-sidebar-title button').click();
+          assert(await page.locator('.premium-intro-controls [data-focus-toggle]').isVisible(), 'Syllabus reopen control must appear when collapsed');
+          await page.locator('.premium-intro-controls [data-focus-toggle]').click();
+        } else {
+          await page.locator('.premium-intro-controls [data-focus-toggle]').click();
+          await page.locator('.student-player-sidebar-title button').click();
+        }
+        assert(await page.evaluate(() => window.viewerBeforeOutline === document.querySelector('.lesson-content iframe')), 'Toggling the syllabus must keep the viewer mounted');
         await page.evaluate(() => { window.viewerBeforeToggle = document.querySelector('.lesson-content iframe'); });
         await page.getByRole('button', { name: 'Modo inmersivo', exact: true }).click();
         assert(await page.locator('.student-course-player.html-immersive').count(), 'Immersive mode must open');
